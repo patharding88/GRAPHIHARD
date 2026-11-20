@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHXmlEditor",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Always-on-screen Project Info editor palette: lists every standard and custom Project Info field of the current project in collapsible categories, with inline editing, clickable link values, new custom fields, save-to-Project Info (button + 10 s auto-save) and import/export of the ArchiCAD Project Info XML file."
+}

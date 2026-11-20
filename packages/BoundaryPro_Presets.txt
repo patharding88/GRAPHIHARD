@@ -1,0 +1,27 @@
+# Boundary Pro presets. One preset per line, fields split by TAB, lengths in metres, no blank lines.
+# LOT, name, width, depth
+# SETBACK, name, front GF, front L1, secondary GF, secondary L1, side GF, side L1, rear GF, rear L1, min m2 (0 none), max m2 under (0 none)
+# Setback values below are placeholders, check them against the planning scheme before use.
+LOT	Lot 7.5m x 40m	7.5	40
+LOT	Lot 10m x 40m	10	40
+LOT	Lot 10m x 38m	10	38
+LOT	Lot 10m x 32m	10	32
+LOT	Lot 12.5m x 32m	12.5	32
+LOT	Lot 12.5m x 30m	12.5	30
+LOT	Lot 12.5m x 28m	12.5	28
+LOT	Lot 14m x 32m	14	32
+LOT	Lot 14m x 30m	14	30
+LOT	Lot 14m x 28m	14	28
+LOT	Lot 18m x 30m	18	30
+SETBACK	MP1.1 <10.5	3	0	0	0	0.75	1	0.75	1	0	449.99
+SETBACK	MP1.1 10.501 - 11.0	3	0	0	0	0.825	1.1	0.825	1.1	0	449.99
+SETBACK	MP1.1 11.001 - 11.5	3	0	0	0	0.9	1.2	0.9	1.2	0	449.99
+SETBACK	MP1.1 11.501 - 12.0	3	0	0	0	0.975	1.3	0.975	1.3	0	449.99
+SETBACK	MP1.1 12.001 - 12.5	3	0	0	0	1.05	1.4	1.05	1.4	0	449.99
+SETBACK	MP1.1 12.501 - 13.0	3	0	0	0	1.125	1.5	1.125	1.4	0	449.99
+SETBACK	MP1.1 13.001 - 13.5	3	0	0	0	1.2	1.6	1.2	1.6	0	449.99
+SETBACK	MP1.1 13.501 - 14.0	3	0	0	0	1.275	1.7	1.275	1.7	0	449.99
+SETBACK	MP1.1 14.001 - 14.5	3	0	0	0	1.35	1.8	1.35	1.8	0	449.99
+SETBACK	MP1.1 14.501 - 15.0	3	0	0	0	1.425	1.9	1.425	1.9	0	449.99
+SETBACK	MP1.1 >15	3	0	0	0	1.5	2	1.5	2	0	449.99
+SETBACK	BCC small lot	3	0	0	0	1	1	1	1	0	449.99

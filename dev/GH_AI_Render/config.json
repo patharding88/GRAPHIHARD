@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHAIRender",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.16",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "GH AI Render — an AI rendering engine for ArchiCAD 3D views. Sends a picture of the current 3D view to an AI image service (ChatGPT / OpenAI, Stability AI, or any custom endpoint) and saves the returned image next to the add-on. Configure API keys, model, size and the default prompt via Options > GH AI Render > AI Render Settings, or in the 'AI Render.json' file in the add-on folder."
+}

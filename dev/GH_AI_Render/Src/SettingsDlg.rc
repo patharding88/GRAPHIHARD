@@ -1,0 +1,52 @@
+//
+// GH AI Render — settings dialog template (v1.0.8)
+//
+// Plain Win32 dialog (NOT DGLib). See AIDialogs.cpp for the v1.0.8
+// note: DGLib dialog teardown frees GS::UniString item text in
+// ArchiCAD's own string code, which lands on the corrupted
+// tbbmalloc pool in this process and freezes AC (the same class of
+// bug retired from the progress prompt in v1.0.4 and from the
+// result alerts in v1.0.6).
+//
+// Win32 semantics provided by the dialog manager for free:
+//   X caption button / ESC / Cancel  -> closes WITHOUT saving
+//   Enter / OK                       -> BN_CLICKED IDOK (saves)
+//   TAB                              -> control navigation
+// All control text lives in the compiled .res section and in
+// user32's own window-text heap — nothing is allocated or freed on
+// the CRT/tbbmalloc pool when the dialog opens or closes.
+//
+#include <windows.h>
+#include "SettingsDlgDefs.h"
+
+GHAI_SETTINGS DIALOGEX 0, 0, 350, 334
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "GH AI Render - Settings"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "OpenAI (ChatGPT) API key:", -1, 5, 8, 110, 10
+    EDITTEXT        ID_SET_KEY, 115, 6, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "OpenAI model:", -1, 5, 30, 110, 10
+    EDITTEXT        ID_SET_MODEL, 115, 28, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Size / quality:", -1, 5, 52, 110, 10
+    EDITTEXT        ID_SET_SIZE, 115, 50, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Stability AI API key:", -1, 5, 74, 110, 10
+    EDITTEXT        ID_SET_STABKEY, 115, 72, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Custom endpoint (https://):", -1, 5, 96, 110, 10
+    EDITTEXT        ID_SET_ENDPOINT, 115, 94, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Custom API key:", -1, 5, 118, 110, 10
+    EDITTEXT        ID_SET_CKEY, 115, 116, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Default prompt:", -1, 5, 140, 110, 10
+    EDITTEXT        ID_SET_PROMPT, 115, 138, 228, 34, ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL
+    LTEXT           "Negative prompt:", -1, 5, 184, 110, 10
+    EDITTEXT        ID_SET_NEGATIVE, 115, 182, 228, 12, ES_AUTOHSCROLL
+    LTEXT           "Output folder (in add-on dir):", -1, 5, 206, 110, 10
+    EDITTEXT        ID_SET_OUTDIR, 115, 204, 228, 12, ES_AUTOHSCROLL
+    CONTROL         "Send 3D view image as reference (img2img)", ID_SET_CREF, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 5, 238, 200, 10
+    CONTROL         "Auto AI render when a 3D view opens", ID_SET_CAUTO, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 5, 252, 200, 10
+    CONTROL         "Open result image when finished", ID_SET_COPEN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 5, 266, 200, 10
+    LTEXT           "Provider: OpenAI / Stability / custom endpoint. Keys are plain text in AI Render.json.", -1, 5, 284, 340, 18
+    LTEXT           "GH AI Render v1.0.16 (diag)", -1, 5, 314, 110, 10
+    DEFPUSHBUTTON   "OK", IDOK, 245, 312, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 300, 312, 45, 14
+END

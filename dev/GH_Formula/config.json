@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHFormula",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "A formula calculator palette for ArchiCAD - type an expression, the result appears live."
+}

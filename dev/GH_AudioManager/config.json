@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHAudioManager",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "System media palette: shows the currently playing audio title, a seek slider with percentage of completion, and Back / Play-Pause / Skip transport buttons, driven by the Windows Global System Media Transport Controls (SMTC) API. v1 build targets ArchiCAD 28 only."
+}

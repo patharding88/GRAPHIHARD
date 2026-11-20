@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHModManager",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to place the matching ArchiCAD object at the 2D cursor in the active plan view. If the object is not in an active library, the add-on registers the sibling <name>.gsm object file next to the .mod. v1 build targets ArchiCAD 28 only."
+}
