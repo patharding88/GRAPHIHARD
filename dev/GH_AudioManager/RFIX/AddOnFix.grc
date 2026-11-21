@@ -1,0 +1,9 @@
+/*
+GH Audio Manager
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	3392882976 /* Local ID: GH Audio Manager (archicadapi.graphisoft.com) */
+}

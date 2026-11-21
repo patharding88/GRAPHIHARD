@@ -1,0 +1,62 @@
+/*
+GH Calculator
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Calculator"
+/* [  2] */		"A simple floating calculator palette for ArchiCAD."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH Calculator"
+/* [  1] */		"GH Calculator ^ES^EE^EI^ED^EW^E3^EL"
+}
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  284  304  "GH Calculator" {
+/* [  1] */	RightText                    12   12  260   20   SmallPlain vCenter | noTrunc Default ""
+/* [  2] */	RightText                    12   36  260   36   LargePlain vCenter | noTrunc Default "0"
+/* [  3] */	Button                       12   80   56   36   LargePlain frame BevelEdge "C"
+/* [  4] */	Button                       76   80   56   36   LargePlain frame BevelEdge "<-"
+/* [  5] */	Button                       140   80   56   36   LargePlain frame BevelEdge "%"
+/* [  6] */	Button                       204   80   56   36   LargePlain frame BevelEdge "/"
+/* [  7] */	Button                       12  124   56   36   LargePlain frame BevelEdge "7"
+/* [  8] */	Button                       76  124   56   36   LargePlain frame BevelEdge "8"
+/* [  9] */	Button                       140  124   56   36   LargePlain frame BevelEdge "9"
+/* [ 10] */	Button                       204  124   56   36   LargePlain frame BevelEdge "*"
+/* [ 11] */	Button                       12  168   56   36   LargePlain frame BevelEdge "4"
+/* [ 12] */	Button                       76  168   56   36   LargePlain frame BevelEdge "5"
+/* [ 13] */	Button                       140  168   56   36   LargePlain frame BevelEdge "6"
+/* [ 14] */	Button                       204  168   56   36   LargePlain frame BevelEdge "-"
+/* [ 15] */	Button                       12  212   56   36   LargePlain frame BevelEdge "1"
+/* [ 16] */	Button                       76  212   56   36   LargePlain frame BevelEdge "2"
+/* [ 17] */	Button                       140  212   56   36   LargePlain frame BevelEdge "3"
+/* [ 18] */	Button                       204  212   56   36   LargePlain frame BevelEdge "+"
+/* [ 19] */	Button                       12  256   56   36   LargePlain frame BevelEdge "Copy"
+/* [ 20] */	Button                       76  256   56   36   LargePlain frame BevelEdge "0"
+/* [ 21] */	Button                       140  256   56   36   LargePlain frame BevelEdge "."
+/* [ 22] */	Button                       204  256   56   36   LargePlain frame BevelEdge "="
+}
+'DLGH' ID_PALETTE DLG_GHCalc {
+1  ""  RightText_0
+2  ""  RightText_1
+3  ""  Button_0
+4  ""  Button_1
+5  ""  Button_2
+6  ""  Button_3
+7  ""  Button_4
+8  ""  Button_5
+9  ""  Button_6
+10  ""  Button_7
+11  ""  Button_8
+12  ""  Button_9
+13  ""  Button_10
+14  ""  Button_11
+15  ""  Button_12
+16  ""  Button_13
+17  ""  Button_14
+18  ""  Button_15
+19  ""  Button_16
+20  ""  Button_17
+21  ""  Button_18
+22  ""  Button_19
+}

@@ -1,0 +1,66 @@
+/*
+GH XML Editor
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH XML Editor"
+/* [  2] */		"An always-on-screen, editable view of the Project Info: standard and custom fields in collapsible categories, clickable links, and XML import/export in the ArchiCAD Project Info format."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH XML Editor"
+/* [  1] */		"GH XML Editor"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  460  "GH XML Editor" {
+/* [  1] */	LeftText                    12   12  316   20   ExtraSmall vTop | noTrunc Default ""
+/* [  2] */	Button                     12   36   60   24   LargePlain frame BevelEdge "Save"
+/* [  3] */	Button                     76   36   72   24   LargePlain frame BevelEdge "Export..."
+/* [  4] */	Button                    152   36   72   24   LargePlain frame BevelEdge "Import..."
+/* [  5] */	Button                    228   36   44   24   LargePlain frame BevelEdge "+ Field"
+/* [  6] */	Button                    276   36   48   24   LargePlain frame BevelEdge "Remove"
+/* [  7] */	SingleSelList               12   64  316  384   LargePlain PartialItems VScroll 16
+}
+
+'GDLG' ID_EDIT_DIALOG Modal  12  12  340  140  "Edit Project Info Field" {
+/* [  1] */	LeftText                    12   12  316   20   LargePlain vCenter Default "Value:"
+/* [  2] */	TextEdit                    12   36  316   56   LargePlain frame | update | absolute | editable 512
+/* [  3] */	Button                    120  100   80   24   LargePlain frame BevelEdge "OK"
+/* [  4] */	Button                    208  100   80   24   LargePlain frame BevelEdge "Cancel"
+}
+
+'DLGH' ID_EDIT_DIALOG DLG_EditValue {
+1  ""  Text_ValueLabel
+2  ""  TextEdit_Value
+3  ""  Button_OK
+4  ""  Button_Cancel
+}
+
+'GDLG' ID_ADD_DIALOG Modal  12  12  340  184  "Add Custom Field" {
+/* [  1] */	LeftText                    12   12  316   20   LargePlain vCenter Default "Field name (max 64 characters):"
+/* [  2] */	TextEdit                    12   36  316   24   LargePlain frame | update | absolute | editable 64
+/* [  3] */	LeftText                    12   64  316   20   LargePlain vCenter Default "Initial value (optional):"
+/* [  4] */	TextEdit                    12   88  316   56   LargePlain frame | update | absolute | editable 512
+/* [  5] */	Button                    120  152   80   24   LargePlain frame BevelEdge "OK"
+/* [  6] */	Button                    208  152   80   24   LargePlain frame BevelEdge "Cancel"
+}
+
+'DLGH' ID_ADD_DIALOG DLG_AddField {
+1  ""  Text_NameLabel
+2  ""  TextEdit_Name
+3  ""  Text_ValueLabel
+4  ""  TextEdit_Value
+5  ""  Button_OK
+6  ""  Button_Cancel
+}
+
+'DLGH' ID_PALETTE DLG_GHXmlEditor {
+1  ""  Text_Status
+2  ""  Button_Save
+3  ""  Button_Export
+4  ""  Button_Import
+5  ""  Button_AddField
+6  ""  Button_Remove
+7  ""  List_Fields
+}

@@ -1,0 +1,9 @@
+/*
+GH Mod Manager
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	287001581 /* Local ID: GH Mod Manager (archicadapi.graphisoft.com) */
+}

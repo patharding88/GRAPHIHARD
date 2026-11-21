@@ -1,0 +1,32 @@
+/*
+GH Audio Manager
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Audio Manager"
+/* [  2] */		"System media transport palette: shows the title of the currently playing audio and a compact transport row - skip back, step back 10 s, play-pause, step forward 10 s, skip forward. Driven by the Windows Global System Media Transport Controls (SMTC) API."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH Audio Manager"
+/* [  1] */		"GH Audio Manager"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  282   88  "GH Audio Manager" {
+/* [  1] */	LeftText                   12   12  258   24   LargePlain vCenter Default "No media playing"
+/* [  2] */	Button                     12   44   50   32   LargePlain frame BevelEdge "|<"
+/* [  3] */	Button                     64   44   50   32   LargePlain frame BevelEdge "<<"
+/* [  4] */	Button                    116   44   50   32   LargePlain frame BevelEdge ">"
+/* [  5] */	Button                    168   44   50   32   LargePlain frame BevelEdge ">>"
+/* [  6] */	Button                    220   44   50   32   LargePlain frame BevelEdge ">|"
+}
+
+'DLGH' ID_PALETTE DLG_GHAudioManager {
+1  ""  StaticText_Title
+2  ""  Button_SkipBack
+3  ""  Button_StepBack
+4  ""  Button_Play
+5  ""  Button_StepFwd
+6  ""  Button_SkipFwd
+}

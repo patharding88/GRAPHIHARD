@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Build artifacts
+build/
+dist/
+*.spec
+
+# Binary artifacts (built separately, not committed)
+*.apx
+*.pdb
+*.GDLAPZ
+*.exe
+
+# GDL objects (committed)
+# *.gsm  <-- kept in repo
+
+# Local state
+SESSION_HANDOFF.md
+build_out.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# DevKit and third-party source (not ours)
+dev/devkit28/
+dev/archicad-api-devkit/
+dev/archicad-addon-cmake/
+dev/devkit28.zip

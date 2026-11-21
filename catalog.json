@@ -1,0 +1,153 @@
+{
+  "app_name": "GRAPHIHARD TOOLS",
+  "version": "0.3.0",
+  "plugins": [
+    {
+      "id": "ghcalculator",
+      "name": "GH Calculator",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "calculator",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Always-on-screen calculator palette: a floating ArchiCAD add-on window (.apx), not an object on plan. v1 build targets ArchiCAD 28 only; other versions need their own DevKit build.",
+      "files": {
+        "ac28": "packages/GHCalculator_28.apx"
+      }
+    },
+    {
+      "id": "ghformula",
+      "name": "GH Formula",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "formula",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Formula calculator palette: type a full expression into a text field (e.g. (2256+548)/2) and read the result live, with thousands separators. Copy puts the value on the clipboard. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHFormula_28.apx"
+      }
+    },
+    {
+      "id": "ghaudiomanager",
+      "name": "GH Audio Manager",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "audio",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "System media transport palette: shows the currently playing track (Windows Global System Media Transport Controls), a seek slider with percentage, and Back / Play-Pause / Skip buttons. Works with any Windows 10/11 media app (Spotify, media player, browser). v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHAudioManager_28.apx"
+      }
+    },
+    {
+      "id": "ghyoutube",
+      "name": "GH YouTube",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "youtube",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "In-palette YouTube player: paste any YouTube link (watch, youtu.be, shorts, live or playlist) and Play renders the video inside a dockable ArchiCAD palette using ArchiCAD's built-in browser - no extra runtimes. A Web button opens the link in your default browser. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHYouTube_28.apx"
+      }
+    },
+    {
+      "id": "ghmodmanager",
+      "name": "GH Mod Manager",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "mods",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Attributes/favourites-style palette for .mod files: type or browse to any absolute folder and its subfolders and .mod files are listed; double-click a .mod (or Add to Plan) to place the matching ArchiCAD object at the 2D cursor in the active plan view. If the object is not in an active library, the sibling <name>.gsm next to the .mod is registered automatically. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHModManager_28.apx"
+      }
+    },
+    {
+      "id": "ghxmleditor",
+      "name": "GH XML Editor",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "xmleditor",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Project Info editor palette: shows every Project Info field as collapsible categories with live editing. Add/remove custom fields, edit any value in place, double-click a category header to edit its fields; values that are URLs open in your browser on click. Red 'Unsaved Project Info' warning until saved, with auto-save plus manual Save. Export/Import the Project Info as ArchiCAD-format XML. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHXmlEditor_28.apx"
+      }
+    },
+    {
+      "id": "ghairender",
+      "name": "GH AI Render",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "airender",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "AI rendering engine: captures your current 3D view and sends it to an AI image service (ChatGPT / OpenAI, Stability AI, or any custom endpoint) to produce a rendered image, saved next to the add-on. Run it from Options > GH AI Render > 'AI Render Current View', or enable 'Auto AI Render' so every 3D view update re-renders automatically. API keys, model, size and the default prompt are set in 'AI Render Settings...' and in the 'AI Render.json' config file in the add-on folder. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHAIRender_28.apx"
+      }
+    },
+    {
+      "id": "boundarypro",
+      "name": "Boundary Pro",
+      "kind": "gsm",
+      "version": "1.9",
+      "icon": "boundary",
+      "min_version": 28,
+      "max_version": 28,
+      "target_name": "Boundary_Pro_v1.9.gsm",
+      "description": "A better boundary tool with setback options: draws building boundaries with configurable setback distances from property lines. v1.9 targets ArchiCAD 28 only.",
+      "files": {
+        "package": "packages/Boundary_Pro_v1.9.gsm"
+      }
+    },
+    {
+      "id": "mirrorpro",
+      "name": "Mirror Pro",
+      "kind": "gsm",
+      "version": "2.2",
+      "icon": "mirror",
+      "min_version": 28,
+      "max_version": 28,
+      "target_name": "Mirror_Pro_v2.2.gsm",
+      "description": "A customizable mirror object with shaving cabinet option: place mirrors on any wall with adjustable size and optional attached shaving cabinet. v2.2 targets ArchiCAD 28 only.",
+      "files": {
+        "package": "packages/Mirror_Pro_v2.2.gsm"
+      }
+    },
+    {
+      "id": "roofdownpipe",
+      "name": "Roof Downpipe",
+      "kind": "gsm",
+      "version": "5.3",
+      "icon": "downpipe",
+      "min_version": 28,
+      "max_version": 28,
+      "target_name": "roof_downpipe_v5.3_PH.gsm",
+      "description": "Roof downpipe with horizontal toe option and step-over walls: edited from the Cadimage basic downpipe object to add a horizontal toe drain and automatic step-over where the pipe crosses wall edges. v5.3 targets ArchiCAD 28 only.",
+      "files": {
+        "package": "packages/roof_downpipe_v5.3_PH.gsm"
+      }
+    },
+    {
+      "id": "poolpro",
+      "name": "Pool Pro",
+      "kind": "gsm",
+      "version": "1.25",
+      "icon": "pool",
+      "min_version": 28,
+      "max_version": 28,
+      "target_name": "Pool_Pro_v1.25.gsm",
+      "description": "A generic pool builder: create rectangular, freeform, or kidney-shaped pools with configurable depth, coping, and deck. v1.25 targets ArchiCAD 28 only.",
+      "files": {
+        "package": "packages/Pool_Pro_v1.25.gsm"
+      }
+    }
+  ]
+}

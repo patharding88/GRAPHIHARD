@@ -1,0 +1,9 @@
+/*
+GH XML Editor
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	469451346 /* Local ID: GH XML Editor (archicadapi.graphisoft.com) */
+}

@@ -1,0 +1,9 @@
+/*
+GH Formula
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	3385016671 /* Local ID: GH Formula (archicadapi.graphisoft.com) */
+}

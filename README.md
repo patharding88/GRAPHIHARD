@@ -1,0 +1,170 @@
+# GRAPHIHARD TOOLS
+
+An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
+
+Currently supporting **ArchiCAD 28** with the intent to maintain for perpetual licenses.
+
+## What's Included
+
+### Tools (ArchiCAD Add-ons / .apx)
+
+| Tool | Description |
+|------|-------------|
+| **GH Calculator** | Floating calculator that can be pinned to your screen |
+| **GH Formula** | Floating scientific calculator with expression input and live results |
+| **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
+| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
+| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
+| **GH XML Editor** | A floating palette for viewing and editing Project Info fields |
+| **GH AI Render** | 3D window AI rendering tool for use with your preferred API (OpenAI, Stability AI, or any custom endpoint) |
+
+### Objects (GDL / .gsm)
+
+| Object | Description |
+|--------|-------------|
+| **Boundary Pro** | A better boundary tool with configurable setback options from property lines |
+| **Mirror Pro** | A customizable mirror object with optional attached shaving cabinet |
+| **Roof Downpipe** | Downpipe with horizontal toe drain and automatic step-over at wall edges |
+| **Pool Pro** | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
+
+## Quick Start
+
+1. **Download** the latest `GRAPHIHARD TOOLS.exe` from the [Releases](../../releases) page.
+2. **Run** the installer — it auto-detects installed ArchiCAD versions.
+3. **Select** the ArchiCAD version from the drop-down.
+4. **Click Install** next to each tool/object you want, or use **Install All**.
+5. **Restart ArchiCAD** to activate any newly installed add-ons.
+
+### Installing Objects (GDL)
+
+GDL objects (.gsm) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
+
+1. Open ArchiCAD → **File > Libraries and Objects > Open Object...**
+2. Browse to the library folder (shown in the installer details panel) and select the object.
+3. To make it permanent: **File > Libraries and Objects > Library Manager** → "Libraries in Project" tab → **Add** → choose the `ArchiCAD Toolkit (AC28)` folder from Recent Libraries.
+
+## What "install" does
+
+| Plugin type | Staged to | Registered in |
+|---|---|---|
+| GDL object (`.GDLAPZ` / `.gdl` / `.gsm`) | `%LOCALAPPDATA%\ArchiCAD Toolkit\libraries\AC<ver>\` | that version's `Default Libraries.xml` (a `.bak` backup is kept) |
+| Native add-on (`.apx`) | `<ArchiCAD install>\Add-Ons\Local\` | n/a — ArchiCAD loads it at start |
+
+ArchiCAD has no registry entry for GDL files, so the app does the registration in the supported way (library folder in `Default Libraries.xml`) and prints the exact menu steps to import the object.
+
+## Building from Source
+
+### Prerequisites
+
+- **Windows 10/11** (64-bit)
+- **Python 3.11+** (for the installer builder)
+- **Visual Studio 2022** Community (with C++ workload) — for building the .apx add-ons
+- **ArchiCAD 28 DevKit** — for the ArchiCAD API headers and libraries
+- **Git**
+
+### Repository Layout
+
+```
+├── app.py                  # Installer application (Tkinter GUI + CLI)
+├── catalog.json            # Plugin catalog (tools + objects)
+├── make_gdlapz.py          # GDL package builder (source → .GDLAPZ)
+├── GRAPHIHARD TOOLS.spec   # PyInstaller build spec
+├── packages/               # Pre-built binaries (.apx, .gsm, .GDLAPZ)
+├── src/                    # GDL source files
+└── dev/                    # Add-on source code (C++ / ArchiCAD DevKit)
+    ├── GH_Calculator/
+    ├── GH_Formula/
+    ├── GH_AudioManager/
+    ├── GH_YouTube/
+    ├── GH_ModManager/
+    ├── GH_XmlEditor/
+    └── GH_AI_Render/
+```
+
+### Building the Installer (exe)
+
+The installer is a single-file Python application built with PyInstaller.
+
+```bat
+:: 1. Install PyInstaller
+pip install pyinstaller
+
+:: 2. Make sure packages/ contains all .apx and .gsm files
+::    (see "Building the .apx add-ons" below)
+
+:: 3. Build
+pyinstaller "GRAPHIHARD TOOLS.spec" --clean --noconfirm
+
+:: Output: dist\GRAPHIHARD TOOLS.exe
+```
+
+The `.spec` file bundles `catalog.json`, the entire `packages/` directory, and `src/` into a single self-contained executable. No Python installation is required on the target machine.
+
+### Building the .apx Add-ons
+
+Each add-on in `dev/` follows the ArchiCAD DevKit CMake pattern:
+
+```bat
+:: Example: building GH Calculator
+cd dev\GH_Calculator
+
+:: First-time configure (creates build/)
+cmake -G "Visual Studio 17 2022" -A x64 -T v142 ^
+  -D AC_API_DEVKIT_DIR=<path-to-devkit28\Support> ^
+  .
+
+:: Build
+cmake --build build --config Release
+
+:: Output: build\Release\GHCalculator.apx
+:: Copy to packages/ as GHCalculator_28.apx
+```
+
+> **Note:** After changing any `.rc` resource file or `config.json` version, re-run `cmake .` in the `build/` directory to regenerate `CMakeTarget-VersionInfo.rc`, delete `build/ResourceObjects/*.res` and `build/AddOnResources.stamp`, then rebuild. Stale resource objects will silently relink old labels/versions.
+
+### Building GDL Objects
+
+GDL source files in `src/` are compiled by ArchiCAD on import (there is no standalone compiler). The `.GDLAPZ` package is a plain ZIP:
+
+```bat
+python make_gdlapz.py
+:: Creates packages\Calculator.GDLAPZ from src\calculator\Calculator.gdl
+```
+
+For the .gsm objects (Boundary Pro, Mirror Pro, Roof Downpipe, Pool Pro), the compiled binaries are committed directly in `packages/`.
+
+## Installing on Another Machine
+
+The installer is fully offline and self-contained:
+
+1. Copy `GRAPHIHARD TOOLS.exe` to the target machine (USB, network, etc.).
+2. Run it — ArchiCAD versions are auto-detected from `C:\Program Files\GRAPHISOFT\`.
+3. Install the tools/objects you need.
+
+No Python, no internet, no admin rights required (the installer writes to the per-user `Add-Ons\Local` folder and the user's library folder).
+
+## Uninstalling
+
+Use the installer's **Uninstall** button per tool, or **Uninstall All**. This removes:
+- .apx add-ons from `Add-Ons\Local\`
+- .gsm objects from the managed library folder
+- Library folder registrations from `Default Libraries.xml` (a `.bak` backup is kept)
+
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| "No ArchiCAD installation detected" | Ensure ArchiCAD 28 is installed under `C:\Program Files\GRAPHISOFT\` |
+| "File locked" during install | Close ArchiCAD and retry |
+| Add-on not appearing after install | Restart ArchiCAD |
+| Object not in Object tool | Import it via File > Libraries and Objects > Open Object (see instructions above) |
+| Stale version label in settings dialog | Rebuild with `cmake .` to regenerate VersionInfo.rc (see note above) |
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Credits
+
+- Built with the [ArchiCAD API DevKit](https://community.graphisoft.com/t5/ArchiCAD-API-DevKit/ct-p/ArchiCAD-API-DevKit)
+- GDL objects: Boundary Pro, Mirror Pro, Pool Pro (custom GDL); Roof Downpipe (edited from Cadimage basic downpipe)

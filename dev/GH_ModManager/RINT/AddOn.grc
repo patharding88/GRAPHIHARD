@@ -1,0 +1,40 @@
+/*
+GH Mod Manager
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Mod Manager"
+/* [  2] */		"A dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to insert the file as an ArchiCAD hotlink module at the 2D cursor in the active plan view (the same operation ArchiCAD performs when you drag a .mod into the plan)."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH Mod Manager"
+/* [  1] */		"GH Mod Manager"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  456  "GH Mod Manager" {
+/* [  1] */	LeftText                    12   12  316   20   LargePlain vCenter Default "Mod folder:"
+/* [  2] */	TextEdit                    12   36  286   26   LargePlain frame | update | absolute | editable 512
+/* [  3] */	Button                     302   36   26   26   LargePlain frame BevelEdge "..."
+/* [  4] */	LeftText                    12   70  316   20   LargePlain vCenter Default "Subfolders:"
+/* [  5] */	SingleSelList               12   94  316   88   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                    12  190  316   20   LargePlain vCenter Default ".mod files in folder:"
+/* [  7] */	SingleSelList               12  214  316  132   LargePlain PartialItems VScroll 16
+/* [  8] */	Button                     12  356  150   30   LargePlain frame BevelEdge "Add to Plan"
+/* [  9] */	Button                    168  356  100   30   LargePlain frame BevelEdge "Refresh"
+/* [ 10] */	LeftText                    12  396  316   48   ExtraSmall vTop | noTrunc Default ""
+}
+
+'DLGH' ID_PALETTE DLG_GHModManager {
+1  ""  Text_FolderLabel
+2  ""  TextEdit_FolderPath
+3  ""  Button_Browse
+4  ""  Text_DirsLabel
+5  ""  List_Dirs
+6  ""  Text_ModsLabel
+7  ""  List_Mods
+8  ""  Button_AddToPlan
+9  ""  Button_Refresh
+10  ""  Text_Status
+}

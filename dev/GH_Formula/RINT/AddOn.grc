@@ -1,0 +1,32 @@
+/*
+GH Formula
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Formula"
+/* [  2] */		"Formula calculator palette: type an expression like (2256 + 548) / 2 and the result appears live with thousands separators. Copy puts the result on the clipboard. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH Formula"
+/* [  1] */		"GH Formula"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  320  248  "GH Formula" {
+/* [  1] */	LeftText                  12   12  296   24   LargePlain vCenter | noTrunc Default "Formula"
+/* [  2] */	TextEdit                   12   44  296   52   LargePlain frame | update | absolute | editable 256
+/* [  3] */	LeftText                  12  112  296   24   LargePlain vCenter | noTrunc Default "Result"
+/* [  4] */	RightText                 12  144  296   40   LargePlain vCenter | noTrunc Default ""
+/* [  5] */	Button                    12  200  140   36   LargePlain frame BevelEdge "Copy"
+/* [  6] */	Button                   168  200  140   36   LargePlain frame BevelEdge "="
+}
+
+'DLGH' ID_PALETTE DLG_GHFormula {
+1  ""  StaticText_0
+2  ""  TextEdit_0
+3  ""  StaticText_1
+4  ""  RightText_0
+5  ""  Button_0
+6  ""  Button_1
+}

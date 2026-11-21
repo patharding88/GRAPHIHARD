@@ -1,0 +1,22 @@
+/*
+GH YouTube
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH YouTube"
+/* [  2] */		"YouTube palette: the video player fills the whole palette and remembers the video you were watching, so it resumes automatically next time ArchiCAD starts."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GH YouTube"
+/* [  1] */		"GH YouTube"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  420  "GH YouTube" {
+/* [  1] */	Browser     4    4  632  412
+}
+
+'DLGH' ID_PALETTE DLG_GHYouTube {
+1  ""  Browser_View
+}

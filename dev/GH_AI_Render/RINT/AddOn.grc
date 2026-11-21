@@ -1,0 +1,27 @@
+/*
+GH AI Render
+GraphiHard
+*/
+
+'STR#' 32500 "Add-on Name and Description" {
+/* [  1] */		"GH AI Render"
+/* [  2] */		"AI rendering engine: captures your current 3D view and sends it to an AI image service (ChatGPT / OpenAI, Stability AI, or any custom endpoint) and saves the returned image next to the add-on. Configure API keys, model, size and the default prompt in AI Render Settings or in the AI Render.json file in the add-on folder. v1 targets ArchiCAD 28."
+}
+/* Control codes (DevKit "Required Resources"):
+   add-on menu items are enabled ABOVE THE 2D FLOOR PLAN WINDOW ONLY by
+   default. ^E3 = also enabled above the 3D window, ^ET = also above
+   3D document windows. Without these the items are greyed out in 3D. */
+'STR#' 32600 "Strings for the Menu" {
+/* [   ] */		"GH AI Render"
+/* [  1] */		"AI Render Current View^E3^ET"
+/* [  2] */		"AI Render Settings...^E3^ET"
+/* [  3] */		"Open Output Folder^E3^ET"
+}
+
+// v1.0.8: the DGLib dialogs (GDLG 32700 settings / 32710 progress)
+// are retired. Progress is a custom Win32 window (v1.0.4); the
+// settings dialog is now a plain Win32 DIALOG resource compiled from
+// Src/SettingsDlg.rc into the .apx resource section (DGLib dialog
+// teardown frees GS::UniString item text on the corrupted tbbmalloc
+// pool — the "eventual freeze" class; see AIDialogs.cpp v1.0.8 note).
+

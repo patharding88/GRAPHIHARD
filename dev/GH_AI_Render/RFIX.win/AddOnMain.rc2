@@ -1,0 +1,5 @@
+ICON    LOADONCALL MOVEABLE IMPURE  ACAP.ico
+// v1.0.8: settings dialog is a plain Win32 DIALOG resource (DGLib
+// retired — see Src/SettingsDlg.rc and the v1.0.8 note in AIDialogs.cpp).
+// Resolved via the /i <sourcesPath> include dir of the rc pass.
+#include "SettingsDlg.rc"
