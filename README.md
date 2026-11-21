@@ -4,6 +4,18 @@ An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subsc
 
 Currently supporting **ArchiCAD 28** with the intent to maintain for perpetual licenses.
 
+## ⚠ Disclaimer — Read Before Installing
+
+**Use at your own risk.** The author is **not responsible** for any loss of data, work, or file corruption resulting from the use of these tools or objects. **Always back up your work and test before using in a live project.**
+
+If ArchiCAD misbehaves (freezes, crashes, or corrupts files) after installing these tools:
+
+1. **Uninstall everything** (use the installer's *Uninstall All*, or remove the add-on/object files manually).
+2. **Verify ArchiCAD works again** — open a project, edit, save, and confirm normal behaviour.
+3. **Reinstall one tool at a time**, testing ArchiCAD after each, to isolate the culprit.
+
+These add-ons are built and tested for **Windows** only. They are **not supported on macOS**.
+
 ## What's Included
 
 ### Tools (ArchiCAD Add-ons / .apx)
