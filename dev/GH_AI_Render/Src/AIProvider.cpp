@@ -408,6 +408,47 @@ namespace GHAIRender
 			if (!headers.empty ())
 				WinHttpAddRequestHeaders (hRequest, headers.c_str (), (DWORD) -1, WINHTTP_ADDREQ_FLAG_ADD);
 
+			// LOG: API request details
+			{
+				char lbuf [512];
+				int reqSize = (int) body.size ();
+				snprintf (lbuf, sizeof (lbuf), "API CALL: POST %s (body %d bytes)", url.c_str (), reqSize);
+				GHAIRender::AppendLogLine (lbuf);
+				// Log request headers (redact auth token)
+				size_t authIdx = headers.find (L"Authorization:");
+				if (authIdx != std::wstring::npos)
+				{
+					// Find the token start and end
+					size_t colon = headers.find (L':', authIdx);
+					if (colon != std::wstring::npos)
+					{
+						size_t start = colon + 1;
+						while (start < headers.size () && headers[start] == L' ')
+							++start;
+						size_t end = start;
+						while (end < headers.size () && headers[end] != L'\n' && headers[end] != L'\n')
+							++end;
+						std::wstring token = headers.substr (start, end - start);
+						// Redact: show first 8 chars and last 4 chars
+						std::string redacted;
+						if (token.size () > 12)
+						{
+							redacted = WToU8 (token.substr (0, 8));
+							redacted += "...";
+							redacted += WToU8 (token.substr (token.size () - 4, 4));
+						}
+						else
+							redacted = "(short token)";
+						char hbuf [256];
+						snprintf (hbuf, sizeof (hbuf), "API CALL: Authorization: Bearer %s", redacted.c_str ());
+						GHAIRender::AppendLogLine (hbuf);
+					}
+				}
+			}
+
+			// Start timing the request
+			clock_t reqStart = clock ();
+
 			BOOL sent = WinHttpSendRequest (hRequest, 0, 0,
 			                        body.empty () ? nullptr : const_cast<uint8_t*> (body.data ()),
 			                        (DWORD) body.size (), (DWORD) body.size (), 0);
@@ -425,6 +466,14 @@ namespace GHAIRender
 			WinHttpQueryHeaders (hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
 			                     WINHTTP_HEADER_NAME_BY_INDEX, &code, &len, WINHTTP_NO_HEADER_INDEX);
 			statusOut = (int) code;
+
+			// LOG: API response status
+			{
+				char lbuf [256];
+				int elapsedMs = (int) ((clock () - reqStart) / CLOCKS_PER_SEC * 1000);
+				snprintf (lbuf, sizeof (lbuf), "API CALL: HTTP %d (received headers in %d ms)", code, elapsedMs);
+				GHAIRender::AppendLogLine (lbuf);
+			}
 
 			// v1.0.5 heap guard: ONE reused 64 KB read buffer (LEAKED) instead
 			// of a fresh vector per read — the old loop alloc'd + freed a
@@ -447,6 +496,33 @@ namespace GHAIRender
 				respOut.insert (respOut.end (), chunk->begin (), chunk->begin () + rd);
 				if (rd < want)
 					break;
+			}
+
+			// LOG: API response body details
+			{
+				char lbuf [512];
+				int respSize = (int) respOut.size ();
+				int elapsedMs = (int) ((clock () - reqStart) / CLOCKS_PER_SEC * 1000);
+				snprintf (lbuf, sizeof (lbuf), "API CALL: Complete - HTTP %d, response %d bytes, total time %d ms",
+				          statusOut, respSize, elapsedMs);
+				GHAIRender::AppendLogLine (lbuf);
+				// Log first few bytes of response
+				if (respSize > 0 && respSize < 200)
+				{
+					char hex [400];
+					hexBytesTo (hex, sizeof (hex), respOut.data (), respSize);
+					char hbuf [512];
+					snprintf (hbuf, sizeof (hbuf), "API CALL: Response body (hex): %s", hex);
+					GHAIRender::AppendLogLine (hbuf);
+				}
+				else if (respSize >= 200)
+				{
+					char hex [400];
+					hexBytesTo (hex, sizeof (hex), respOut.data (), 196);
+					char hbuf [512];
+					snprintf (hbuf, sizeof (hbuf), "API CALL: Response body (first 196 bytes hex): %s ...", hex);
+					GHAIRender::AppendLogLine (hbuf);
+				}
 			}
 
 			WinHttpCloseHandle (hRequest);
