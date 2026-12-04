@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\f617b5ebab373a955502f12a761fded9\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{57A868FD-0C30-38D8-AE56-6D00AA114B8B}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

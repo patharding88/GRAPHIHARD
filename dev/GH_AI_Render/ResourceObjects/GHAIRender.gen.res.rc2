@@ -1,0 +1,7 @@
+#include "C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\ResourceObjects\AddOn.grc.rc2"
+#include "C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\ResourceObjects\AddOnFix.grc.rc2"
+ICON    LOADONCALL MOVEABLE IMPURE  ACAP.ico
+// v1.0.8: settings dialog is a plain Win32 DIALOG resource (DGLib
+// retired — see Src/SettingsDlg.rc and the v1.0.8 note in AIDialogs.cpp).
+// Resolved via the /i <sourcesPath> include dir of the rc pass.
+#include "SettingsDlg.rc"

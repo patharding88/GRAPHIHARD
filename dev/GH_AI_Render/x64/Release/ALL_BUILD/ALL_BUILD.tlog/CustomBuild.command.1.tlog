@@ -1,0 +1,10 @@
+^C:\USERS\PATHARDING\AC-TOOLKIT\DEV\GH_AI_RENDER\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render -BC:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render --check-stamp-file C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

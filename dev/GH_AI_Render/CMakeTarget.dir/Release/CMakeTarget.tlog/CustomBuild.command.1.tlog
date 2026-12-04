@@ -1,0 +1,24 @@
+^C:\USERS\PATHARDING\AC-TOOLKIT\DEV\GH_AI_RENDER\CMAKEFILES\2EDE00C3FCA69DFB0B5342E956B1B2C6\ADDONRESOURCES.STAMP.RULE
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -E make_directory C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/ResourceObjects
+if %errorlevel% neq 0 goto :cmEnd
+C:\Users\PatHarding\AppData\Local\Programs\Python\Python313\python.exe C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/Tools/CompileResources.py GHAIRender INT INT 28 default C:/Users/PatHarding/AC-Toolkit/dev/devkit28/Support C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/Src C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/ResourceObjects C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/ResourceObjects/GHAIRender.res --permissiveLocalization
+if %errorlevel% neq 0 goto :cmEnd
+"C:\Program Files\CMake\bin\cmake.exe" -E touch C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/ResourceObjects/AddOnResources.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\PATHARDING\AC-TOOLKIT\DEV\GH_AI_RENDER\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render -BC:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render --check-stamp-file C:/Users/PatHarding/AC-Toolkit/dev/GH_AI_Render/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

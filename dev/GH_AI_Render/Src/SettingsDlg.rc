@@ -46,7 +46,7 @@ BEGIN
     CONTROL         "Auto AI render when a 3D view opens", ID_SET_CAUTO, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 5, 252, 200, 10
     CONTROL         "Open result image when finished", ID_SET_COPEN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 5, 266, 200, 10
     LTEXT           "Provider: OpenAI / Stability / custom endpoint. Keys are plain text in AI Render.json.", -1, 5, 284, 340, 18
-    LTEXT           "GH AI Render v1.0.16 (diag)", -1, 5, 314, 110, 10
+    LTEXT           "GH AI Render v1.0.26 (diag)", -1, 5, 314, 110, 10
     DEFPUSHBUTTON   "OK", IDOK, 245, 312, 50, 14
     PUSHBUTTON      "Cancel", IDCANCEL, 300, 312, 45, 14
 END

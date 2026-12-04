@@ -1,0 +1,146 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\CMakeTarget.dir\cmake_pch.cxx">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AICapture.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIConfig.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AICrash.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIDialogs.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIGuard.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIJson.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIProvider.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIRender.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\APILogger.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AddOnMain.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AICapture.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIConfig.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AICrash.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIDialogs.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIGuard.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIJson.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIProvider.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\AIRender.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\APIEnvir.h">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\APILogger.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\GHAIRenderPrecompiledHeader.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\HeapGuard.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\ResourceIds.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Src\SettingsDlgDefs.h">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\CMakeTarget.dir\Debug\cmake_pch.hxx">
+      <Filter>Precompile Header File</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\CMakeTarget.dir\Release\cmake_pch.hxx">
+      <Filter>Precompile Header File</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\CMakeTarget.dir\MinSizeRel\cmake_pch.hxx">
+      <Filter>Precompile Header File</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\CMakeTarget.dir\RelWithDebInfo\cmake_pch.hxx">
+      <Filter>Precompile Header File</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeFiles\2ede00c3fca69dfb0b5342e956b1b2c6\AddOnResources.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\RFIX.win\AddOnMain.rc2">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\RFIX\AddOnFix.grc">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\RINT\AddOn.grc">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Tools\BuildAddOn.py">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Tools\CompileResources.py">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\Tools\LocalizationMappingTable.py">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\ResourceObjects\AddOnResources.stamp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeTarget-VersionInfo.rc">
+      <Filter>Source Files</Filter>
+    </ResourceCompile>
+    <ResourceCompile Include="C:\Users\PatHarding\AC-Toolkit\dev\GH_AI_Render\CMakeTarget-AddOn.rc">
+      <Filter>Source Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{57A868FD-0C30-38D8-AE56-6D00AA114B8B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Precompile Header File">
+      <UniqueIdentifier>{A877826E-A8CC-3FAE-8321-96D2AC243287}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{34EFD531-537E-3BB2-86A5-971299B32F06}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{F9C25572-087C-3C56-938B-20210D6B0CA0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources">
+      <UniqueIdentifier>{C22ACDB1-2DCF-3A04-BC0D-53D4743B7BA0}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
