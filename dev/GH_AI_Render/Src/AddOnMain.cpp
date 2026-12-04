@@ -162,34 +162,26 @@ static DWORD WINAPI WarmUpThread (LPVOID)
 
 GSErrCode Initialize (void)
 {
-    // v1.0.16 DIAGNOSTIC INERT BUILD.
-    //
-    // The 2026-11-20 09:45 hang proved the freeze is ArchiCAD's own
-    // SAVE (ProjectIO + ACPlanFileManagement -> ObjectDatabase/InputOutput)
-    // stuck in tbbmalloc, with NO render running and the add-on fully
-    // idle. The user confirms 100% clean without the add-on, 100% freeze
-    // with it — so LOADING the .apx is what corrupts the shared tbbmalloc
-    // pool, and the save (manual or autosave) is just the detonator.
-    //
-    // To isolate which load-time activity is the polluter, this build
-    // registers the menu but does NONE of the background work:
-    //   - no crash-handler hooks (SetUnhandledExceptionFilter /
-    //     AddVectoredExceptionHandler / set_terminate)
-    //   - no warmup thread (no GdiplusStartup / CoInitialize / WIC /
-    //     the worker thread that allocates on the shared pool)
-    //   - no hang-watchdog thread
-    //   - no view-event notifications (auto render)
-    // If saves STOP freezing with this build, the background activity is
-    // the cause and we re-enable pieces one at a time. If they STILL
-    // freeze, the trigger is something more fundamental at load (DLL
-    // static init / heap) and we go there instead.
-    //
-    // The Settings dialog (a plain Win32 DIALOG resource) and the menu
-    // stay registered — nothing there runs in the background. (The menu
-    // itself is registered by RegisterInterface, the normal API entry.)
+    // Install crash handler
+    GHAIRender::InstallCrashHandler();
+
+    // Install menu handler
     GSErrCode err = ACAPI_MenuItem_InstallMenuHandler (AddOnMenuID, MenuCommandHandler);
-    GHAIRender::AppendLogLine ("v1.0.16 diagnostic inert build: background DISABLED (no crash-handler, no warmup, no watchdog, no view events)");
-    return err;
+    if (err != NoError) return err;
+
+    // Register view-event notifications (auto render)
+    err = ACAPI_Notification_CatchViewEvent (APINotifyView_Modified | APINotifyView_Opened, API_ProjectMap, ViewEventHandler);
+    if (err != NoError) return err;
+
+    // Create warmup thread
+    DWORD threadId;
+    HANDLE warmupThread = CreateThread (nullptr, 0, WarmUpThread, nullptr, 0, &threadId);
+    if (warmupThread != nullptr) {
+        CloseHandle (warmupThread);
+    }
+
+    GHAIRender::AppendLogLine ("Initialize: full build (crash handler, warmup, view events registered)");
+    return NoError;
 }
 
 GSErrCode FreeData (void)
