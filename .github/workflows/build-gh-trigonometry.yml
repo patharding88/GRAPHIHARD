@@ -27,7 +27,13 @@ jobs:
           $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
           Write-Host "installPath=$installPath"
           if (-not (Test-Path $setup)) { throw "setup.exe missing" }
-          & $setup modify --installPath $installPath --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --includeRecommended --quiet --norestart
+          @"
+@echo off
+"$setup" modify --installPath "$installPath" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --wait --norestart
+exit /b %ERRORLEVEL%
+"@ | Set-Content -Path install-v142.cmd -Encoding ASCII
+          cmd.exe /c install-v142.cmd
+          Write-Host "installer exit=$LASTEXITCODE"
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) {
             throw "VS installer exited $LASTEXITCODE"
           }
