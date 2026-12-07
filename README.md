@@ -136,7 +136,7 @@ cmake --build build --config Release
 :: Copy to packages/ as GHCalculator_28.apx
 ```
 
-GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output is `GHTrigonometry.apx` (copy it to `packages\GHTrigonometry_28.apx`). Pushing changes under `dev\GH_Trigonometry` also runs the Windows build in GitHub Actions and uploads `GHTrigonometry_28.apx`. The slope maths can be checked without the DevKit:
+GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output is `GHTrigonometry.apx` (copy it to `packages\GHTrigonometry_28.apx`). The built add-on for ArchiCAD 28 is already in `packages\GHTrigonometry_28.apx`, produced with the MSVC v142 toolset (compiler 19.29). Pushing changes under `dev\GH_Trigonometry` runs that Windows build again in GitHub Actions and uploads a fresh copy. The slope maths can be checked without the DevKit:
 
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^
