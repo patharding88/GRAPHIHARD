@@ -1,0 +1,24 @@
+/*
+GH Checklist
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Checklist"
+/* [  2] */		"Checklist palette: pick a template, keep a copy beside the PLN, tick items by stage and leave notes the next person can read. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Checklist^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {
+/* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    308    8  120   24   LargePlain frame BevelEdge "Templates"
+/* [  3] */	PopupControl               12   40  416   22  180  4
+/* [  4] */	NormalTab                  12   68  416   24
+/* [  5] */	SingleSelList              12   96  416  280   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                   12  384  416   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [  7] */	MultiLineEdit              12  402  416  200   LargePlain frame | update | absolute | editable VScroll
+}

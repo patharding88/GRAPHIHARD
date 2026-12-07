@@ -55,6 +55,71 @@
       }
     },
     {
+      "id": "ghplanningscheme",
+      "name": "GH Planning Scheme",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "planningscheme",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Planning scheme palette: categories, groups and clickable links from a JSON file, in the same shape as the XML Editor. The starter file is written under ProgramData and you can point Location at the file once it moves. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHPlanningScheme_28.apx"
+      }
+    },
+    {
+      "id": "ghcodebook",
+      "name": "GH Code Book",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "codebook",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Code book palette: NCC 2022 volumes and parts in order, each with a link to the ABCB page. The starter file is written under ProgramData and you can point Location at the file once it moves. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHCodeBook_28.apx"
+      }
+    },
+    {
+      "id": "ghmapping",
+      "name": "GH Mapping",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "mapping",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Mapping palette: Google Maps, Nearmap and Queensland Globe side by side, with one search that loads all three. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHMapping_28.apx"
+      }
+    },
+    {
+      "id": "ghquicklinks",
+      "name": "GH Quick Links",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "quicklinks",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Quick links palette: small buttons in five columns from a JSON file. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHQuickLinks_28.apx"
+      }
+    },
+    {
+      "id": "ghchecklist",
+      "name": "GH Checklist",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "checklist",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Checklist palette: choose a template, keep a copy beside the PLN, tick items by stage with your initials, and leave notes the next person can read. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHChecklist_28.apx"
+      }
+    },
+    {
       "id": "ghaudiomanager",
       "name": "GH Audio Manager",
       "kind": "apx",

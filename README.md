@@ -26,6 +26,11 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 | **GH Formula** | Floating scientific calculator with expression input and live results |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
 | **GH Benchy** | Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill |
+| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |
+| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |
+| **GH Mapping** | Google Maps, Nearmap and Queensland Globe side by side, with one search |
+| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |
+| **GH Checklist** | Job checklist from a template, saved beside the PLN, with ticks, initials and notes |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
@@ -92,6 +97,11 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
     ├── GH_Formula/
     ├── GH_Trigonometry/
     ├── GH_Benchy/
+    ├── GH_PlanningScheme/
+    ├── GH_CodeBook/
+    ├── GH_Mapping/
+    ├── GH_QuickLinks/
+    ├── GH_Checklist/
     ├── GH_AudioManager/
     ├── GH_YouTube/
     ├── GH_ModManager/
@@ -150,6 +160,21 @@ GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_bench ^
   dev\GH_Benchy\Tests\test_gh_bench.cpp dev\GH_Benchy\Src\GHBench.cpp
+```
+
+GH Planning Scheme, GH Code Book, GH Mapping, GH Quick Links and GH Checklist build together from `dev\GH_PlanningScheme`, `dev\GH_CodeBook`, `dev\GH_Mapping`, `dev\GH_QuickLinks` and `dev\GH_Checklist`. The outputs are `GHPlanningScheme.apx`, `GHCodeBook.apx`, `GHMapping.apx`, `GHQuickLinks.apx` and `GHChecklist.apx`, copied to `packages\` with an `_28` suffix. Planning Scheme, Code Book and Quick Links read a JSON file that starts in `C:\ProgramData\GraphiHard` and can be pointed somewhere else with Location or File. The checklist templates start in `C:\ProgramData\GraphiHard\Checklists` and the job copy is `GH Checklist.json` beside the PLN. Pushing those folders runs one Windows build and uploads the five add-ons. The lists, the map links and the checklist ticks can be checked without the DevKit:
+
+```bat
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_PlanningScheme\Src -o test_gh_scheme ^
+  dev\GH_PlanningScheme\Tests\test_gh_scheme.cpp dev\GH_PlanningScheme\Src\GHScheme.cpp dev\GH_PlanningScheme\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_CodeBook\Src -o test_gh_code ^
+  dev\GH_CodeBook\Tests\test_gh_code.cpp dev\GH_CodeBook\Src\GHCode.cpp dev\GH_CodeBook\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_Mapping\Src -o test_gh_maps ^
+  dev\GH_Mapping\Tests\test_gh_maps.cpp dev\GH_Mapping\Src\GHMaps.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_QuickLinks\Src -o test_gh_links ^
+  dev\GH_QuickLinks\Tests\test_gh_links.cpp dev\GH_QuickLinks\Src\GHLinks.cpp dev\GH_QuickLinks\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_Checklist\Src -o test_gh_check ^
+  dev\GH_Checklist\Tests\test_gh_check.cpp dev\GH_Checklist\Src\GHCheck.cpp dev\GH_Checklist\Src\GhJson.cpp
 ```
 
 > **Note:** After changing any `.rc` resource file or `config.json` version, re-run `cmake .` in the `build/` directory to regenerate `CMakeTarget-VersionInfo.rc`, delete `build/ResourceObjects/*.res` and `build/AddOnResources.stamp`, then rebuild. Stale resource objects will silently relink old labels/versions.

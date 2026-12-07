@@ -12,6 +12,11 @@ dist/
 *.apx
 !packages/GHTrigonometry_28.apx
 !packages/GHBenchy_28.apx
+!packages/GHPlanningScheme_28.apx
+!packages/GHCodeBook_28.apx
+!packages/GHMapping_28.apx
+!packages/GHQuickLinks_28.apx
+!packages/GHChecklist_28.apx
 *.pdb
 *.GDLAPZ
 *.exe

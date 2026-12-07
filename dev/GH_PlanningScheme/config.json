@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHPlanningScheme",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Planning scheme palette: categories, groups and clickable links from a JSON file."
+}
