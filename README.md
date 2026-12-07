@@ -145,7 +145,7 @@ g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^
   dev\GH_Trigonometry\Tests\test_gh_trig.cpp dev\GH_Trigonometry\Src\GHTrig.cpp
 ```
 
-GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.apx` (copy it to `packages\GHBenchy_28.apx`). Pushing changes under `dev\GH_Benchy` runs the Windows build and uploads `GHBenchy_28.apx`. The pad, bench and cut and fill sums can be checked without the DevKit:
+GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.apx` (copy it to `packages\GHBenchy_28.apx`). The built add-on for ArchiCAD 28 is already in `packages\GHBenchy_28.apx`. Pushing changes under `dev\GH_Benchy` runs the Windows build again and uploads a fresh copy. The pad, bench and cut and fill sums can be checked without the DevKit:
 
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_bench ^
