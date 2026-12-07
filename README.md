@@ -136,7 +136,7 @@ cmake --build build --config Release
 :: Copy to packages/ as GHCalculator_28.apx
 ```
 
-GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output is `GHTrigonometry.apx` (copy it to `packages\GHTrigonometry_28.apx`). The slope maths can be checked without the DevKit:
+GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output is `GHTrigonometry.apx` (copy it to `packages\GHTrigonometry_28.apx`). Pushing changes under `dev\GH_Trigonometry` also runs the Windows build in GitHub Actions and uploads `GHTrigonometry_28.apx`. The slope maths can be checked without the DevKit:
 
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^

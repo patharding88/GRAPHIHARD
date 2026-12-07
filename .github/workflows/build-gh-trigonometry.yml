@@ -1,0 +1,62 @@
+name: Build GH Trigonometry
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - dev/GH_Trigonometry/**
+      - .github/workflows/build-gh-trigonometry.yml
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Download the ArchiCAD 28 DevKit
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/28.4001/API.Development.Kit.WIN.28.4001.zip"
+          Invoke-WebRequest -Uri $url -OutFile devkit.zip
+          Expand-Archive -Path devkit.zip -DestinationPath devkit
+          if (-not (Test-Path "devkit\Support\Lib\ACAP_STAT.lib")) {
+            throw "DevKit did not unpack to devkit\Support"
+          }
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          $support = (Resolve-Path "devkit\Support").Path
+          $python = (Get-Command python).Source
+          cmake -S dev/GH_Trigonometry -B build/ghtrig -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_C_COMPILER=cl `
+            -DCMAKE_CXX_COMPILER=cl `
+            -DAC_VERSION=28 `
+            "-DAC_API_DEVKIT_DIR=$support" `
+            -DAC_WIN_LANGCHARSET=040904b0 `
+            -DAC_WIN_LANGUAGEID=1033 `
+            -DAC_WIN_CHARSETID=1200 `
+            "-DPython3_EXECUTABLE=$python"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/ghtrig
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $apx = Get-ChildItem -Recurse build/ghtrig -Filter GHTrigonometry.apx | Select-Object -First 1
+          if (-not $apx) { throw "GHTrigonometry.apx was not produced" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $apx.FullName dist/GHTrigonometry_28.apx
+          Get-Item dist/GHTrigonometry_28.apx | Format-List FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GHTrigonometry_28
+          path: dist/GHTrigonometry_28.apx
+          if-no-files-found: error
