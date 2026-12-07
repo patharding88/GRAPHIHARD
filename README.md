@@ -28,7 +28,9 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields |
-| **GH AI Render** | 3D window AI rendering tool for use with your preferred API (OpenAI, Stability AI, or any custom endpoint) |
+| **GH AI Render** | 3D window AI rendering, using OpenAI's image API |
+
+GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI, Stability AI, or any custom endpoint. It settled on OpenAI's API only, because the cost and the results were worth keeping.
 
 ### Objects (GDL / .gsm)
 
