@@ -10,7 +10,7 @@ on:
 jobs:
   windows:
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -19,19 +19,18 @@ jobs:
           python-version: "3.11"
 
       # ArchiCAD 28 headers refuse anything but the VS 2019 v142 toolset.
-      # The bootstrapper only honours a cmd-style command line, so the modify
-      # command is written to a batch file and run from there.
+      # Adding that component to the image's VS 2022 install reports success and
+      # leaves the compiler missing, so this installs the VS 2019 Build Tools,
+      # whose compiler is v142. The downloaded bootstrapper accepts --wait.
       - name: Install the MSVC v142 toolset
         shell: powershell
         run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $installPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
-          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
-          Write-Host "installPath=$installPath"
-          if (-not (Test-Path $installer)) { throw "setup.exe missing" }
+          $bt = Join-Path $env:RUNNER_TEMP "vs_buildtools.exe"
+          Write-Host "Downloading VS 2019 Build Tools"
+          Invoke-WebRequest -Uri "https://aka.ms/vs/16/release/vs_buildtools.exe" -OutFile $bt
           $pct = [char]37
           $cmdPath = Join-Path $env:RUNNER_TEMP "install-v142.cmd"
-          $command = '"' + $installer + '" modify --installPath "' + $installPath + '" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --norestart'
+          $command = '"' + $bt + '" --quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows10SDK.19041'
           $exitLine = 'exit /b ' + $pct + 'ERRORLEVEL' + $pct
           Set-Content -Path $cmdPath -Value @('@echo off', $command, $exitLine) -Encoding ASCII
           Write-Host "---- install-v142.cmd ----"
@@ -45,17 +44,20 @@ jobs:
               Select-Object -First 2 |
               ForEach-Object {
                 Write-Host "===== $($_.Name) ====="
-                Get-Content $_.FullName -Tail 60
+                Get-Content $_.FullName -Tail 80
               }
             throw "VS installer exited $code"
           }
-          $found = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.v142.x86.x64 -property installationPath
-          if (-not $found) { throw "v142 toolset was not installed" }
-          Write-Host "v142 installed at $found"
+          $cl = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC" -Recurse -Filter cl.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\Hostx64\x64\cl.exe" } |
+            Select-Object -First 1
+          if (-not $cl) { throw "v142 cl.exe was not installed" }
+          Write-Host "cl=$($cl.FullName)"
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          vsversion: "2019"
           toolset: "14.29"
 
       - name: Download the ArchiCAD 28 DevKit
