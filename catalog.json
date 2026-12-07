@@ -29,6 +29,19 @@
       }
     },
     {
+      "id": "ghtrigonometry",
+      "name": "GH Trigonometry",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "trigonometry",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Slope calculator and ratio palette: convert degrees/minutes/seconds, decimal degrees, angle, percentage and a rise:run ratio in both directions, and work out height, length or slope length from the ratio. Ratio is always rise then run, so 1:4 is one unit of rise for every four of run. The slope calculator lives in this palette. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHTrigonometry_28.apx"
+      }
+    },
+    {
       "id": "ghaudiomanager",
       "name": "GH Audio Manager",
       "kind": "apx",
