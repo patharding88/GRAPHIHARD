@@ -31,7 +31,7 @@ jobs:
           if (-not (Test-Path $installer)) { throw "setup.exe missing" }
           $pct = [char]37
           $cmdPath = Join-Path $env:RUNNER_TEMP "install-v142.cmd"
-          $command = '"' + $installer + '" modify --installPath "' + $installPath + '" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --wait --norestart'
+          $command = '"' + $installer + '" modify --installPath "' + $installPath + '" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --norestart'
           $exitLine = 'exit /b ' + $pct + 'ERRORLEVEL' + $pct
           Set-Content -Path $cmdPath -Value @('@echo off', $command, $exitLine) -Encoding ASCII
           Write-Host "---- install-v142.cmd ----"
