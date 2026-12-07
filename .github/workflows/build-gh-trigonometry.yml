@@ -10,6 +10,7 @@ on:
 jobs:
   windows:
     runs-on: windows-2022
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -17,9 +18,28 @@ jobs:
         with:
           python-version: "3.11"
 
+      # ArchiCAD 28 headers refuse anything but the VS 2019 v142 toolset.
+      - name: Install the MSVC v142 toolset
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+          $proc = Start-Process -FilePath $setup -ArgumentList @(
+            "modify",
+            "--installPath", $installPath,
+            "--add", "Microsoft.VisualStudio.Component.VC.v142.x86.x64",
+            "--quiet", "--norestart", "--wait"
+          ) -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
+            throw "VS installer exited $($proc.ExitCode)"
+          }
+          & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.v142.x86.x64 -property installationPath
+
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          toolset: "14.29"
 
       - name: Download the ArchiCAD 28 DevKit
         shell: pwsh
@@ -34,6 +54,7 @@ jobs:
       - name: Configure and build
         shell: pwsh
         run: |
+          cl
           $support = (Resolve-Path "devkit\Support").Path
           $python = (Get-Command python).Source
           cmake -S dev/GH_Trigonometry -B build/ghtrig -G Ninja `
