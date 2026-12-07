@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHTrigonometry",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Slope and ratio palette: convert degrees/minutes/seconds, decimal degrees, angle, percentage and a rise:run ratio, and work out height or length from the ratio."
+}

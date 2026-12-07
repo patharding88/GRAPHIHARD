@@ -24,6 +24,7 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 |------|-------------|
 | **GH Calculator** | Floating calculator that can be pinned to your screen |
 | **GH Formula** | Floating scientific calculator with expression input and live results |
+| **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
@@ -88,6 +89,7 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
 └── dev/                    # Add-on source code (C++ / ArchiCAD DevKit)
     ├── GH_Calculator/
     ├── GH_Formula/
+    ├── GH_Trigonometry/
     ├── GH_AudioManager/
     ├── GH_YouTube/
     ├── GH_ModManager/
@@ -132,6 +134,13 @@ cmake --build build --config Release
 
 :: Output: build\Release\GHCalculator.apx
 :: Copy to packages/ as GHCalculator_28.apx
+```
+
+GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output is `GHTrigonometry.apx` (copy it to `packages\GHTrigonometry_28.apx`). The slope maths can be checked without the DevKit:
+
+```bat
+g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^
+  dev\GH_Trigonometry\Tests\test_gh_trig.cpp dev\GH_Trigonometry\Src\GHTrig.cpp
 ```
 
 > **Note:** After changing any `.rc` resource file or `config.json` version, re-run `cmake .` in the `build/` directory to regenerate `CMakeTarget-VersionInfo.rc`, delete `build/ResourceObjects/*.res` and `build/AddOnResources.stamp`, then rebuild. Stale resource objects will silently relink old labels/versions.

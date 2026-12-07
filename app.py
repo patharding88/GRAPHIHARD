@@ -614,6 +614,14 @@ def gui() -> None:
             bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
             d.rectangle([size // 2 - 9, size // 2 - 6, size // 2 + 9, size // 2 - 3], fill=bar)
             d.rectangle([size // 2 - 9, size // 2 + 3, size // 2 + 9, size // 2 + 6], fill=bar)
+        elif kind == "trigonometry":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            # rise, run and the slope between them
+            d.line([9, size - 11, 9, 11], fill=bar, width=2)
+            d.line([9, size - 11, size - 10, size - 11], fill=bar, width=2)
+            d.line([9, 11, size - 10, size - 11], fill=bar, width=2)
         elif kind == "audio":
             frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
             d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)

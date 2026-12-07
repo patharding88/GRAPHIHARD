@@ -1,0 +1,74 @@
+/*
+GH Trigonometry
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Trigonometry"
+/* [  2] */		"Converts degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, both ways, and works out height or length from the ratio. Rise then run. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Trigonometry^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  400  492  "GH Trigonometry" {
+/* [  1] */	LeftText                   12    8  116   16   SmallPlain vCenter | noTrunc Default "Degrees"
+/* [  2] */	LeftText                  140    8  116   16   SmallPlain vCenter | noTrunc Default "Minutes"
+/* [  3] */	LeftText                  272    8  116   16   SmallPlain vCenter | noTrunc Default "Seconds"
+/* [  4] */	TextEdit                   12   26  116   24   SmallPlain frame | update | absolute | editable 32
+/* [  5] */	TextEdit                  140   26  116   24   SmallPlain frame | update | absolute | editable 32
+/* [  6] */	TextEdit                  272   26  116   24   SmallPlain frame | update | absolute | editable 32
+/* [  7] */	LeftText                   12   58  376   16   SmallPlain vCenter | noTrunc Default "Decimal degrees"
+/* [  8] */	TextEdit                   12   76  376   24   SmallPlain frame | update | absolute | editable 64
+/* [  9] */	LeftText                   12  108  376   16   SmallPlain vCenter | noTrunc Default "Angle (degrees)"
+/* [ 10] */	TextEdit                   12  126  376   24   SmallPlain frame | update | absolute | editable 64
+/* [ 11] */	LeftText                   12  154  376   16   SmallPlain vCenter | noTrunc Default "Decimal degrees and the angle are the same measure."
+/* [ 12] */	LeftText                   12  178  376   16   SmallPlain vCenter | noTrunc Default "Percentage"
+/* [ 13] */	TextEdit                   12  196  376   24   SmallPlain frame | update | absolute | editable 64
+/* [ 14] */	LeftText                   12  228  376   16   SmallPlain vCenter | noTrunc Default "Ratio (rise : run)"
+/* [ 15] */	TextEdit                   12  246  170   24   SmallPlain frame | update | absolute | editable 64
+/* [ 16] */	LeftText                  186  248   22   20   SmallPlain vCenter | noTrunc Default ":"
+/* [ 17] */	TextEdit                  210  246  178   24   SmallPlain frame | update | absolute | editable 64
+/* [ 18] */	LeftText                   12  278  376   16   SmallPlain vCenter | noTrunc Default "Ratio calculator"
+/* [ 19] */	LeftText                   12  296  376   16   SmallPlain vCenter | noTrunc Default "Given a height or a length. 1:4 is rise then run."
+/* [ 20] */	LeftText                   12  332  120   24   SmallPlain vCenter | noTrunc Default "Height (rise)"
+/* [ 21] */	TextEdit                  140  332  248   24   SmallPlain frame | update | absolute | editable 64
+/* [ 22] */	LeftText                   12  362  120   24   SmallPlain vCenter | noTrunc Default "Length (run)"
+/* [ 23] */	TextEdit                  140  362  248   24   SmallPlain frame | update | absolute | editable 64
+/* [ 24] */	LeftText                   12  392  120   24   SmallPlain vCenter | noTrunc Default "Slope length"
+/* [ 25] */	TextEdit                  140  392  248   24   SmallPlain frame | update | absolute | editable 64
+/* [ 26] */	LeftText                   12  422  376   18   SmallPlain vCenter | noTrunc Default ""
+/* [ 27] */	Button                     12  444  376   36   LargePlain frame BevelEdge "Copy"
+}
+
+'DLGH' ID_PALETTE DLG_GHTrig {
+1  ""  StaticText_0
+2  ""  StaticText_1
+3  ""  StaticText_2
+4  ""  TextEdit_0
+5  ""  TextEdit_1
+6  ""  TextEdit_2
+7  ""  StaticText_3
+8  ""  TextEdit_3
+9  ""  StaticText_4
+10  ""  TextEdit_4
+11  ""  StaticText_5
+12  ""  StaticText_6
+13  ""  TextEdit_5
+14  ""  StaticText_7
+15  ""  TextEdit_6
+16  ""  StaticText_8
+17  ""  TextEdit_7
+18  ""  StaticText_9
+19  ""  StaticText_10
+20  ""  StaticText_11
+21  ""  TextEdit_8
+22  ""  StaticText_12
+23  ""  TextEdit_9
+24  ""  StaticText_13
+25  ""  TextEdit_10
+26  ""  StaticText_14
+27  ""  Button_0
+}
