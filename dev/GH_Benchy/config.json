@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHBenchy",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill."
+}

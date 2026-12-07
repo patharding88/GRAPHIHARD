@@ -42,6 +42,19 @@
       }
     },
     {
+      "id": "ghbenchy",
+      "name": "GH Benchy",
+      "kind": "apx",
+      "version": "1.0",
+      "icon": "benchy",
+      "min_version": 28,
+      "max_version": 28,
+      "description": "Site bench palette: size the pad from the house, an offset on the ticked sides and the pad offsets, then take the bench height as the average of five reduced levels and work out the cut and fill over the pad. v1 build targets ArchiCAD 28 only.",
+      "files": {
+        "ac28": "packages/GHBenchy_28.apx"
+      }
+    },
+    {
       "id": "ghaudiomanager",
       "name": "GH Audio Manager",
       "kind": "apx",
