@@ -59,7 +59,7 @@ GSErrCode RegisterInterface (void)
     // pattern for add-on commands). MenuCode_UserDef instead creates its own
     // main menu-bar menu, which is what left GH Formula stranded as a
     // greyed-out menu-bar title with no entry in the Options menu.
-    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
+    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
 #else
     return ACAPI_Register_Menu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
 #endif

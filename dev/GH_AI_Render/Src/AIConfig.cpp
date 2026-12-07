@@ -10,6 +10,7 @@
 #include "GHAIRenderPrecompiledHeader.hpp"
 #include "AIConfig.hpp"
 #include "AIJson.hpp"
+#include "AICrash.hpp"
 #include "HeapGuard.hpp"
 
 #include <windows.h>
@@ -183,6 +184,7 @@ namespace GHAIRender
 		prompt.reserve (CapPrompt);
 		negative.reserve (CapNegative);
 		outDir.reserve (CapOutDir);
+		anchorFile.reserve (CapAnchor);
 	}
 
 	void AIConfig::computeProvider ()
@@ -301,6 +303,11 @@ namespace GHAIRender
 		putBool ("use_reference_image", cfg.useRef);
 		putBool ("auto_render", cfg.autoRender);
 		putBool ("open_result", cfg.openResult);
+		putBool ("use_anchor_image", cfg.useAnchor);
+		putStr ("anchor_image", cfg.anchorFile);
+		putBool ("save_beside_plan", cfg.saveWithPlan);
+		putBool ("save_3d_copy", cfg.saveCapture);
+		putBool ("enable_debug_log", cfg.enableDebugLog);
 
 		// AIJson::Value::dump() already emits the outer braces — wrapping
 		// the result in "{...}" produced "{{ ... }}" and corrupted the file
@@ -320,11 +327,17 @@ namespace GHAIRender
 		out.sizeQuality = "1536x1024, high";
 		out.prompt = "High quality photorealistic architectural rendering of the building shown in the view. "
 		             "Natural daylight, realistic materials and proportions, professional architectural photography, "
-		             "high detail, 4k.";
+		             "Australian treeline backplate, high detail, 4k.";
+		out.negative = "Letterboxes, Numbers, text, Mountains, tiled roof.";
 		out.outDir = "output";
 		out.useRef = true;
-		out.autoRender = true;
-		out.openResult = false;
+		out.autoRender = false;
+		out.openResult = true;
+		out.useAnchor = false;
+		out.anchorFile.clear ();
+		out.saveWithPlan = true;
+		out.saveCapture = false;
+		out.enableDebugLog = false;
 
 		// v1.0.5 heap guard: LEAKED — load() runs on the main thread at
 		// every manual render AND on every auto-render view event. The
@@ -388,8 +401,15 @@ namespace GHAIRender
 				if (root->find ("negative_prompt")) out.negative = root->find ("negative_prompt")->getString ();
 				if (root->find ("output_folder")) out.outDir = root->find ("output_folder")->getString ();
 				if (root->find ("use_reference_image")) out.useRef = root->find ("use_reference_image")->getBool (true);
-				if (root->find ("auto_render")) out.autoRender = root->find ("auto_render")->getBool (true);
+				if (root->find ("auto_render")) out.autoRender = root->find ("auto_render")->getBool (false);
 				if (root->find ("open_result")) out.openResult = root->find ("open_result")->getBool (false);
+				if (root->find ("use_anchor_image")) out.useAnchor = root->find ("use_anchor_image")->getBool (false);
+				if (root->find ("anchor_image")) out.anchorFile = root->find ("anchor_image")->getString ();
+				if (root->find ("save_beside_plan")) out.saveWithPlan = root->find ("save_beside_plan")->getBool (false);
+				if (root->find ("save_3d_copy")) out.saveCapture = root->find ("save_3d_copy")->getBool (false);
+				if (root->find ("enable_debug_log")) out.enableDebugLog = root->find ("enable_debug_log")->getBool (false);
+				else if (root->find ("disable_debug_log")) out.enableDebugLog = !root->find ("disable_debug_log")->getBool (true);
+				out.useRef = true;
 			}
 		}
 		else if (err && !rerr->empty ())
@@ -409,9 +429,13 @@ namespace GHAIRender
 		if (out.sizeQuality.empty ())
 			out.sizeQuality = "1536x1024, high";
 		if (out.prompt.empty ())
-			out.prompt = "Architectural rendering, photorealistic, natural daylight, high detail.";
+			out.prompt = "High quality photorealistic architectural rendering of the building shown in the view. "
+			             "Natural daylight, realistic materials and proportions, professional architectural photography, "
+			             "Australian treeline backplate, high detail, 4k.";
 
+		out.useRef = true;
 		out.computeProvider ();
+		SetDebugLogging (out.enableDebugLog);
 		return true;
 	}
 
@@ -661,6 +685,7 @@ namespace GHAIRender
 				{ "prompt",          out.prompt,      AIConfig::CapPrompt },
 				{ "negative_prompt", out.negative,    AIConfig::CapNegative },
 				{ "output_folder",   out.outDir,      AIConfig::CapOutDir },
+				{ "anchor_image",    out.anchorFile,  AIConfig::CapAnchor },
 			};
 			for (size_t i = 0; i < sizeof fields / sizeof fields[0]; ++i)
 			{
@@ -685,6 +710,16 @@ namespace GHAIRender
 				out.autoRender = b;
 			else if (strcmp (key, "open_result") == 0)
 				out.openResult = b;
+			else if (strcmp (key, "use_anchor_image") == 0)
+				out.useAnchor = b;
+			else if (strcmp (key, "save_beside_plan") == 0)
+				out.saveWithPlan = b;
+			else if (strcmp (key, "save_3d_copy") == 0)
+				out.saveCapture = b;
+			else if (strcmp (key, "enable_debug_log") == 0)
+				out.enableDebugLog = b;
+			else if (strcmp (key, "disable_debug_log") == 0)
+				out.enableDebugLog = !b;
 		}
 
 		// Flat JSON object parser (string + bool values). The config is
@@ -877,6 +912,16 @@ namespace GHAIRender
 			return pos;
 		}
 
+		// Length comes from strlen so a hand-counted literal can never
+		// copy its own NUL into the save buffer. That is what truncated
+		// AI Render.json to 17 bytes (`{\n  "provider": "`) and then hung
+		// the main thread: strlen stopped at the embedded NUL, WriteFile
+		// wrote exactly those 17 bytes, and the byte-count check saw a match.
+		int appendStr (char* dst, int cap, int pos, const char* s)
+		{
+			return appendRaw (dst, cap, pos, s, strlen (s));
+		}
+
 		int appendEsc (char* dst, int cap, int pos, const char* s, size_t len)
 		{
 			char tmp [8];
@@ -930,46 +975,61 @@ namespace GHAIRender
 		int p = 0;
 		const char* pv = c.providerName ();
 
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "{\n", 2)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"provider\": \"", 16)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "{\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"provider\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, pv, strlen (pv))) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"openai_key\": \"", 18)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"openai_key\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.openaiKey.data (), c.openaiKey.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"openai_model\": \"", 19)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"openai_model\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.model.data (), c.model.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"size_quality\": \"", 19)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"size_quality\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.sizeQuality.data (), c.sizeQuality.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"stability_key\": \"", 20)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"stability_key\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.stabilityKey.data (), c.stabilityKey.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"custom_endpoint\": \"", 22)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"custom_endpoint\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.endpoint.data (), c.endpoint.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"custom_key\": \"", 17)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"custom_key\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.customKey.data (), c.customKey.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"prompt\": \"", 13)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"prompt\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.prompt.data (), c.prompt.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"negative_prompt\": \"", 22)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"negative_prompt\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.negative.data (), c.negative.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"output_folder\": \"", 20)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"output_folder\": \"")) < 0) goto fail;
 		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.outDir.data (), c.outDir.size ())) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\",\n", 3)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"use_reference_image\": ", 24)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, c.useRef ? "true" : "false", 5)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, ",\n", 2)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"auto_render\": ", 17)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, c.autoRender ? "true" : "false", 5)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, ",\n", 2)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "  \"open_result\": ", 17)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, c.openResult ? "true" : "false", 5)) < 0) goto fail;
-		if ((p = appendRaw (g_cfgSaveBuf, cap, p, "\n}\n", 3)) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"use_reference_image\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.useRef ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"auto_render\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.autoRender ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"open_result\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.openResult ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"use_anchor_image\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.useAnchor ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"anchor_image\": \"")) < 0) goto fail;
+		if ((p = appendEsc (g_cfgSaveBuf, cap, p, c.anchorFile.data (), c.anchorFile.size ())) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"save_beside_plan\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.saveWithPlan ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"save_3d_copy\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.saveCapture ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, ",\n")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "  \"enable_debug_log\": ")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, c.enableDebugLog ? "true" : "false")) < 0) goto fail;
+		if ((p = appendStr (g_cfgSaveBuf, cap, p, "\n}\n")) < 0) goto fail;
 
 		if (!ensureDirStack (c.folder.c_str ()))
 		{
@@ -996,7 +1056,9 @@ namespace GHAIRender
 		// config. A partial write is now a hard failure: the dialog
 		// keeps the edits and the user retries (and the next load
 		// recovers the .bak if the file is half-overwritten).
-		const DWORD want = (DWORD) strlen (g_cfgSaveBuf);
+		// Use the append cursor, not strlen. An embedded NUL used to make
+		// strlen and WriteFile agree on 17 bytes and report success.
+		const DWORD want = (DWORD) p;
 		DWORD wr = 0;
 		BOOL ok = WriteFile (h, g_cfgSaveBuf, want, &wr, nullptr);
 		CloseHandle (h);
@@ -1029,11 +1091,17 @@ namespace GHAIRender
 		putLiteral (out.prompt,
 		            "High quality photorealistic architectural rendering of the building shown in the view. "
 		            "Natural daylight, realistic materials and proportions, professional architectural photography, "
-		            "high detail, 4k.");
+		            "Australian treeline backplate, high detail, 4k.");
+		putLiteral (out.negative, "Letterboxes, Numbers, text, Mountains, tiled roof.");
 		putLiteral (out.outDir, "output");
 		out.useRef = true;
-		out.autoRender = true;
-		out.openResult = false;
+		out.autoRender = false;
+		out.openResult = true;
+		out.useAnchor = false;
+		out.anchorFile.resize (0);
+		out.saveWithPlan = true;
+		out.saveCapture = false;
+		out.enableDebugLog = false;
 
 		if (!g_mainCfgFolderResolved)
 		{
@@ -1092,8 +1160,13 @@ namespace GHAIRender
 		if (out.sizeQuality.empty ())
 			putLiteral (out.sizeQuality, "1536x1024, high");
 		if (out.prompt.empty ())
-			putLiteral (out.prompt, "Architectural rendering, photorealistic, natural daylight, high detail.");
+			putLiteral (out.prompt,
+			            "High quality photorealistic architectural rendering of the building shown in the view. "
+			            "Natural daylight, realistic materials and proportions, professional architectural photography, "
+			            "Australian treeline backplate, high detail, 4k.");
 
+		out.useRef = true;
+		SetDebugLogging (out.enableDebugLog);
 		out.computeProvider ();
 		return true;
 	}

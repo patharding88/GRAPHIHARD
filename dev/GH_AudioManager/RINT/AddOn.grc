@@ -9,8 +9,8 @@ GraphiHard
 /* [  2] */		"System media transport palette: shows the title of the currently playing audio and a compact transport row - skip back, step back 10 s, play-pause, step forward 10 s, skip forward. Driven by the Windows Global System Media Transport Controls (SMTC) API."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH Audio Manager"
-/* [  1] */		"GH Audio Manager"
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Audio Manager^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  282   88  "GH Audio Manager" {

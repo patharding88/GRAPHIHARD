@@ -405,44 +405,57 @@ namespace GHAIRender
 			}
 			WinHttpSetOption (hRequest, WINHTTP_OPTION_SEND_TIMEOUT, &timeoutMs, sizeof (timeoutMs));
 			WinHttpSetOption (hRequest, WINHTTP_OPTION_RECEIVE_TIMEOUT, &timeoutMs, sizeof (timeoutMs));
-			if (!headers.empty ())
-				WinHttpAddRequestHeaders (hRequest, headers.c_str (), (DWORD) -1, WINHTTP_ADDREQ_FLAG_ADD);
 
-			// LOG: API request details
+			// LOG: API request details (never the key)
 			{
 				char lbuf [512];
 				int reqSize = (int) body.size ();
 				snprintf (lbuf, sizeof (lbuf), "API CALL: POST %s (body %d bytes)", url.c_str (), reqSize);
 				GHAIRender::AppendLogLine (lbuf);
-				// Log request headers (redact auth token)
-				size_t authIdx = headers.find (L"Authorization:");
-				if (authIdx != std::wstring::npos)
+			}
+
+			// One WinHttpAddRequestHeaders call with a combined CRLF block
+			// was dropping the Authorization line, so OpenAI answered 401
+			// "Missing bearer or basic authentication in header". Add each
+			// line on its own.
+			if (!headers.empty ())
+			{
+				size_t pos = 0;
+				int hdrN = 0;
+				while (pos < headers.size ())
 				{
-					// Find the token start and end
-					size_t colon = headers.find (L':', authIdx);
-					if (colon != std::wstring::npos)
+					size_t eol = headers.find (L"\r\n", pos);
+					size_t lineEnd = (eol == std::wstring::npos) ? headers.size () : eol;
+					if (lineEnd > pos)
 					{
-						size_t start = colon + 1;
-						while (start < headers.size () && headers[start] == L' ')
-							++start;
-						size_t end = start;
-						while (end < headers.size () && headers[end] != L'\n' && headers[end] != L'\n')
-							++end;
-						std::wstring token = headers.substr (start, end - start);
-						// Redact: show first 8 chars and last 4 chars
-						std::string redacted;
-						if (token.size () > 12)
+						std::wstring line = headers.substr (pos, lineEnd - pos);
+						BOOL ok = WinHttpAddRequestHeaders (hRequest, line.c_str (), (DWORD) -1,
+						                                    WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
+						char hbuf [256];
+						if (line.compare (0, 14, L"Authorization:") == 0)
 						{
-							redacted = WToU8 (token.substr (0, 8));
-							redacted += "...";
-							redacted += WToU8 (token.substr (token.size () - 4, 4));
+							const wchar_t* scheme = L"missing";
+							if (line.find (L"Bearer ") != std::wstring::npos)
+								scheme = L"Bearer";
+							else if (line.find (L"Basic ") != std::wstring::npos)
+								scheme = L"Basic";
+							snprintf (hbuf, sizeof (hbuf), "httpPost: hdr[%d] 'Authorization' scheme=%ls %s",
+							          ++hdrN, scheme, ok ? "OK" : "FAIL");
 						}
 						else
-							redacted = "(short token)";
-						char hbuf [256];
-						snprintf (hbuf, sizeof (hbuf), "API CALL: Authorization: Bearer %s", redacted.c_str ());
+						{
+							size_t colon = line.find (L':');
+							std::string name = (colon == std::wstring::npos)
+							                       ? WToU8 (line)
+							                       : WToU8 (line.substr (0, colon));
+							snprintf (hbuf, sizeof (hbuf), "httpPost: hdr[%d] '%s' = %s",
+							          ++hdrN, name.c_str (), ok ? "OK" : "FAIL");
+						}
 						GHAIRender::AppendLogLine (hbuf);
 					}
+					if (eol == std::wstring::npos)
+						break;
+					pos = eol + 2;
 				}
 			}
 
@@ -552,13 +565,28 @@ namespace GHAIRender
 					out.insert (out.end (), (const uint8_t*) hdr,
 					          (const uint8_t*) hdr + (n < (int) sizeof hdr ? (size_t) n : sizeof hdr - 1));
 			}
+			int fileIndex = 0;
 			for (const auto& f : files)
 			{
 				if (!f.second || f.second->empty ())
 					continue;
+				const std::vector<uint8_t>& b = *f.second;
+				const char* fname = fileIndex == 0 ? "view.jpg" : "anchor.jpg";
+				const char* ctype = "image/jpeg";
+				if (b.size () >= 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G')
+				{
+					ctype = "image/png";
+					fname = fileIndex == 0 ? "view.png" : "anchor.png";
+				}
+				else if (b.size () >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F')
+				{
+					ctype = "image/webp";
+					fname = fileIndex == 0 ? "view.webp" : "anchor.webp";
+				}
+				++fileIndex;
 				const int n = snprintf (hdr, sizeof hdr,
-					"--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"view.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n",
-					kBoundary, f.first.c_str ());
+					"--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n",
+					kBoundary, f.first.c_str (), fname, ctype);
 				if (n > 0)
 					out.insert (out.end (), (const uint8_t*) hdr,
 					          (const uint8_t*) hdr + (n < (int) sizeof hdr ? (size_t) n : sizeof hdr - 1));
@@ -670,8 +698,8 @@ namespace GHAIRender
 			};
 			trim (size);
 			trim (quality);
-			}
-			}
+		}
+	}
 
 	// ---------------- OpenAI / ChatGPT ----------------
 
@@ -688,7 +716,7 @@ namespace GHAIRender
 		if (!cfg.negative.empty ())
 			prompt += " Avoid: " + cfg.negative;
 
-		std::wstring auth = L"Authorization: *** " + U8ToW (cfg.openaiKey) + L"\r\n";
+		std::wstring auth = L"Authorization: Bearer " + U8ToW (cfg.openaiKey) + L"\r\n";
 
 		std::string url;
 		// v1.0.5 heap guard: LEAKED — request body (up to ~1 MB multipart)
@@ -704,9 +732,90 @@ namespace GHAIRender
 		if (gptImage)
 		{
 			bool isEdit = (refJpeg != nullptr && !refJpeg->empty ());
+			if (cfg.useAnchor && !isEdit)
+			{
+				r.error = "The style reference image is for the look only. Turn on \"Use the current 3D window as the reference image\" so the building comes from the 3D view.";
+				return r;
+			}
+			std::vector<uint8_t>* anchor = nullptr;
+			if (cfg.useAnchor && isEdit)
+			{
+				if (cfg.anchorFile.empty () || cfg.folder.empty ())
+				{
+					r.error = "Include the style reference image is ticked, but no picture is saved. Paste a path in AI Render Settings.";
+					return r;
+				}
+				for (const char* s = cfg.anchorFile.c_str (); *s; ++s)
+				{
+					if (*s == '/' || *s == '\\' || *s == ':')
+					{
+						r.error = "The style reference image name in AI Render.json is not a file in the settings folder.";
+						return r;
+					}
+				}
+				wchar_t ap [MAX_PATH];
+				wchar_t name [256];
+				if (MultiByteToWideChar (CP_UTF8, 0, cfg.anchorFile.c_str (), -1, name, 256) <= 0)
+				{
+					r.error = "The style reference image name could not be read.";
+					return r;
+				}
+				if (swprintf (ap, MAX_PATH, L"%s\\%s", cfg.folder.c_str (), name) < 0)
+				{
+					r.error = "The style reference image path is too long.";
+					return r;
+				}
+				anchor = Leak<std::vector<uint8_t>> ();
+				if (!anchor || !readFileBytesW (ap, *anchor) || anchor->empty ())
+				{
+					r.error = "The style reference image could not be read. Paste the path again in AI Render Settings.";
+					return r;
+				}
+				if (anchor->size () > 20u * 1024u * 1024u)
+				{
+					r.error = "The style reference image is over 20 MB. Choose a smaller JPEG, PNG or WebP.";
+					return r;
+				}
+				char lbuf [160];
+				snprintf (lbuf, sizeof lbuf, "OpenAI: anchor attached (%u bytes). The 3D view is the building.",
+				          (unsigned) anchor->size ());
+				GHAIRender::AppendLogLine (lbuf);
+			}
 			url = std::string ("https://api.openai.com/v1/images/") + (isEdit ? "edits" : "generations");
 			if (isEdit)
 			{
+				if (anchor && !anchor->empty ())
+				{
+					// Image 1 is the control. The user's text and image 2
+					// may change the finish only, so the lock is repeated
+					// after the prompt where it is not drowned out.
+					prompt = "Image 1 is the control image and it must be re-rendered, like a ControlNet. "
+					         "It is the only source of the building, camera, storeys, openings, roof, garage, site and proportions. "
+					         "Image 2 is appearance only: materials, colours, lighting mood and photographic finish. "
+					         "Do not copy image 2's building, camera, landscaping or layout. "
+					         + prompt
+					         + " Preserve the exact layout, proportions and perspective of image 1. "
+					           "Change only materials, daylight and photographic finish. "
+					           "Do not design a different house and do not move the camera.";
+				}
+				else
+				{
+					// gpt-image-2 has no input_fidelity field (sending one
+					// is rejected). The prompt is the weight: the attached
+					// view is the control, and the user's text is the finish.
+					prompt = "The attached image is the control image and it must be re-rendered, like a ControlNet. "
+					         "It is the only source of the building, camera, storeys, openings, roof, garage, site and proportions. "
+					         + prompt
+					         + " Preserve the exact layout, proportions and perspective of the attached image. "
+					           "Change only materials, daylight and photographic finish. "
+					           "Do not design a different house, do not move the camera, and do not add or remove building elements.";
+				}
+				{
+					char pbuf [200];
+					snprintf (pbuf, sizeof pbuf, "OpenAI: control prompt (%u chars): %.120s",
+					          (unsigned) prompt.size (), prompt.c_str ());
+					GHAIRender::AppendLogLine (pbuf);
+				}
 				// Edits still carry the reference image as a multipart file
 				// (verified live 2026-10-29: /edits 200 with multipart).
 				auto* fields = Leak<std::vector<std::pair<std::string, std::string>>> (); // LEAKED
@@ -724,6 +833,8 @@ namespace GHAIRender
 				// ask the API for JPEG directly so the GDI+ re-encode is skipped
 				fields->push_back (std::make_pair (std::string ("output_format"), std::string ("jpeg")));
 				files->push_back (std::make_pair (std::string ("image[]"), refJpeg));
+				if (anchor && !anchor->empty ())
+					files->push_back (std::make_pair (std::string ("image[]"), anchor));
 				buildMultipart (*fields, *files, *body);
 				headers += L"Content-Type: multipart/form-data; boundary=" + U8ToW (kBoundary) + L"\r\n";
 			}
@@ -895,7 +1006,7 @@ namespace GHAIRender
 			}
 		}
 
-		std::wstring auth = L"Authorization: *** " + U8ToW (cfg.stabilityKey) + L"\r\n";
+		std::wstring auth = L"Authorization: Bearer " + U8ToW (cfg.stabilityKey) + L"\r\n";
 		std::string url;
 		// v1.0.5 heap guard: LEAKED — request body and response are never freed.
 		std::vector<uint8_t>* body = Leak<std::vector<uint8_t>> ();
@@ -1075,7 +1186,7 @@ namespace GHAIRender
 			headers += L"Content-Type: multipart/form-data; boundary=" + U8ToW (kBoundary) + L"\r\n";
 		}
 		if (!cfg.customKey.empty ())
-			headers += L"Authorization: *** " + U8ToW (cfg.customKey) + L"\r\n";
+			headers += L"Authorization: Bearer " + U8ToW (cfg.customKey) + L"\r\n";
 
 		int status = 0;
 		std::vector<uint8_t>* resp = Leak<std::vector<uint8_t>> (); // LEAKED

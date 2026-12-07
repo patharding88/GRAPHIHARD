@@ -118,6 +118,8 @@ namespace
 
 		void logLine (const char* fmt, ...)
 		{
+			if (!GHAIRender::DebugLoggingEnabled ())
+				return;
 			// runtime.log, same format as AICrash's appendRuntimeLog.
 			char body [1024];
 			va_list ap;

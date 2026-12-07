@@ -9,8 +9,8 @@ GraphiHard
 /* [  2] */		"YouTube palette: the video player fills the whole palette and remembers the video you were watching, so it resumes automatically next time ArchiCAD starts."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH YouTube"
-/* [  1] */		"GH YouTube"
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH YouTube^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  420  "GH YouTube" {

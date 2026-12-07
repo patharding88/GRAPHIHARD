@@ -9,8 +9,8 @@ GraphiHard
 /* [  2] */		"Formula calculator palette: type an expression like (2256 + 548) / 2 and the result appears live with thousands separators. Copy puts the result on the clipboard. ArchiCAD 28."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH Formula"
-/* [  1] */		"GH Formula"
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Formula^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  320  248  "GH Formula" {

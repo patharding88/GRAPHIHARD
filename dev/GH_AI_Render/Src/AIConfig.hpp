@@ -46,6 +46,7 @@ namespace GHAIRender
 		static const int CapPrompt    = 4096;
 		static const int CapNegative  = 2048;
 		static const int CapOutDir    = 2048;
+		static const int CapAnchor    = 1024;
 
 		// folder where AI Render.json lives (add-on folder, or %APPDATA% fallback)
 		std::wstring folder;
@@ -60,9 +61,21 @@ namespace GHAIRender
 		std::string prompt;
 		std::string negative;
 		std::string outDir;
+		// Filename only, next to AI Render.json (for example "anchor.jpg").
+		// The picture itself is not stored in the JSON.
+		std::string anchorFile;
 		bool useRef = true;
 		bool autoRender = true;
-		bool openResult = false;
+		bool openResult = true;
+		bool useAnchor = false;
+		// When set, the rendered image is written to
+		// "<plan folder>\AI-Images" instead of the output folder.
+		bool saveWithPlan = true;
+		// Writes capture_*.jpg next to the render. For checking the
+		// 3D window picture during testing.
+		bool saveCapture = false;
+		// Unticked by default, so runtime.log stays quiet until the user turns it on.
+		bool enableDebugLog = false;
 
 		Provider provider = ProviderNone;
 

@@ -84,7 +84,7 @@
       "id": "ghairender",
       "name": "GH AI Render",
       "kind": "apx",
-      "version": "1.0",
+      "version": "1.0.45",
       "icon": "airender",
       "min_version": 28,
       "max_version": 28,

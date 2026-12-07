@@ -35,6 +35,10 @@ namespace GHAIRender
 	// worker threads only, NEVER from an SEH handler/filter.
 	void AppendLogLine (const char* line);
 
+	// Settings checkbox. enabled=true writes runtime.log. Default is on.
+	void SetDebugLogging (bool enabled);
+	bool DebugLoggingEnabled ();
+
 	// SEH-safe fault recorder: NO heap, NO C++ objects — usable inside
 	// __except filters on an already-faulting thread. Logs the fault
 	// code + phase to the same runtime.log.
@@ -47,4 +51,8 @@ namespace GHAIRender
 	// AFTER catching a heap fault. Costs one leaked thread; the process
 	// lives. SEH-safe: no heap.
 	void ParkThread (const char* reason);
+
+	// Archicad is closing. Drop our crash hooks and terminate parked
+	// worker threads in place so the add-on can unload.
+	void ShutdownAddOn ();
 }

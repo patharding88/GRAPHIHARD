@@ -9,8 +9,8 @@ GraphiHard
 /* [  2] */		"An always-on-screen, editable view of the Project Info: standard and custom fields in collapsible categories, clickable links, and XML import/export in the ArchiCAD Project Info format."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH XML Editor"
-/* [  1] */		"GH XML Editor"
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH XML Editor^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  460  "GH XML Editor" {

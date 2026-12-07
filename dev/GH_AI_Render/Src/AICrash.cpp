@@ -575,6 +575,14 @@ namespace GHAIRender
 		}
 
 		bool g_vehInstalled = false;
+		PVOID g_vehHandle = nullptr;
+		std::terminate_handler g_prevTerminate = nullptr;
+		LPTOP_LEVEL_EXCEPTION_FILTER g_prevFilter = nullptr;
+		// Threads parked so they never run tbbmalloc's thread-exit path.
+		// FreeData terminates them, otherwise Archicad waits forever
+		// while unloading this add-on.
+		HANDLE g_parked[64] = {};
+		volatile LONG g_parkedCount = 0;
 
 		// Shared runtime-log path (next to the crash reports).
 		bool runtimeLogPath (wchar_t (&path) [MAX_PATH + 80])
@@ -649,8 +657,22 @@ namespace GHAIRender
 		return g_phase.load ();
 	}
 
+	std::atomic<bool> g_debugLog { true };
+
+	void SetDebugLogging (bool enabled)
+	{
+		g_debugLog.store (enabled);
+	}
+
+	bool DebugLoggingEnabled ()
+	{
+		return g_debugLog.load ();
+	}
+
 	void AppendLogLine (const char* line)
 	{
+		if (!g_debugLog.load ())
+			return;
 		appendRuntimeLog (line ? line : "");
 	}
 
@@ -662,13 +684,57 @@ namespace GHAIRender
 	void ParkThread (const char* reason)
 	{
 		appendRuntimeLog (reason ? reason : "parked");
+		// Remember a real handle so FreeData can kill this thread
+		// without letting it return (returning runs tbbmalloc cleanup).
+		HANDLE self = nullptr;
+		if (DuplicateHandle (GetCurrentProcess (), GetCurrentThread (),
+		                     GetCurrentProcess (), &self, 0, FALSE, DUPLICATE_SAME_ACCESS))
+		{
+			LONG slot = InterlockedIncrement (&g_parkedCount) - 1;
+			if (slot >= 0 && slot < 64)
+				g_parked[slot] = self;
+			else
+				CloseHandle (self);
+		}
 		// An event that is never signalled: the thread sleeps here
-		// until the process dies.
+		// until ShutdownAddOn terminates it.
 		HANDLE ev = CreateEventW (nullptr, TRUE, FALSE, nullptr);
 		if (ev)
 			WaitForSingleObject (ev, INFINITE);
 		else
 			Sleep (INFINITE);
+	}
+
+	void ShutdownAddOn ()
+	{
+		appendRuntimeLog ("shutdown: releasing parked threads");
+		if (g_vehHandle)
+		{
+			RemoveVectoredExceptionHandler (g_vehHandle);
+			g_vehHandle = nullptr;
+			g_vehInstalled = false;
+		}
+		if (g_prevFilter)
+			SetUnhandledExceptionFilter (g_prevFilter);
+		if (g_prevTerminate)
+			std::set_terminate (g_prevTerminate);
+
+		LONG n = g_parkedCount;
+		if (n > 64)
+			n = 64;
+		for (LONG i = 0; i < n; ++i)
+		{
+			HANDLE h = g_parked[i];
+			g_parked[i] = nullptr;
+			if (!h)
+				continue;
+			// Kill the parked thread in place. It must not return:
+			// CRT thread-exit would free tbbmalloc spans into the
+			// corrupted pool and fault while Archicad is closing.
+			TerminateThread (h, 0);
+			CloseHandle (h);
+		}
+		appendRuntimeLog ("shutdown: parked threads terminated");
 	}
 
 	void InstallCrashHandler ()
@@ -679,15 +745,15 @@ namespace GHAIRender
 		g_mainThreadId = GetCurrentThreadId ();
 
 		// C++ exceptions: std::terminate path (writes the dump, aborts).
-		std::set_terminate (terminateHandler);
+		g_prevTerminate = std::set_terminate (terminateHandler);
 		// Native (SEH) exceptions: filter path.
-		SetUnhandledExceptionFilter (crashFilter);
+		g_prevFilter = SetUnhandledExceptionFilter (crashFilter);
 		// Vectored path: observes MAIN-THREAD fatal faults that
 		// ArchiCAD's own SEH would otherwise swallow (see crashVEH).
 		if (!g_vehInstalled)
 		{
-			AddVectoredExceptionHandler (1, crashVEH);
-			g_vehInstalled = true;
+			g_vehHandle = AddVectoredExceptionHandler (1, crashVEH);
+			g_vehInstalled = (g_vehHandle != nullptr);
 		}
 	}
 }

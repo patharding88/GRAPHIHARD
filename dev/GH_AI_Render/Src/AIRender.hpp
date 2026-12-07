@@ -82,6 +82,15 @@ namespace GHAIRender
 
 		bool autoMode = false;   // true = triggered by a view-update notification (no modal)
 		bool openResult = false; // open output folder when finished
+		// Filled on the main thread before the worker starts, when
+		// "save beside the plan" is on. The worker only reads it.
+		wchar_t planDir [260];
+		// 3D model viewport, resolved on the main thread with the
+		// window API before the worker starts. The worker only blits it.
+		void* viewHwnd = nullptr;
+		// JPEG of the 3D window, written by Archicad on the main thread.
+		// A screen blit of this view is black (the pixels are on the GPU).
+		wchar_t capturePath [260];
 
 		std::mutex m;
 		std::condition_variable cv;
@@ -118,6 +127,10 @@ namespace GHAIRender
 	// called from the Project Navigator view-event notification (main thread);
 	// only starts a job when the config has Auto AI Render enabled and no job is running
 	void MaybeAutoRender ();
+
+	// The settings dialog runs its own modal message loop. View events
+	// dispatched inside that loop must not start an auto render.
+	void SetSettingsModal (bool open);
 
 	// command: open the output folder in Explorer
 	void OpenOutputFolder ();

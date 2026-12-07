@@ -57,7 +57,7 @@ GSErrCode RegisterInterface (void)
 #ifdef ServerMainVers_2700
     // MenuCode_Tools places the command in the Options menu (official DevKit
     // pattern for add-on commands).
-    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
+    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
 #else
     return ACAPI_Register_Menu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
 #endif

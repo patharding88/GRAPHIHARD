@@ -9,7 +9,7 @@ GraphiHard
 /* [  2] */		"A simple floating calculator palette for ArchiCAD."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH Calculator"
+/* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Calculator ^ES^EE^EI^ED^EW^E3^EL"
 }
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  284  304  "GH Calculator" {

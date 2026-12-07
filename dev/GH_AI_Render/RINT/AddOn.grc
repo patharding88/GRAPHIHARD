@@ -12,7 +12,8 @@ GraphiHard
    default. ^E3 = also enabled above the 3D window, ^ET = also above
    3D document windows. Without these the items are greyed out in 3D. */
 'STR#' 32600 "Strings for the Menu" {
-/* [   ] */		"GH AI Render"
+/* [   ] */		"GRAPHIHARD"
+/* [   ] */		"GH AI Renderer"
 /* [  1] */		"AI Render Current View^E3^ET"
 /* [  2] */		"AI Render Settings...^E3^ET"
 /* [  3] */		"Open Output Folder^E3^ET"

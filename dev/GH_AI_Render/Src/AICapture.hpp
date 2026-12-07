@@ -8,6 +8,7 @@
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <windows.h>
 
 namespace GHAIRender
 {
@@ -28,12 +29,18 @@ namespace GHAIRender
 	// is message-free and safe under any main-thread state; the
 	// PrintWindow fallback is SEH-guarded (CaptureBestWindowGuarded) and
 	// only occurs for off-screen/occluded windows.
-	bool CaptureBestWindow (CapturedImage& out, std::string* errUtf8 = nullptr);
+	bool CaptureBestWindow (CapturedImage& out, std::string* errUtf8 = nullptr, HWND viewHwnd = nullptr);
 
 	// Same, but a native (SEH) exception raised inside the print path (e.g.
 	// while rendering the 3D window's D3D content) is converted into a false
 	// return + error text instead of crashing ArchiCAD.
-	bool CaptureBestWindowGuarded (CapturedImage& out, std::string* errUtf8 = nullptr);
+	bool CaptureBestWindowGuarded (CapturedImage& out, std::string* errUtf8 = nullptr, HWND viewHwnd = nullptr);
+
+	// Main thread only. ACAPI_Window_GetCurrentWindow must be the 3D model
+	// window. The viewport HWND is the child whose pixel size matches
+	// ACAPI_View_Get3DWindowSets, not the main frame (whose title also
+	// contains the 3D view name).
+	HWND Find3DViewWindow (char* err, int errCap);
 
 	// Pays the one-time GDI+ startup + JPEG encoder lookup cost. Called on a
 	// background thread at add-on startup so captures never stall the main

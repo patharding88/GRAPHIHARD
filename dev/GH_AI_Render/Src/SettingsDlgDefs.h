@@ -21,6 +21,12 @@
 #define ID_SET_CREF      109
 #define ID_SET_CAUTO     110
 #define ID_SET_COPEN     111
+#define ID_SET_ANCHOR    112
+#define ID_SET_BROWSE    113
+#define ID_SET_CANCHOR   114
+#define ID_SET_CPLAN     115
+#define ID_SET_CCOPY     116
+#define ID_SET_CLOG      117
 
 // String name of the dialog resource (DIALOG in SettingsDlg.rc).
 #define GHAI_SETTINGS_DLG_NAME L"GHAI_SETTINGS"

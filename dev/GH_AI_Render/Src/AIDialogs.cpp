@@ -175,6 +175,189 @@ namespace GHAIRender
 		// (defined below; used from the DlgProc before its definition)
 		void alert (const char* utf8Message);
 
+		// Copy a pasted picture next to AI Render.json and keep only
+		// the filename in the config. A folder path uses the first
+		// JPEG, PNG or WebP in that folder. No file window is opened.
+		bool storeAnchorFile (HWND hDlg, AIConfig& cfg, char* err, int errCap)
+		{
+			if (err && errCap > 0)
+				err[0] = 0;
+			wchar_t src [MAX_PATH];
+			src[0] = 0;
+			GetDlgItemTextW (hDlg, ID_SET_ANCHOR, src, MAX_PATH);
+			wchar_t* s = src;
+			while (*s == L' ' || *s == L'\t' || *s == L'"')
+				++s;
+			size_t len = wcslen (s);
+			while (len > 0 && (s[len - 1] == L' ' || s[len - 1] == L'\t' || s[len - 1] == L'"'))
+				s[--len] = 0;
+			if (s != src)
+				memmove (src, s, (len + 1) * sizeof (wchar_t));
+			if (src[0] == 0)
+			{
+				cfg.anchorFile.resize (0);
+				if (cfg.useAnchor)
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "Tick Include the style reference image only after you paste a picture path.");
+					return false;
+				}
+				return true;
+			}
+
+			const DWORD attr = GetFileAttributesW (src);
+			if (attr == INVALID_FILE_ATTRIBUTES)
+			{
+				bool hasSlash = false;
+				for (wchar_t* q = src; *q; ++q)
+					if (*q == L'\\' || *q == L'/')
+						hasSlash = true;
+				if (hasSlash)
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "That path could not be found. Paste the full path to a JPEG, PNG or WebP, or to a folder that contains one.");
+					return false;
+				}
+			}
+			else if (attr & FILE_ATTRIBUTE_DIRECTORY)
+			{
+				wchar_t found [MAX_PATH];
+				found[0] = 0;
+				const wchar_t* preferred [4] = { L"anchor.jpg", L"anchor.jpeg", L"anchor.png", L"anchor.webp" };
+				for (int i = 0; i < 4 && found[0] == 0; ++i)
+				{
+					wchar_t tryPath [MAX_PATH];
+					if (swprintf (tryPath, MAX_PATH, L"%s\\%s", src, preferred[i]) > 0 &&
+					    GetFileAttributesW (tryPath) != INVALID_FILE_ATTRIBUTES)
+						wcscpy_s (found, tryPath);
+				}
+				if (found[0] == 0)
+				{
+					wchar_t pattern [MAX_PATH];
+					if (swprintf (pattern, MAX_PATH, L"%s\\*", src) > 0)
+					{
+						WIN32_FIND_DATAW fd;
+						HANDLE h = FindFirstFileW (pattern, &fd);
+						if (h != INVALID_HANDLE_VALUE)
+						{
+							do
+							{
+								if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+									continue;
+								const wchar_t* dot = wcsrchr (fd.cFileName, L'.');
+								if (!dot)
+									continue;
+								if (_wcsicmp (dot, L".jpg") != 0 && _wcsicmp (dot, L".jpeg") != 0 &&
+								    _wcsicmp (dot, L".png") != 0 && _wcsicmp (dot, L".webp") != 0)
+									continue;
+								if (swprintf (found, MAX_PATH, L"%s\\%s", src, fd.cFileName) < 0)
+									found[0] = 0;
+								break;
+							}
+							while (FindNextFileW (h, &fd));
+							FindClose (h);
+						}
+					}
+				}
+				if (found[0] == 0)
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "That folder has no JPEG, PNG or WebP.");
+					return false;
+				}
+				wcscpy_s (src, found);
+			}
+
+			// Keep the picture's own filename. A pasted path is copied
+			// beside AI Render.json under that name, and the field shows
+			// the name (Single-storey-reference-image.jpg), never a
+			// renamed anchor.jpg and never the full folder path.
+			const wchar_t* base = src;
+			for (const wchar_t* q = src; *q; ++q)
+				if (*q == L'\\' || *q == L'/')
+					base = q + 1;
+			if (base[0] == 0 || wcscmp (base, L".") == 0 || wcscmp (base, L"..") == 0)
+			{
+				if (err && errCap > 0)
+					snprintf (err, errCap, "That path has no file name. Paste the picture itself, or a folder that contains one.");
+				return false;
+			}
+			for (const wchar_t* q = base; *q; ++q)
+			{
+				if (*q == L':' || *q == L'*' || *q == L'?' || *q == L'"' ||
+				    *q == L'<' || *q == L'>' || *q == L'|')
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "The style reference image name has a character that cannot be saved.");
+					return false;
+				}
+			}
+
+			const wchar_t* dot = wcsrchr (base, L'.');
+			if (!dot || (_wcsicmp (dot, L".jpg") != 0 && _wcsicmp (dot, L".jpeg") != 0 &&
+			             _wcsicmp (dot, L".png") != 0 && _wcsicmp (dot, L".webp") != 0))
+			{
+				if (err && errCap > 0)
+					snprintf (err, errCap, "The style reference image must be a JPEG, PNG or WebP.");
+				return false;
+			}
+
+			wchar_t dest [MAX_PATH];
+			if (swprintf (dest, MAX_PATH, L"%s\\%s", cfg.folder.c_str (), base) < 0)
+			{
+				if (err && errCap > 0)
+					snprintf (err, errCap, "The style reference image path is too long.");
+				return false;
+			}
+
+			const bool pastedPath = (base != src);
+			if (pastedPath)
+			{
+				if (_wcsicmp (src, dest) != 0 && !CopyFileW (src, dest, FALSE))
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "Could not copy the style reference image (error %lu).",
+						          (unsigned long) GetLastError ());
+					return false;
+				}
+				wchar_t oldName [256];
+				oldName[0] = 0;
+				if (!cfg.anchorFile.empty () &&
+				    MultiByteToWideChar (CP_UTF8, 0, cfg.anchorFile.c_str (), -1, oldName, 256) > 0 &&
+				    wcschr (oldName, L'\\') == nullptr && wcschr (oldName, L'/') == nullptr &&
+				    _wcsicmp (oldName, base) != 0)
+				{
+					wchar_t oldPath [MAX_PATH];
+					if (swprintf (oldPath, MAX_PATH, L"%s\\%s", cfg.folder.c_str (), oldName) > 0 &&
+					    _wcsicmp (oldPath, dest) != 0)
+						DeleteFileW (oldPath);
+				}
+			}
+			else if (GetFileAttributesW (dest) == INVALID_FILE_ATTRIBUTES)
+			{
+				if (cfg.useAnchor)
+				{
+					if (err && errCap > 0)
+						snprintf (err, errCap, "The saved style reference image is missing. Paste the path again.");
+					return false;
+				}
+				cfg.anchorFile.resize (0);
+				return true;
+			}
+
+			char stored [AIConfig::CapAnchor];
+			const int n = WideCharToMultiByte (CP_UTF8, 0, base, -1, stored, (int) sizeof stored, nullptr, nullptr);
+			if (n <= 1 || n > AIConfig::CapAnchor)
+			{
+				if (err && errCap > 0)
+					snprintf (err, errCap, "The style reference image name is too long.");
+				return false;
+			}
+			cfg.anchorFile.resize ((size_t) n - 1);
+			memcpy (cfg.anchorFile.data (), stored, (size_t) n - 1);
+			return true;
+		}
+
 		static INT_PTR CALLBACK SettingsDlgProc (HWND hDlg, UINT msg, WPARAM wp,
 		                                          LPARAM lp)
 		{
@@ -190,41 +373,60 @@ namespace GHAIRender
 					setField (hDlg, ID_SET_KEY, cfg.openaiKey, false);
 					setField (hDlg, ID_SET_MODEL, cfg.model, false);
 					setField (hDlg, ID_SET_SIZE, cfg.sizeQuality, false);
-					setField (hDlg, ID_SET_STABKEY, cfg.stabilityKey, false);
-					setField (hDlg, ID_SET_ENDPOINT, cfg.endpoint, false);
-					setField (hDlg, ID_SET_CKEY, cfg.customKey, false);
 					setField (hDlg, ID_SET_PROMPT, cfg.prompt, true);
 					setField (hDlg, ID_SET_NEGATIVE, cfg.negative, false);
-					setField (hDlg, ID_SET_OUTDIR, cfg.outDir, false);
-					SetDlgItemInt (hDlg, ID_SET_CREF, cfg.useRef ? 1 : 0, FALSE);
-					SetDlgItemInt (hDlg, ID_SET_CAUTO, cfg.autoRender ? 1 : 0, FALSE);
-					SetDlgItemInt (hDlg, ID_SET_COPEN, cfg.openResult ? 1 : 0, FALSE);
+					setField (hDlg, ID_SET_ANCHOR, cfg.anchorFile, false);
+					// Show the start of a long key. SetDlgItemText leaves
+					// the caret at the end, so the box looked truncated.
+					SendDlgItemMessageW (hDlg, ID_SET_KEY, EM_SETSEL, 0, 0);
+					// CheckDlgButton sets the tick. SetDlgItemInt only wrote
+					// "0" into the caption, so the boxes never stayed ticked
+					// and the 3D window was not sent.
+					CheckDlgButton (hDlg, ID_SET_COPEN, cfg.openResult ? BST_CHECKED : BST_UNCHECKED);
+					CheckDlgButton (hDlg, ID_SET_CANCHOR, cfg.useAnchor ? BST_CHECKED : BST_UNCHECKED);
+					CheckDlgButton (hDlg, ID_SET_CPLAN, cfg.saveWithPlan ? BST_CHECKED : BST_UNCHECKED);
+					CheckDlgButton (hDlg, ID_SET_CCOPY, cfg.saveCapture ? BST_CHECKED : BST_UNCHECKED);
+					CheckDlgButton (hDlg, ID_SET_CLOG, cfg.enableDebugLog ? BST_CHECKED : BST_UNCHECKED);
 					return TRUE;
 				}
 				case WM_COMMAND:
 				{
-					// Only IDOK is ours to act on. ESC/X/Cancel never
-					// generate BN_CLICKED IDOK — the dialog manager
-					// closes the dialog without reaching this branch.
+					// Cancel and ESC must close with no save. The dialog
+					// manager does not do that on its own, which is why
+					// Cancel used to sit there and do nothing.
+					if (LOWORD (wp) == IDCANCEL)
+					{
+						EndDialog (hDlg, IDCANCEL);
+						return TRUE;
+					}
 					if (HIWORD (wp) == BN_CLICKED && LOWORD (wp) == IDOK)
 					{
 						// v1.0.9: in-place writes into the static
 						// main config (getField: stack buffers +
 						// resize<=capacity: zero CRT heap), then the
-						// zero-heap flat save.
+						// zero-heap flat save. Stability and custom
+						// fields stay as loaded; those controls are
+						// commented out of the dialog.
 						AIConfig& cfg = AIConfig::MainConfig ();
 						getField (hDlg, ID_SET_KEY, cfg.openaiKey, AIConfig::CapKey);
 						getField (hDlg, ID_SET_MODEL, cfg.model, AIConfig::CapModel);
 						getField (hDlg, ID_SET_SIZE, cfg.sizeQuality, AIConfig::CapSize);
-						getField (hDlg, ID_SET_STABKEY, cfg.stabilityKey, AIConfig::CapStabKey);
-						getField (hDlg, ID_SET_ENDPOINT, cfg.endpoint, AIConfig::CapEndpoint);
-						getField (hDlg, ID_SET_CKEY, cfg.customKey, AIConfig::CapCKey);
 						getField (hDlg, ID_SET_PROMPT, cfg.prompt, AIConfig::CapPrompt);
 						getField (hDlg, ID_SET_NEGATIVE, cfg.negative, AIConfig::CapNegative);
-						getField (hDlg, ID_SET_OUTDIR, cfg.outDir, AIConfig::CapOutDir);
-						cfg.useRef = (IsDlgButtonChecked (hDlg, ID_SET_CREF) == BST_CHECKED);
-						cfg.autoRender = (IsDlgButtonChecked (hDlg, ID_SET_CAUTO) == BST_CHECKED);
+						cfg.useRef = true;
+						cfg.autoRender = false;
 						cfg.openResult = (IsDlgButtonChecked (hDlg, ID_SET_COPEN) == BST_CHECKED);
+						cfg.useAnchor = (IsDlgButtonChecked (hDlg, ID_SET_CANCHOR) == BST_CHECKED);
+						cfg.saveWithPlan = (IsDlgButtonChecked (hDlg, ID_SET_CPLAN) == BST_CHECKED);
+						cfg.saveCapture = (IsDlgButtonChecked (hDlg, ID_SET_CCOPY) == BST_CHECKED);
+						cfg.enableDebugLog = (IsDlgButtonChecked (hDlg, ID_SET_CLOG) == BST_CHECKED);
+						SetDebugLogging (cfg.enableDebugLog);
+						char aerr [256];
+						if (!storeAnchorFile (hDlg, cfg, aerr, (int) sizeof aerr))
+						{
+							alert (aerr[0] ? aerr : "Could not store the style reference image.");
+							return TRUE;
+						}
 						cfg.computeProvider ();
 
 						char serr [256];
@@ -241,6 +443,7 @@ namespace GHAIRender
 						}
 						GHAIRender::AppendLogLine ("settings saved via settings dialog");
 						EndDialog (hDlg, IDOK);
+						return TRUE;
 					}
 					return FALSE;
 				}
@@ -415,6 +618,10 @@ namespace GHAIRender
 		}
 
 		SetPhase ("settings:modal");
+		// While this modal loop is running, view events must not start
+		// an auto render. The dialog pumps messages itself; a worker
+		// started from inside that pump deadlocks ArchiCAD.
+		SetSettingsModal (true);
 
 		// Plain Win32 modal (template GHAI_SETTINGS in
 		// SettingsDlg.rc). Blocks until closed. Saves happen ONLY
@@ -424,7 +631,9 @@ namespace GHAIRender
 		DialogBoxParamW (reinterpret_cast<HINSTANCE> (ACAPI_GetOwnResModule ()),
 		                 GHAI_SETTINGS_DLG_NAME, nullptr, SettingsDlgProc, 0);
 
+		SetSettingsModal (false);
 		SetPhase ("settings:closed");
+		AppendLogLine ("settings:closed");
 	}
 
 	void RunProgressModal (RenderJob* job)

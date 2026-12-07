@@ -14,6 +14,7 @@
 #include "AIConfig.hpp"
 #include "AICrash.hpp"
 #include "HeapGuard.hpp"
+#include <ACAPinc.h>
 
 #include <windows.h>
 #include <objbase.h>
@@ -133,32 +134,48 @@ namespace GHAIRender
 			int h = 0;
 		};
 
+		void addWindow (std::vector<WinInfo>& out, HWND hwnd)
+		{
+			if (!IsWindowVisible (hwnd))
+				return;
+			RECT r;
+			if (!GetWindowRect (hwnd, &r))
+				return;
+			const int w = r.right - r.left;
+			const int h = r.bottom - r.top;
+			// Skip toolbars and tabs. The 3D view is a large pane.
+			if (w < 320 || h < 240)
+				return;
+			wchar_t titleBuf [512];
+			const int n = GetWindowTextW (hwnd, titleBuf, 512);
+			WinInfo info;
+			info.hwnd = hwnd;
+			if (n > 0)
+				info.title.assign (titleBuf, (size_t) n);
+			info.w = w;
+			info.h = h;
+			out.push_back (info);
+		}
+
+		BOOL CALLBACK enumChildAdd (HWND hwnd, LPARAM lp)
+		{
+			addWindow (*(std::vector<WinInfo>*) lp, hwnd);
+			return TRUE;
+		}
+
 		void enumerateWindows (std::vector<WinInfo>& out)
 		{
 			const auto cb = [] (HWND hwnd, LPARAM lp) -> BOOL
 			{
-				if (!IsWindowVisible (hwnd))
-					return TRUE;
-
-				RECT r;
-				if (!GetWindowRect (hwnd, &r))
-					return TRUE;
-				const int w = r.right - r.left;
-				const int h = r.bottom - r.top;
-				if (w < 100 || h < 100)
-					return TRUE;
-
-				wchar_t titleBuf [512];
-				const int n = GetWindowTextW (hwnd, titleBuf, 512);
-				if (n <= 0)
-					return TRUE;
-
-				WinInfo info;
-				info.hwnd = hwnd;
-				info.title.assign (titleBuf, (size_t) n);
-				info.w = w;
-				info.h = h;
-				(*(std::vector<WinInfo>*) lp).push_back (info);
+				auto* wins = (std::vector<WinInfo>*) lp;
+				addWindow (*wins, hwnd);
+				// The 3D view is usually docked inside the main frame, so
+				// its title never appears on a top-level window. Only walk
+				// children of this process.
+				DWORD pid = 0;
+				GetWindowThreadProcessId (hwnd, &pid);
+				if (pid != 0 && pid == GetCurrentProcessId ())
+					EnumChildWindows (hwnd, enumChildAdd, lp);
 				return TRUE;
 			};
 			EnumWindows (cb, (LPARAM) &out);
@@ -179,12 +196,39 @@ namespace GHAIRender
 		// v1.0.5 heap guard: no-alloc check for a lowercase "3d" — the
 		// old toLower() copied every window title (main-thread heap
 		// traffic on every capture).
-		bool titleHas3d (const std::wstring& s)
+		bool containsFold (const std::wstring& s, const wchar_t* needle)
 		{
-			for (size_t i = 0; i + 1 < s.size (); ++i)
-				if (towlower (s[i]) == L'3' && towlower (s[i + 1]) == L'd')
+			const size_t n = wcslen (needle);
+			if (n == 0 || s.size () < n)
+				return false;
+			for (size_t i = 0; i + n <= s.size (); ++i)
+			{
+				bool ok = true;
+				for (size_t j = 0; j < n; ++j)
+				{
+					if (towlower (s[i + j]) != towlower (needle[j]))
+					{
+						ok = false;
+						break;
+					}
+				}
+				if (ok)
 					return true;
+			}
 			return false;
+		}
+
+		// Archicad's 3D window is titled "3D", "Generic Perspective" or
+		// "Generic Axonometry". "3D Document" is a drawing, not the model.
+		bool titleIs3dView (const std::wstring& s)
+		{
+			if (s.empty () || containsFold (s, L"archicad"))
+				return false;
+			if (containsFold (s, L"3d document"))
+				return false;
+			return containsFold (s, L"3d")
+			    || containsFold (s, L"perspective")
+			    || containsFold (s, L"axonometr");
 		}
 
 		// -----------------------------------------------------------------
@@ -475,7 +519,7 @@ namespace GHAIRender
 		}
 			}
 
-			bool CaptureBestWindow (CapturedImage& out, std::string* errUtf8)
+			bool CaptureBestWindow (CapturedImage& out, std::string* errUtf8, HWND viewHwnd)
 	{
 		auto fail = [] (const char* msg, std::string* err) -> bool
 		{
@@ -484,36 +528,72 @@ namespace GHAIRender
 			return false;
 		};
 
-		std::vector<WinInfo>* wins = Leak<std::vector<WinInfo>> ();
-		if (!wins)
-			return fail ("Out of memory while enumerating windows.", errUtf8);
-		enumerateWindows (*wins);
-		if (wins->empty ())
-			return fail ("No visible windows were found.", errUtf8);
-
-		// Pick: ArchiCAD window with "3D" in the title > other ArchiCAD
-		// window > largest window of any kind.
-		const WinInfo* best3d = nullptr;
-		const WinInfo* bestAc = nullptr;
-		const WinInfo* biggest = nullptr;
-		for (const WinInfo& wi : *wins)
+		WinInfo preferred;
+		const WinInfo* pick = nullptr;
+		int capX = 0;
+		int capY = 0;
+		if (viewHwnd)
 		{
-			const bool ac = isArchiCADWindow (wi.hwnd);
-			const bool is3d = ac && titleHas3d (wi.title);
-
-			if (is3d && (!best3d || wi.w * wi.h > best3d->w * best3d->h))
-				best3d = &wi;
-			if (ac && (!bestAc || wi.w * wi.h > bestAc->w * bestAc->h))
-				bestAc = &wi;
-			if (!biggest || wi.w * wi.h > biggest->w * biggest->h)
-				biggest = &wi;
+			// Client area only. The window rect of the main frame includes
+			// the title bar, and that is what was being sent before.
+			RECT cr;
+			POINT origin;
+			origin.x = 0;
+			origin.y = 0;
+			if (!GetClientRect (viewHwnd, &cr) || !ClientToScreen (viewHwnd, &origin))
+				return fail ("The 3D window handle is no longer valid. Open the 3D window and render again.", errUtf8);
+			preferred.hwnd = viewHwnd;
+			preferred.w = cr.right - cr.left;
+			preferred.h = cr.bottom - cr.top;
+			capX = origin.x;
+			capY = origin.y;
+			if (preferred.w < 32 || preferred.h < 32)
+				return fail ("The 3D view pane has no size. Open the 3D window and render again.", errUtf8);
+			wchar_t titleBuf [256];
+			const int n = GetWindowTextW (viewHwnd, titleBuf, 256);
+			if (n > 0)
+				preferred.title.assign (titleBuf, (size_t) n);
+			else
+				preferred.title = L"3D model window";
+			pick = &preferred;
 		}
+		else
+		{
+			std::vector<WinInfo>* wins = Leak<std::vector<WinInfo>> ();
+			if (!wins)
+				return fail ("Out of memory while enumerating windows.", errUtf8);
+			enumerateWindows (*wins);
+			if (wins->empty ())
+				return fail ("No visible windows were found.", errUtf8);
 
-		const WinInfo* pick = best3d ? best3d : (bestAc ? bestAc : biggest);
-		out.windowTitle = pick->title;
+			// Never a top-level frame. Its title includes the active view
+			// name ("Show All 3D"), so a title search grabs the whole app.
+			const WinInfo* bestPane = nullptr;
+			for (const WinInfo& wi : *wins)
+			{
+				if (!isArchiCADWindow (wi.hwnd))
+					continue;
+				if (GetAncestor (wi.hwnd, GA_ROOT) == wi.hwnd)
+					continue;
+				if (!bestPane || wi.w * wi.h > bestPane->w * bestPane->h)
+					bestPane = &wi;
+			}
+			pick = bestPane;
+		}
+		if (!pick)
+			return fail ("Open the 3D window so it is visible, then render again. The whole Archicad window is not sent.", errUtf8);
+		out.windowTitle = pick->title.empty () ? L"3D model window" : pick->title;
 
 		RECT r;
-		GetWindowRect (pick->hwnd, &r);
+		if (viewHwnd)
+		{
+			r.left = capX;
+			r.top = capY;
+			r.right = capX + pick->w;
+			r.bottom = capY + pick->h;
+		}
+		else
+			GetWindowRect (pick->hwnd, &r);
 
 		// v1.0.5 heap guard: LEAKED — the capture buffer (up to ~8 MB at
 		// 4K) is never freed. Returning it to the corrupted pool is what
@@ -581,13 +661,13 @@ namespace GHAIRender
 		// the outer function.
 		namespace
 		{
-			bool captureGuardedCore (CapturedImage& out, std::string* errUtf8, DWORD& excCode)
+			bool captureGuardedCore (CapturedImage& out, std::string* errUtf8, DWORD& excCode, HWND viewHwnd)
 			{
 				bool ok = false;
 				excCode = 0;
 				__try
 				{
-					ok = CaptureBestWindow (out, errUtf8);
+					ok = CaptureBestWindow (out, errUtf8, viewHwnd);
 				}
 				// filter value 1 == EXCEPTION_EXECUTE_HANDLER
 				__except (excCode = (DWORD) GetExceptionCode (), 1)
@@ -597,14 +677,220 @@ namespace GHAIRender
 			}
 		}
 
-		bool CaptureBestWindowGuarded (CapturedImage& out, std::string* errUtf8)
+		bool CaptureBestWindowGuarded (CapturedImage& out, std::string* errUtf8, HWND viewHwnd)
 		{
 			DWORD exc = 0;
-			bool ok = captureGuardedCore (out, errUtf8, exc);
+			bool ok = captureGuardedCore (out, errUtf8, exc, viewHwnd);
 			if (!ok && errUtf8 && errUtf8->empty () && exc != 0)
 				*errUtf8 = "A fatal Windows error (" + std::to_string (exc) +
 			           ") occurred while capturing the window.";
 			return ok;
+		}
+
+		namespace
+		{
+			struct ViewSearch
+			{
+				HWND mainWnd = nullptr;
+				int rawW = 0;
+				int rawH = 0;
+				int dpi = 96;
+				HWND best = nullptr;
+				int bestDelta = 0;
+				int bestDepth = -1;
+				int bestW = 0;
+				int bestH = 0;
+				HWND nearest = nullptr;
+				int nearDelta = 0;
+				int nearW = 0;
+				int nearH = 0;
+			};
+
+			int parentDepth (HWND hwnd, HWND mainWnd)
+			{
+				int depth = 0;
+				for (HWND p = hwnd; p && p != mainWnd; p = GetParent (p))
+					++depth;
+				return depth;
+			}
+
+			// API hSize/vSize is in logical pixels (the log showed 1973x1162
+			// while the frame client was 2960x1772, which is 150% of that
+			// width). Score the window against the raw size and against the
+			// same size at a few DPI scales, and keep the closest.
+			int sizeDelta (const ViewSearch& s, int w, int h, int* scaleDpi)
+			{
+				const int scales[5] = { s.dpi, 96, 120, 144, 192 };
+				int best = 100000000;
+				int bestScale = s.dpi;
+				for (int i = 0; i < 5; ++i)
+				{
+					const int sc = scales[i] < 96 ? 96 : scales[i];
+					const int tw = MulDiv (s.rawW, sc, 96);
+					const int th = MulDiv (s.rawH, sc, 96);
+					if (tw < 32 || th < 32)
+						continue;
+					const int d = abs (w - tw) + abs (h - th);
+					if (d < best)
+					{
+						best = d;
+						bestScale = sc;
+					}
+				}
+				if (scaleDpi)
+					*scaleDpi = bestScale;
+				return best;
+			}
+
+			void considerSize (ViewSearch& s, HWND hwnd, int w, int h)
+			{
+				if (w < 200 || h < 150 || s.rawW < 32 || s.rawH < 32)
+					return;
+				// The application frame is top-level and its title contains
+				// the 3D view name. Never blit it. A floating 3D window is
+				// also top-level, so allow a root only when the size is exact.
+				const bool root = GetAncestor (hwnd, GA_ROOT) == hwnd;
+				int scale = 96;
+				const int delta = sizeDelta (s, w, h, &scale);
+				const int tw = MulDiv (s.rawW, scale, 96);
+				const int th = MulDiv (s.rawH, scale, 96);
+				const int tol = (tw + th) / 12;
+				if (root && delta > 24)
+					return;
+				if (!s.nearest || delta < s.nearDelta)
+				{
+					s.nearest = hwnd;
+					s.nearDelta = delta;
+					s.nearW = w;
+					s.nearH = h;
+				}
+				if (delta > tol)
+					return;
+				// Reject a pane that is clearly bigger than the 3D view.
+				// The frame client is only ~30px taller than the scaled
+				// view, which is enough to sneak through a loose tolerance.
+				if (w > tw + 48 || h > th + 48)
+					return;
+				const int depth = parentDepth (hwnd, s.mainWnd);
+				if (!s.best || delta < s.bestDelta ||
+				    (delta == s.bestDelta && depth > s.bestDepth))
+				{
+					s.best = hwnd;
+					s.bestDelta = delta;
+					s.bestDepth = depth;
+					s.bestW = w;
+					s.bestH = h;
+				}
+			}
+
+			BOOL CALLBACK considerWindow (HWND hwnd, LPARAM lp)
+			{
+				ViewSearch* s = (ViewSearch*) lp;
+				if (!IsWindowVisible (hwnd) || hwnd == s->mainWnd)
+					return TRUE;
+				DWORD pid = 0;
+				GetWindowThreadProcessId (hwnd, &pid);
+				if (pid != GetCurrentProcessId ())
+					return TRUE;
+				RECT cr;
+				if (GetClientRect (hwnd, &cr))
+					considerSize (*s, hwnd, cr.right - cr.left, cr.bottom - cr.top);
+				return TRUE;
+			}
+
+			BOOL CALLBACK enumTopLevel (HWND hwnd, LPARAM lp)
+			{
+				considerWindow (hwnd, lp);
+				DWORD pid = 0;
+				GetWindowThreadProcessId (hwnd, &pid);
+				if (pid == GetCurrentProcessId ())
+					EnumChildWindows (hwnd, considerWindow, lp);
+				return TRUE;
+			}
+		}
+
+		HWND Find3DViewWindow (char* err, int errCap)
+		{
+			if (err && errCap > 0)
+				err[0] = 0;
+			API_WindowInfo info;
+			memset (&info, 0, sizeof info);
+			const GSErrCode cur = ACAPI_Window_GetCurrentWindow (&info);
+			char logb [240];
+			snprintf (logb, sizeof logb, "3D window: ACAPI_Window_GetCurrentWindow err=%d type=%d",
+			          (int) cur, (int) info.typeID);
+			AppendLogLine (logb);
+			if (cur != NoError || info.typeID != APIWind_3DModelID)
+			{
+				if (err && errCap > 0)
+					snprintf (err, errCap,
+					         "The active window is not the 3D window. Open the 3D window, click in it, and render again.");
+				return nullptr;
+			}
+
+			API_3DWindowInfo sets;
+			memset (&sets, 0, sizeof sets);
+			const GSErrCode gs = ACAPI_View_Get3DWindowSets (&sets);
+			snprintf (logb, sizeof logb, "3D window: ACAPI_View_Get3DWindowSets err=%d size=%dx%d",
+			          (int) gs, (int) sets.hSize, (int) sets.vSize);
+			AppendLogLine (logb);
+
+			const HWND mainWnd = ACAPI_GetMainWindow ();
+			ViewSearch search;
+			search.mainWnd = mainWnd;
+			search.rawW = sets.hSize > 0 ? (int) sets.hSize : 0;
+			search.rawH = sets.vSize > 0 ? (int) sets.vSize : 0;
+			search.dpi = 96;
+			if (mainWnd)
+			{
+				const UINT dpi = GetDpiForWindow (mainWnd);
+				if (dpi >= 96)
+					search.dpi = (int) dpi;
+			}
+			snprintf (logb, sizeof logb, "3D window: dpi=%d target=%dx%d",
+			          search.dpi,
+			          MulDiv (search.rawW, search.dpi, 96),
+			          MulDiv (search.rawH, search.dpi, 96));
+			AppendLogLine (logb);
+			// Children of the main frame, and a floating 3D window that is
+			// its own top-level window. The frame itself is not a candidate.
+			EnumWindows (enumTopLevel, (LPARAM) &search);
+
+			const HWND found = search.best;
+			if (!found)
+			{
+				wchar_t ncls [64];
+				ncls[0] = 0;
+				if (search.nearest)
+					GetClassNameW (search.nearest, ncls, 64);
+				char nclsU8 [64];
+				nclsU8[0] = 0;
+				WideCharToMultiByte (CP_UTF8, 0, ncls, -1, nclsU8, (int) sizeof nclsU8, nullptr, nullptr);
+				snprintf (logb, sizeof logb, "3D window: no size match, nearest class=\"%s\" client=%dx%d delta=%d",
+				          nclsU8, search.nearW, search.nearH, search.nearDelta);
+				AppendLogLine (logb);
+				if (err && errCap > 0)
+					snprintf (err, errCap,
+					         "The 3D window is active, but its view pane could not be found. Make the 3D window visible and render again.");
+				return nullptr;
+			}
+			wchar_t cls [96];
+			cls[0] = 0;
+			GetClassNameW (found, cls, 96);
+			RECT cr;
+			int cw = 0, ch = 0;
+			if (GetClientRect (found, &cr))
+			{
+				cw = cr.right - cr.left;
+				ch = cr.bottom - cr.top;
+			}
+			char clsU8 [96];
+			clsU8[0] = 0;
+			WideCharToMultiByte (CP_UTF8, 0, cls, -1, clsU8, (int) sizeof clsU8, nullptr, nullptr);
+			snprintf (logb, sizeof logb, "3D window: pane class=\"%s\" client=%dx%d delta=%d",
+			          clsU8, cw, ch, search.bestDelta);
+			AppendLogLine (logb);
+			return found;
 		}
 
 		void WarmUpCapture ()

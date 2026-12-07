@@ -9,8 +9,8 @@ GraphiHard
 /* [  2] */		"A dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to insert the file as an ArchiCAD hotlink module at the 2D cursor in the active plan view (the same operation ArchiCAD performs when you drag a .mod into the plan)."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
-/* [   ] */		"GH Mod Manager"
-/* [  1] */		"GH Mod Manager"
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Mod Manager^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  456  "GH Mod Manager" {

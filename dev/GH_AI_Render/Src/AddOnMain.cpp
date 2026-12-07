@@ -60,6 +60,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
+        GHAIRender::SetSettingsModal (false);
         GHAIRender::RecordFault (GetExceptionCode (), "menu");
         return NoError;
     }
@@ -103,9 +104,9 @@ API_AddonType CheckEnvironment (API_EnvirParams* envir)
 
 GSErrCode RegisterInterface (void)
 {
-    // Options menu entry (NOT MenuCode_UserDef — that would create a
-    // greyed main-menu-bar title instead)
-    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
+    // Shared GRAPHIHARD menu. MenuFlag_InsertIntoSame puts every
+    // GraphiHard add-on straight onto that menu.
+    return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
 }
 
 static BOOL WarmUpGuarded ()
@@ -169,9 +170,8 @@ GSErrCode Initialize (void)
     GSErrCode err = ACAPI_MenuItem_InstallMenuHandler (AddOnMenuID, MenuCommandHandler);
     if (err != NoError) return err;
 
-    // Register view-event notifications (auto render)
-    err = ACAPI_Notification_CatchViewEvent (APINotifyView_Modified | APINotifyView_Opened, API_ProjectMap, ViewEventHandler);
-    if (err != NoError) return err;
+    // Auto render is removed. View events are not registered, so
+    // opening a 3D view never starts a job.
 
     // Create warmup thread
     DWORD threadId;
@@ -180,14 +180,15 @@ GSErrCode Initialize (void)
         CloseHandle (warmupThread);
     }
 
-    GHAIRender::AppendLogLine ("Initialize: full build (crash handler, warmup, view events registered)");
+    GHAIRender::AppendLogLine ("Initialize: menu, crash handler, warmup (auto render off)");
     return NoError;
 }
 
 GSErrCode FreeData (void)
 {
-    // v1.0.16 inert build: no view-event notifications were registered
-    // (Initialize skips them), so there is nothing to un-catch. The
-    // original un-catch calls are restored when background is re-enabled.
+    // Parked warmup and render threads are still inside this add-on.
+    // Terminate them here so Archicad can unload us on close, without
+    // letting those threads return into tbbmalloc's thread-exit path.
+    GHAIRender::ShutdownAddOn ();
     return NoError;
 }
