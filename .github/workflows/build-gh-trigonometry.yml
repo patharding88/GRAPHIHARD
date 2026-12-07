@@ -23,18 +23,17 @@ jobs:
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $installPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $installPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
           $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
-          $proc = Start-Process -FilePath $setup -ArgumentList @(
-            "modify",
-            "--installPath", $installPath,
-            "--add", "Microsoft.VisualStudio.Component.VC.v142.x86.x64",
-            "--quiet", "--norestart", "--wait"
-          ) -Wait -PassThru
-          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
-            throw "VS installer exited $($proc.ExitCode)"
+          Write-Host "installPath=$installPath"
+          if (-not (Test-Path $setup)) { throw "setup.exe missing" }
+          & $setup modify --installPath $installPath --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --includeRecommended --quiet --norestart
+          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) {
+            throw "VS installer exited $LASTEXITCODE"
           }
-          & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.v142.x86.x64 -property installationPath
+          $found = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.v142.x86.x64 -property installationPath
+          if (-not $found) { throw "v142 toolset was not installed" }
+          Write-Host "v142 installed at $found"
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
