@@ -31,11 +31,8 @@ class GHCheckDialog final : public DG::Palette,
 	{
 		StatusId = 1,
 		FolderId = 2,
-		TemplateId = 3,
-		TabId = 4,
-		ListId = 5,
-		NotesLabelId = 6,
-		NotesId = 7
+		ListId = 3,
+		NotesLabelId = 4
 	};
 
 	DG::LeftText statusText;

@@ -102,11 +102,11 @@ GHCheckDialog::GHCheckDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
 	folderButton (GetReference (), FolderId),
-	templatePopup (GetReference (), TemplateId),
-	stageTabs (GetReference (), TabId),
+	templatePopup (*this, DG::Rect (12, 40, 428, 62), 180, 4),
+	stageTabs (*this, DG::Rect (12, 68, 428, 92)),
 	itemList (GetReference (), ListId),
 	notesLabel (GetReference (), NotesLabelId),
-	notesEdit (GetReference (), NotesId)
+	notesEdit (*this, DG::Rect (12, 402, 428, 602), DG::MultiLineEdit::VScroll)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
