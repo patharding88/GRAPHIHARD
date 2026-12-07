@@ -17,6 +17,7 @@ GraphiHard
 /* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
 /* [  2] */	Button                    308    8  120   24   LargePlain frame BevelEdge "Templates"
 /* [  3] */	PopupControl               12   40  416   22  180  4
+			NoIcon "House documentation"
 /* [  4] */	NormalTab                  12   68  416   24
 /* [  5] */	SingleSelList              12   96  416  280   LargePlain PartialItems VScroll 16
 /* [  6] */	LeftText                   12  384  416   16   SmallPlain vCenter | noTrunc Default "Notes"
