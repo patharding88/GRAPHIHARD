@@ -19,23 +19,27 @@ jobs:
           python-version: "3.11"
 
       # ArchiCAD 28 headers refuse anything but the VS 2019 v142 toolset.
+      # Windows PowerShell 5.1 passes ArgumentList through as the raw command line,
+      # which is what the Visual Studio installer parses. PowerShell 7 re-quotes it
+      # and the installer rejects the command.
       - name: Install the MSVC v142 toolset
-        shell: pwsh
+        shell: powershell
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $installPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1).Trim()
-          $setup = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+          if (-not (Test-Path $installer)) {
+            $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+          }
           Write-Host "installPath=$installPath"
-          if (-not (Test-Path $setup)) { throw "setup.exe missing" }
-          @"
-@echo off
-"$setup" modify --installPath "$installPath" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --wait --norestart
-exit /b %ERRORLEVEL%
-"@ | Set-Content -Path install-v142.cmd -Encoding ASCII
-          cmd.exe /c install-v142.cmd
-          Write-Host "installer exit=$LASTEXITCODE"
-          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) {
-            throw "VS installer exited $LASTEXITCODE"
+          Write-Host "installer=$installer"
+          if (-not (Test-Path $installer)) { throw "Visual Studio installer missing" }
+          $argLine = 'modify --installPath "' + $installPath + '" --add Microsoft.VisualStudio.Component.VC.v142.x86.x64 --quiet --wait --norestart'
+          Write-Host "args=$argLine"
+          $proc = Start-Process -FilePath $installer -ArgumentList $argLine -Wait -PassThru
+          Write-Host "installer exit=$($proc.ExitCode)"
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
+            throw "VS installer exited $($proc.ExitCode)"
           }
           $found = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.v142.x86.x64 -property installationPath
           if (-not $found) { throw "v142 toolset was not installed" }
