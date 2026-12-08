@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.0",
+    "version": "1.1.1",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill."
+    "description": "Slab levels from a JSON list. Bench RL plus the chosen slab height gives the finished RL, then the alfresco, backblade and pool levels."
 }

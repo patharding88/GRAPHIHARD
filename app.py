@@ -7,9 +7,8 @@ no cloud). Detects the ArchiCAD versions installed on this machine, shows a
 catalog of plugins, and installs / updates / uninstalls the selected ones
 into the correct per-version locations:
 
-  * GDL objects (.GDLAPZ / .gdl)  -> a managed library folder that is
-    registered in that version's "Default Libraries.xml", plus step-by-
-    step instructions for importing the object in ArchiCAD.
+  * GDL objects (.GDLAPZ / .gdl / .gsm) -> Save to copies the file into
+    the library folder the user picks. ArchiCAD is not written to.
   * Native add-ons (.apx)         -> <ArchiCAD install>/Add-Ons/Local/
 
 The UI follows the CI Tools installer conventions:
@@ -18,7 +17,8 @@ The UI follows the CI Tools installer conventions:
         Install   -> not installed yet
         Update    -> installed, and a newer version exists in the catalog
         Uninstall -> installed and up to date (row also shows a green check)
-  * Install All / Uninstall All in the top right
+        Save to   -> objects only; the user chooses their library folder
+  * Install All / Uninstall All in the top right (add-ons only)
 
 Usage:
   python app.py                    # start the GUI
@@ -53,7 +53,7 @@ AC_ROOTS = [
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "0.4.2"
+APP_VERSION = "0.4.3"
 
 
 # --------------------------------------------------------------------------
@@ -69,6 +69,13 @@ def find_plugin(catalog: dict, plugin_id: str) -> dict | None:
         if p.get("id") == plugin_id:
             return p
     return None
+
+
+OBJECT_KINDS = ("gdlapz", "gdl", "gsm")
+
+
+def is_object(plugin: dict) -> bool:
+    return plugin.get("kind", "gdlapz") in OBJECT_KINDS
 
 
 def version_ok(plugin: dict, ver: int) -> bool:
@@ -380,6 +387,42 @@ def stage_gdl(plugin: dict, ac: dict, log=print) -> Path:
         shutil.copy2(src, dst)
         log(f"  [ok] copied GDL source -> {dst}")
     return dest
+
+
+def save_object(plugin: dict, dest: Path) -> dict:
+    """Copy an object into the library folder the user chose."""
+    dest.mkdir(parents=True, exist_ok=True)
+    files = plugin.get("files", {})
+    written: list[str] = []
+    missing: list[str] = []
+    if "package" in files:
+        src = APP_ROOT / files["package"]
+        if not src.is_file():
+            missing.append(files["package"])
+        else:
+            target = dest / plugin.get("target_name", src.name)
+            shutil.copy2(src, target)
+            written.append(str(target))
+    if "source" in files:
+        src = APP_ROOT / files["source"]
+        if not src.is_file():
+            missing.append(files["source"])
+        else:
+            target = dest / src.name
+            shutil.copy2(src, target)
+            written.append(str(target))
+    if not written:
+        return {"ok": False, "error": "object file missing: " + ", ".join(missing)}
+    name = plugin.get("name", "object")
+    return {
+        "ok": True,
+        "written": written,
+        "instructions": [
+            f"Saved {name} into {dest}.",
+            "In ArchiCAD open File > Libraries and Objects > Library Manager.",
+            "On the Libraries in Project tab, choose Add and pick that folder.",
+        ],
+    }
 
 
 def export_examples(dest: Path, plugin_id: str | None = None) -> dict:
@@ -873,7 +916,26 @@ def gui() -> None:
             messagebox.showerror(APP_NAME, res.get("error", "uninstall failed"))
         refresh()
 
+    def do_save(p: dict) -> None:
+        dest = filedialog.askdirectory(title=f"Choose the library folder for {p['name']}")
+        if not dest:
+            return
+        try:
+            res = save_object(p, Path(dest))
+        except Exception as e:
+            messagebox.showerror(APP_NAME, f"Save failed: {e}")
+            return
+        if res.get("ok"):
+            status_var.set(f"Saved {p['name']} to {dest}")
+            show_details(res.get("instructions", []))
+        else:
+            messagebox.showerror(APP_NAME, res.get("error", "save failed"))
+            status_var.set(f"{p['name']}: save failed")
+
     def do_row(p: dict) -> None:
+        if is_object(p):
+            do_save(p)
+            return
         ac = sel_ac()
         if not ac:
             messagebox.showerror(APP_NAME, "No ArchiCAD installation detected.")
@@ -896,6 +958,8 @@ def gui() -> None:
         n = 0
         errs = []
         for p in plugins:
+            if is_object(p):
+                continue
             if plugin_status(p, ac) in ("Not installed", "Update"):
                 try:
                     if install_plugin(p["id"], ac, lambda m: None).get("ok"):
@@ -915,6 +979,8 @@ def gui() -> None:
         n = 0
         errs = []
         for p in plugins:
+            if is_object(p):
+                continue
             if plugin_status(p, ac) == "Installed":
                 try:
                     if uninstall_plugin(p["id"], ac, lambda m: None).get("ok"):
@@ -1017,41 +1083,45 @@ def gui() -> None:
                          f"({pp['kind']}, min AC {pp.get('min_version', '?')})"]
                 lines.append(pp.get("description", ""))
                 lines.append("")
-                if ac2:
+                if is_object(pp):
+                    lines += [
+                        "Press Save to and choose the library folder you want this object in.",
+                        "In ArchiCAD open File > Libraries and Objects > Library Manager.",
+                        "On the Libraries in Project tab, choose Add and pick that folder.",
+                    ]
+                elif ac2:
                     lines.append(f"Status for {ac2['label']}: {plugin_status(pp, ac2)}")
                     iv = installed_version(pp, ac2)
                     if iv:
                         lines.append(f"Installed version: {iv}")
                     lines.append("")
-                    lines.append("After installing, to finish:")
-                    if pp["kind"] in ("gdlapz", "gdl", "gsm"):
-                        lines += [
-                            f"Open {ac2['label']}.",
-                            "Menu: File > Libraries and Objects > Open Object ...",
-                            f"Browse to {lib_folder_for(ac2)} and select "
-                            f"{pp.get('target_name', 'the package')}",
-                        ]
-                    else:
-                        lines.append(f"Restart {ac2['label']} to load the add-on.")
+                    lines.append(f"Restart {ac2['label']} to load the add-on.")
                 show_details(lines)
 
             info.bind("<Button-1>", show_info)
 
             side = tk.Frame(row, bg=COL_ROW)
             side.pack(side="right", padx=14, pady=10)
-            iv = installed_version(p, ac) if (ac and st in ("Installed", "Update")) else None
-            if iv:
-                tk.Label(side, text=f"\u2713 installed {iv}", bg=COL_ROW, fg=COL_CHECK,
-                         font=("Segoe UI", 9)).pack(side="left", padx=(0, 10))
-            btxt = {"Not installed": "Install", "Update": "Update",
-                    "Installed": "Uninstall"}.get(st, "N/A")
+            if is_object(p):
+                btxt = "Save to"
+            else:
+                iv = installed_version(p, ac) if (ac and st in ("Installed", "Update")) else None
+                if iv:
+                    tk.Label(side, text=f"\u2713 installed {iv}", bg=COL_ROW, fg=COL_CHECK,
+                             font=("Segoe UI", 9)).pack(side="left", padx=(0, 10))
+                btxt = {"Not installed": "Install", "Update": "Update",
+                        "Installed": "Uninstall"}.get(st, "N/A")
             b = tk.Button(side, text=btxt, relief="solid", bd=1, bg="#fdfdfe",
                           padx=14, command=lambda pp=p: do_row(pp))
             b.pack(side="right")
             if p.get("examples"):
                 tk.Button(side, text="Examples", relief="solid", bd=1, bg="#fdfdfe",
                           padx=8, command=lambda pp=p: do_export(pp["id"])).pack(side="right", padx=(0, 6))
-            if st == "Unavailable":
+            if is_object(p):
+                package = p.get("files", {}).get("package", "")
+                if not package or not (APP_ROOT / package).is_file():
+                    b.config(state="disabled")
+            elif st == "Unavailable":
                 b.config(state="disabled")
             tk.Frame(inner, bg=COL_LINE, height=1).pack(fill="x", padx=14)
 

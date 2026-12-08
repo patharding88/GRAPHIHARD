@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.3 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -27,7 +27,7 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Calculator** | Floating calculator that can be pinned to your screen |
 | **GH Formula** | Floating scientific calculator with expression input and live results |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
-| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels |
+| **GH Benchy** | Slab levels from a JSON list: a dropdown of slab types, then bench RL plus that height, the alfresco, the backblade and the pool level |
 | **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |
 | **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |
 | **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab |
@@ -61,27 +61,23 @@ The installer also carries the example JSON files for the planning scheme, the c
 1. **Download** the latest `GRAPHIHARD TOOLS.exe` from the [Releases](../../releases) page.
 2. **Run** the installer — it auto-detects installed ArchiCAD versions.
 3. **Select** the ArchiCAD version from the drop-down.
-4. **Click Install** next to each tool or object you want, or use **Install All**.
+4. **Click Install** next to each add-on you want, or use **Install All**. For an object, click **Save to** and choose your library folder.
 5. **Restart ArchiCAD** to activate any newly installed add-ons.
 
-### Installing Objects (GDL)
+### Saving objects (GDL)
 
-If you used the installer, the GDL objects (`.gsm`) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
+The object rows do not install anything. **Save to** copies that `.gsm` into the folder you choose. In ArchiCAD open **File > Libraries and Objects > Library Manager**, go to the **Libraries in Project** tab, and **Add** that folder.
 
-1. Open ArchiCAD → **File > Libraries and Objects > Open Object...**
-2. Browse to the library folder (shown in the installer details panel) and select the object.
-3. To make it permanent: **File > Libraries and Objects > Library Manager** → "Libraries in Project" tab → **Add** → choose the `ArchiCAD Toolkit (AC28)` folder from Recent Libraries.
-
-If you did not use the installer, download the `.gsm` files listed above and add that folder in Library Manager the same way.
+If you would rather not use the installer, download the `.gsm` files listed above and add that folder in Library Manager the same way.
 
 ## What "install" does
 
 | Plugin type | Staged to | Registered in |
 |---|---|---|
-| GDL object (`.GDLAPZ` / `.gdl` / `.gsm`) | `%LOCALAPPDATA%\ArchiCAD Toolkit\libraries\AC<ver>\` | that version's `Default Libraries.xml` (a `.bak` backup is kept) |
+| GDL object (`.GDLAPZ` / `.gdl` / `.gsm`) | the library folder you choose with **Save to** | you add that folder in Library Manager |
 | Native add-on (`.apx`) | `<ArchiCAD install>\Add-Ons\Local\` | n/a — ArchiCAD loads it at start |
 
-ArchiCAD has no registry entry for GDL files, so the app does the registration in the supported way (library folder in `Default Libraries.xml`) and prints the exact menu steps to import the object.
+The installer does not register objects in `Default Libraries.xml`. You pick the folder, and Library Manager is where ArchiCAD learns about it.
 
 ## Building from Source
 
@@ -166,7 +162,7 @@ g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^
   dev\GH_Trigonometry\Tests\test_gh_trig.cpp dev\GH_Trigonometry\Src\GHTrig.cpp
 ```
 
-GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.apx` (copy it to `packages\GHBenchy_28.apx`). The built add-on for ArchiCAD 28 is already in `packages\GHBenchy_28.apx`. Pushing changes under `dev\GH_Benchy` runs the Windows build again and uploads a fresh copy. The pad, bench and cut and fill sums can be checked without the DevKit:
+GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.apx` (copy it to `packages\GHBenchy_28.apx`). The built add-on for ArchiCAD 28 is already in `packages\GHBenchy_28.apx`. The palette is a slab-type dropdown filled from the JSON you pick, then the finished, alfresco, backblade and pool levels. Pushing changes under `dev\GH_Benchy` runs the Windows build again and uploads a fresh copy. The slab levels can be checked without the DevKit:
 
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_Benchy\Src -o test_gh_bench ^
@@ -207,16 +203,13 @@ The installer is fully offline and self-contained:
 
 1. Copy `GRAPHIHARD TOOLS.exe` to the target machine (USB, network, etc.).
 2. Run it — ArchiCAD versions are auto-detected from `C:\Program Files\GRAPHISOFT\`.
-3. Install the tools/objects you need.
+3. Install the add-ons you need. For an object, use Save to and choose your library folder.
 
-No Python, no internet, no admin rights required (the installer writes to the per-user `Add-Ons\Local` folder and the user's library folder).
+No Python, no internet, no admin rights required (the installer writes add-ons to the per-user `Add-Ons\Local` folder, and objects only go where you save them).
 
 ## Uninstalling
 
-Use the installer's **Uninstall** button per tool, or **Uninstall All**. This removes:
-- .apx add-ons from `Add-Ons\Local\`
-- .gsm objects from the managed library folder
-- Library folder registrations from `Default Libraries.xml` (a `.bak` backup is kept)
+Use the installer's **Uninstall** button per add-on, or **Uninstall All**. This removes the `.apx` files from `Add-Ons\Local\`. Objects are not uninstalled from here, because Save to only copied the `.gsm` into the folder you chose. Delete that file yourself if you no longer want it.
 
 ## Troubleshooting
 
@@ -225,7 +218,7 @@ Use the installer's **Uninstall** button per tool, or **Uninstall All**. This re
 | "No ArchiCAD installation detected" | Ensure ArchiCAD 28 is installed under `C:\Program Files\GRAPHISOFT\` |
 | "File locked" during install | Close ArchiCAD and retry |
 | Add-on not appearing after install | Restart ArchiCAD |
-| Object not in Object tool | Import it via File > Libraries and Objects > Open Object (see instructions above) |
+| Object not in the Object tool | Save to your library folder, then add that folder in Library Manager |
 | Stale version label in settings dialog | Rebuild with `cmake .` to regenerate VersionInfo.rc (see note above) |
 
 ## License

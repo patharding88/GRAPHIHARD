@@ -7,7 +7,6 @@
 #include <string>
 #include <sstream>
 #include <locale>
-#include <cctype>
 #include <cstdio>
 
 namespace
@@ -112,31 +111,8 @@ GSErrCode GHBenchDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteM
 
 GHBenchDialog::GHBenchDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
-	siteLengthEdit (GetReference (), SiteLengthEditId),
-	siteWidthEdit (GetReference (), SiteWidthEditId),
-	houseLengthEdit (GetReference (), HouseLengthEditId),
-	houseWidthEdit (GetReference (), HouseWidthEditId),
-	offsetEdit (GetReference (), OffsetEditId),
-	frontCheck (GetReference (), FrontCheckId),
-	backCheck (GetReference (), BackCheckId),
-	leftCheck (GetReference (), LeftCheckId),
-	rightCheck (GetReference (), RightCheckId),
-	padFrontEdit (GetReference (), PadFrontEditId),
-	padLeftEdit (GetReference (), PadLeftEditId),
-	padRightEdit (GetReference (), PadRightEditId),
-	frontLeftEdit (GetReference (), FrontLeftEditId),
-	frontRightEdit (GetReference (), FrontRightEditId),
-	rearLeftEdit (GetReference (), RearLeftEditId),
-	rearRightEdit (GetReference (), RearRightEditId),
-	centreEdit (GetReference (), CentreEditId),
-	statusText (GetReference (), StatusId),
-	padText (GetReference (), PadResultId),
-	benchText (GetReference (), BenchResultId),
-	diffText (GetReference (), DiffResultId),
-	volumeText (GetReference (), VolumeResultId),
-	sectionXText (GetReference (), SectionXId),
-	sectionYText (GetReference (), SectionYId),
-	btnCopy (GetReference (), CopyId),
+	slabLabel (GetReference (), SlabLabelId),
+	slabPopup (GetReference (), SlabPopupId),
 	slabsButton (GetReference (), SlabsButtonId),
 	benchRlEdit (GetReference (), BenchRlEditId),
 	alfrescoEdit (GetReference (), AlfrescoEditId),
@@ -144,17 +120,16 @@ GHBenchDialog::GHBenchDialog () :
 	alfrescoRlText (GetReference (), AlfrescoRlId),
 	backbladeText (GetReference (), BackbladeId),
 	poolText (GetReference (), PoolId),
-	slabPopup (*this, DG::Rect (12, 28, 408, 50), 180, 4),
-	model (),
+	btnCopy (GetReference (), CopyId),
 	applying (true)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
+	slabPopup.Attach (*this);
 	BeginEventProcessing ();
 	std::wstring note;
 	const std::wstring path = GhResolveFile (L"GH Benchy", L"slab-types.json", DefaultSlabJson (), note);
 	LoadSlabFile (path);
-	Recalculate ();
 	applying = false;
 }
 
@@ -201,7 +176,7 @@ void GHBenchDialog::LoadSlabFile (const std::wstring& path)
 {
 	slabs.clear ();
 	while (slabPopup.GetItemCount () > 0)
-		slabPopup.DeleteItem (slabPopup.GetItemCount ());
+		slabPopup.DeleteItem (1);
 	std::string error;
 	const std::string json = path.empty () ? std::string () : GhReadUtf8 (path);
 	if (json.empty () || !LoadSlabs (json, slabs, error)) {
@@ -209,6 +184,7 @@ void GHBenchDialog::LoadSlabFile (const std::wstring& path)
 		SetLine (alfrescoRlText, "");
 		SetLine (backbladeText, "");
 		SetLine (poolText, "");
+		slabCopy.clear ();
 		return;
 	}
 	for (const SlabType& slab : slabs) {
@@ -216,6 +192,7 @@ void GHBenchDialog::LoadSlabFile (const std::wstring& path)
 		slabPopup.SetItemText (slabPopup.GetItemCount (), GS::UniString (slab.name.c_str ()));
 	}
 	slabPopup.SelectItem (1);
+	slabPopup.Show ();
 	UpdateSlab ();
 }
 
@@ -242,7 +219,7 @@ void GHBenchDialog::UpdateSlab ()
 		slabCopy.clear ();
 	};
 	if (benchText.empty () || lengthText.empty ()) {
-		blank ("Enter the bench RL and the alfresco length. Slab height comes from the list.");
+		blank ("Enter the bench RL and the alfresco length. The slab height comes from the type you pick.");
 		return;
 	}
 	std::istringstream benchIn (benchText);
@@ -283,51 +260,11 @@ void GHBenchDialog::SetLine (DG::LeftText& item, const std::string& text)
 	item.Invalidate ();
 }
 
-void GHBenchDialog::Recalculate ()
-{
-	const GHBenchResult result = model.Edit (
-		UniToAscii (siteLengthEdit.GetText ()),
-		UniToAscii (siteWidthEdit.GetText ()),
-		UniToAscii (houseLengthEdit.GetText ()),
-		UniToAscii (houseWidthEdit.GetText ()),
-		UniToAscii (offsetEdit.GetText ()),
-		frontCheck.IsChecked (),
-		backCheck.IsChecked (),
-		leftCheck.IsChecked (),
-		rightCheck.IsChecked (),
-		UniToAscii (padFrontEdit.GetText ()),
-		UniToAscii (padLeftEdit.GetText ()),
-		UniToAscii (padRightEdit.GetText ()),
-		UniToAscii (frontLeftEdit.GetText ()),
-		UniToAscii (frontRightEdit.GetText ()),
-		UniToAscii (rearLeftEdit.GetText ()),
-		UniToAscii (rearRightEdit.GetText ()),
-		UniToAscii (centreEdit.GetText ()));
-
-	const GHBenchView& view = model.View ();
-	SetLine (statusText, view.status);
-	if (result == GHBenchResult::Ok) {
-		SetLine (padText, view.pad);
-		SetLine (benchText, view.bench);
-		SetLine (diffText, view.differences);
-		SetLine (volumeText, view.volumes);
-		SetLine (sectionXText, view.sectionX);
-		SetLine (sectionYText, view.sectionY);
-	}
-	UpdateSlab ();
-}
-
 void GHBenchDialog::ApplyCopy ()
 {
-	std::string text = slabCopy;
-	if (!model.View ().copyText.empty ()) {
-		if (!text.empty ())
-			text += "\n";
-		text += model.View ().copyText;
-	}
-	if (text.empty ())
+	if (slabCopy.empty ())
 		return;
-	CopyToClipboard (GS::UniString (text.c_str ()));
+	CopyToClipboard (GS::UniString (slabCopy.c_str ()));
 }
 
 void GHBenchDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
@@ -354,14 +291,7 @@ void GHBenchDialog::TextEditChanged (const DG::TextEditChangeEvent& ev)
 {
 	if (applying || ev.GetSource () == nullptr)
 		return;
-	Recalculate ();
-}
-
-void GHBenchDialog::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
-{
-	if (applying || ev.GetSource () == nullptr)
-		return;
-	Recalculate ();
+	UpdateSlab ();
 }
 
 void GHBenchDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent& /*ev*/, bool* accepted)
@@ -374,5 +304,5 @@ void GHBenchDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent& /*ev*
 void GHBenchDialog::PanelOpened (const DG::PanelOpenEvent& /*ev*/)
 {
 	SetClientSize (GetOriginalClientWidth (), GetOriginalClientHeight ());
-	siteLengthEdit.SetFocus ();
+	benchRlEdit.SetFocus ();
 }

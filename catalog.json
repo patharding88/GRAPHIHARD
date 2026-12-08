@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -45,11 +45,11 @@
       "id": "ghbenchy",
       "name": "GH Benchy",
       "kind": "apx",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": "benchy",
       "min_version": 28,
       "max_version": 28,
-      "description": "Site bench palette with a slab-type list from JSON. Bench RL plus the slab height gives the finished RL, then the alfresco, backblade and pool levels. The pad, cut and fill from the five reduced levels are still there. Export the example and point Slabs at it when you move the file. v1 build targets ArchiCAD 28 only.",
+      "description": "Slab levels from a JSON list. Pick the slab type in the dropdown, then bench RL plus that height gives the finished RL, the alfresco, the backblade and the pool level. Export the example and point Slabs at it when you move the file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHBenchy_28.apx"
       },
