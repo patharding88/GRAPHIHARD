@@ -1,0 +1,19 @@
+/*
+GH Quick Links
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Quick Links"
+/* [  2] */		"Quick links palette: small buttons in five columns, loaded from a JSON file. The face is a letter or an emoji and the name shows when you hover. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Quick Links^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  320  120  "GH Quick Links" {
+/* [  1] */	Button                      0    0   64   20   LargePlain frame BevelEdge "File"
+/* [  2] */	LeftText                   68    2  248   16   ExtraSmall vCenter | truncEnd Default ""
+}

@@ -1,0 +1,218 @@
+#include "GHCheck.hpp"
+#include "GhJson.hpp"
+
+#include <cctype>
+
+namespace
+{
+
+const char kDefaultCheck[] = R"JSON({
+  "template": "House documentation",
+  "notes": "",
+  "stages": [
+    {
+      "name": "Design",
+      "items": [
+        { "text": "Site survey and reduced levels confirmed", "done": false, "by": "" },
+        { "text": "Planning overlays for the lot confirmed", "done": false, "by": "" },
+        { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" },
+        { "text": "Room layout agreed with the client", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Documentation",
+      "items": [
+        { "text": "Plans, elevations and sections at the lodgement scale", "done": false, "by": "" },
+        { "text": "Site plan with setbacks, north point and the driveway", "done": false, "by": "" },
+        { "text": "Bracing, tie-down and slab or footing notes on the drawings", "done": false, "by": "" },
+        { "text": "Energy efficiency notes for the climate zone", "done": false, "by": "" },
+        { "text": "Wet area and waterproofing notes", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Lodgement",
+      "items": [
+        { "text": "Application forms and the owner's consent", "done": false, "by": "" },
+        { "text": "Planning scheme overlays checked against the drawings", "done": false, "by": "" },
+        { "text": "QDC design and siting checked for the lot size", "done": false, "by": "" },
+        { "text": "NCC and Housing Provisions items noted on the drawings", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Construction",
+      "items": [
+        { "text": "Hold points for the slab, the frame and the waterproofing", "done": false, "by": "" },
+        { "text": "Variations written down before the work changes", "done": false, "by": "" },
+        { "text": "Final measure against the approved drawings", "done": false, "by": "" }
+      ]
+    }
+  ]
+}
+)JSON";
+
+} // namespace
+
+const char kDefaultCoordination[] = R"JSON({
+  "template": "Coordination",
+  "notes": "",
+  "stages": [
+    {
+      "name": "Incoming",
+      "items": [
+        { "text": "Consultant models received and the date noted", "done": false, "by": "" },
+        { "text": "Clashes looked at before the drawings are issued", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Outgoing",
+      "items": [
+        { "text": "Issue set named and the revision recorded", "done": false, "by": "" },
+        { "text": "Transmittal sent to the consultants on the list", "done": false, "by": "" }
+      ]
+    }
+  ]
+}
+)JSON";
+
+const char* DefaultChecklistJson ()
+{
+	return kDefaultCheck;
+}
+
+const char* DefaultCoordinationJson ()
+{
+	return kDefaultCoordination;
+}
+
+std::string InitialsOf (const std::string& name)
+{
+	std::string out;
+	bool word = true;
+	for (unsigned char c : name) {
+		if (c == ' ' || c == '\t' || c == '.' || c == '_' || c == '-') {
+			word = true;
+			continue;
+		}
+		if (word && std::isalnum (c)) {
+			out.push_back (static_cast<char> (std::toupper (c)));
+			word = false;
+			if (out.size () == 3)
+				break;
+		}
+	}
+	if (out.empty ())
+		out = "?";
+	return out;
+}
+
+bool LoadChecklist (const std::string& json, Checklist& out, std::string& error)
+{
+	out = Checklist ();
+	GhValue root;
+	if (!GhParse (json, root, error))
+		return false;
+	if (root.kind != GhValue::Object) {
+		error = "The checklist file must be a JSON object.";
+		return false;
+	}
+	out.templateName = root.Text ("template");
+	out.notes = root.Text ("notes");
+	for (const GhValue& s : root.List ("stages")) {
+		if (s.kind != GhValue::Object) {
+			error = "A stage must be an object.";
+			return false;
+		}
+		CheckStage stage;
+		stage.name = s.Text ("name");
+		if (stage.name.empty ()) {
+			error = "A stage is missing its name.";
+			return false;
+		}
+		for (const GhValue& item : s.List ("items")) {
+			if (item.kind != GhValue::Object) {
+				error = "A check item must be an object.";
+				return false;
+			}
+			CheckItem row;
+			row.text = item.Text ("text");
+			row.done = item.Flag ("done", false);
+			row.by = item.Text ("by");
+			if (row.text.empty ()) {
+				error = "A check item is missing its text.";
+				return false;
+			}
+			stage.items.push_back (row);
+		}
+		out.stages.push_back (stage);
+	}
+	if (out.stages.empty ()) {
+		error = "The checklist has no stages.";
+		return false;
+	}
+	return true;
+}
+
+std::string SaveChecklist (const Checklist& list)
+{
+	GhValue root;
+	root.kind = GhValue::Object;
+	GhValue name;
+	name.kind = GhValue::String;
+	name.s = list.templateName;
+	root.o.emplace_back ("template", name);
+	GhValue notes;
+	notes.kind = GhValue::String;
+	notes.s = list.notes;
+	root.o.emplace_back ("notes", notes);
+	GhValue stages;
+	stages.kind = GhValue::Array;
+	for (const CheckStage& stage : list.stages) {
+		GhValue s;
+		s.kind = GhValue::Object;
+		GhValue sn;
+		sn.kind = GhValue::String;
+		sn.s = stage.name;
+		s.o.emplace_back ("name", sn);
+		GhValue items;
+		items.kind = GhValue::Array;
+		for (const CheckItem& item : stage.items) {
+			GhValue row;
+			row.kind = GhValue::Object;
+			GhValue text;
+			text.kind = GhValue::String;
+			text.s = item.text;
+			GhValue done;
+			done.kind = GhValue::Bool;
+			done.b = item.done;
+			GhValue by;
+			by.kind = GhValue::String;
+			by.s = item.by;
+			row.o.emplace_back ("text", text);
+			row.o.emplace_back ("done", done);
+			row.o.emplace_back ("by", by);
+			items.a.push_back (row);
+		}
+		s.o.emplace_back ("items", items);
+		stages.a.push_back (s);
+	}
+	root.o.emplace_back ("stages", stages);
+	return GhWrite (root);
+}
+
+bool ToggleItem (Checklist& list, int stage, int item, const std::string& initials)
+{
+	if (stage < 0 || item < 0 || stage >= static_cast<int> (list.stages.size ()))
+		return false;
+	CheckStage& s = list.stages[static_cast<size_t> (stage)];
+	if (item >= static_cast<int> (s.items.size ()))
+		return false;
+	CheckItem& row = s.items[static_cast<size_t> (item)];
+	if (row.done) {
+		row.done = false;
+		row.by.clear ();
+	} else {
+		row.done = true;
+		row.by = initials.empty () ? InitialsOf ("?") : initials;
+	}
+	return true;
+}

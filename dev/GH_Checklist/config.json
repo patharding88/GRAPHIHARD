@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHChecklist",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Checklist palette: a template per job, ticks with initials, and notes beside the PLN."
+}

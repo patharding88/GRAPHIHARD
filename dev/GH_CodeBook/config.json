@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHCodeBook",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Code book palette: NCC volumes and parts in order, each with a link to the ABCB page."
+}

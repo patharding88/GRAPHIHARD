@@ -7,11 +7,11 @@ __pycache__/
 build/
 dist/
 *.spec
+!GRAPHIHARD TOOLS.spec
 
-# Binary artifacts (built separately, not committed)
+# Build output stays out of the tree. Packaged tools in packages/ are part of the project.
 *.apx
-!packages/GHTrigonometry_28.apx
-!packages/GHBenchy_28.apx
+!packages/*.apx
 *.pdb
 *.GDLAPZ
 *.exe

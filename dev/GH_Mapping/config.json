@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHMapping",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Mapping palette: Google Maps, Nearmap and Queensland Globe side by side, with one search."
+}

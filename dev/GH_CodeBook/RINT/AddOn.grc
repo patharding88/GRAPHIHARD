@@ -1,0 +1,20 @@
+/*
+GH Code Book
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Code Book"
+/* [  2] */		"Code book palette: NCC volumes and parts in order, each with a link to the ABCB page. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Code Book^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  520  "GH Code Book" {
+/* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    308    8  100   24   LargePlain frame BevelEdge "Location"
+/* [  3] */	SingleSelList              12   44  396  464   LargePlain PartialItems VScroll 16
+}

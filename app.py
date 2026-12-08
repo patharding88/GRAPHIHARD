@@ -53,7 +53,7 @@ AC_ROOTS = [
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "1.0"
+APP_VERSION = "0.4.0"
 
 
 # --------------------------------------------------------------------------
@@ -629,6 +629,40 @@ def gui() -> None:
             # site outline with the pad sitting inside it
             d.rectangle([8, 9, size - 9, size - 10], outline=bar, width=2)
             d.rectangle([14, 16, size - 16, size // 2 + 2], outline=bar, width=2)
+        elif kind == "planningscheme":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            for i, inset in enumerate((8, 14, 14)):
+                y = 10 + i * 8
+                d.line([inset, y, size - 10, y], fill=bar, width=2)
+        elif kind == "codebook":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            d.rectangle([10, 8, size - 11, size - 9], outline=bar, width=2)
+            d.line([size // 2, 8, size // 2, size - 9], fill=bar, width=2)
+        elif kind == "mapping":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            d.polygon([size // 2, 8, size // 2 + 7, size // 2, size // 2, size - 8, size // 2 - 7, size // 2], outline=bar)
+        elif kind == "quicklinks":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            for c in range(5):
+                x = 6 + c * 6
+                d.rectangle([x, size // 2 - 4, x + 4, size // 2 + 2], outline=bar)
+        elif kind == "checklist":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            d.rectangle([8, 10, 16, 18], outline=bar, width=2)
+            d.line([9, 18, 14, 24], fill=bar, width=2)
+            d.line([14, 24, 22, 10], fill=bar, width=2)
+            d.line([26, 16, size - 8, 16], fill=bar, width=2)
+            d.line([26, 24, size - 8, 24], fill=bar, width=2)
         elif kind == "audio":
             frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
             d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)

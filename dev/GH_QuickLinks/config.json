@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHQuickLinks",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.0.0",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Quick links palette: small buttons in five columns, loaded from a JSON file."
+}

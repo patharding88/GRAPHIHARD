@@ -1,0 +1,64 @@
+{
+  "categories": [
+    {
+      "name": "QDC",
+      "groups": [
+        {
+          "name": "Mandatory",
+          "items": [
+            {
+              "name": "MP 1.1",
+              "title": "Design and siting for single detached housing on lots 450 m2 and over",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            },
+            {
+              "name": "MP 1.2",
+              "title": "Design and siting for single detached housing on lots under 450 m2",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            },
+            {
+              "name": "MP 1.3",
+              "title": "Design and siting for duplex housing",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            },
+            {
+              "name": "MP 1.4",
+              "title": "Building over or near relevant infrastructure",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            },
+            {
+              "name": "MP 4.1",
+              "title": "Sustainable buildings",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            },
+            {
+              "name": "MP 4.4",
+              "title": "Buildings in a transport noise corridor",
+              "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Planning",
+      "groups": [
+        {
+          "name": "State",
+          "items": [
+            {
+              "name": "Planning framework",
+              "title": "Queensland planning framework",
+              "url": "https://planning.statedevelopment.qld.gov.au/planning-framework"
+            },
+            {
+              "name": "Local planning",
+              "title": "How a local planning scheme is made and changed",
+              "url": "https://planning.statedevelopment.qld.gov.au/planning-framework/plan-making/local-planning"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

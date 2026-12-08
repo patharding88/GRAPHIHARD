@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-Currently supporting **ArchiCAD 28** with the intent to maintain for perpetual licenses.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -18,6 +18,8 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 
 ## What's Included
 
+The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they go in with the installer from the Releases page, or you can build them from the source in this repository. The objects are GDL library parts, and those can be downloaded from `packages/` and added to a library on their own if that is all you want.
+
 ### Tools (ArchiCAD Add-ons / .apx)
 
 | Tool | Description |
@@ -26,6 +28,11 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 | **GH Formula** | Floating scientific calculator with expression input and live results |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
 | **GH Benchy** | Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill |
+| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |
+| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |
+| **GH Mapping** | Google Maps, Nearmap and Queensland Globe side by side, with one search |
+| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |
+| **GH Checklist** | Job checklist from a template, saved beside the PLN, with ticks, initials and notes |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
@@ -36,28 +43,34 @@ GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI
 
 ### Objects (GDL / .gsm)
 
-| Object | Description |
-|--------|-------------|
-| **Boundary Pro** | A better boundary tool with configurable setback options from property lines |
-| **Mirror Pro** | A customizable mirror object with optional attached shaving cabinet |
-| **Roof Downpipe** | Downpipe with horizontal toe drain and automatic step-over at wall edges |
-| **Pool Pro** | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
+| Object | File | Description |
+|--------|------|-------------|
+| **Boundary Pro** | `packages/Boundary_Pro_v1.9.gsm` | A better boundary tool with configurable setback options from property lines |
+| **Mirror Pro** | `packages/Mirror_Pro_v2.2.gsm` | A customisable mirror object with optional attached shaving cabinet |
+| **Roof Downpipe** | `packages/roof_downpipe_v5.3_PH.gsm` | Downpipe with horizontal toe drain and automatic step-over at wall edges |
+| **Pool Pro** | `packages/Pool_Pro_v1.25.gsm` | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
+
+If you only want the objects, download those `.gsm` files from [`packages/`](packages/) and skip the installer. Put them in a folder, then in ArchiCAD open **File > Libraries and Objects > Library Manager**, go to the **Libraries in Project** tab, and **Add** that folder.
 
 ## Quick Start
+
+You do not have to build anything. There is an installer on the [Releases](../../releases) page, `GRAPHIHARD TOOLS.exe`, if you would rather download it and run it. Windows Defender may flag that file, because it is not a common installer and it is not signed by a certificate authority. The source code is here, so you can have it reviewed, including by an AI, and build it yourself from the steps further down.
 
 1. **Download** the latest `GRAPHIHARD TOOLS.exe` from the [Releases](../../releases) page.
 2. **Run** the installer — it auto-detects installed ArchiCAD versions.
 3. **Select** the ArchiCAD version from the drop-down.
-4. **Click Install** next to each tool/object you want, or use **Install All**.
+4. **Click Install** next to each tool or object you want, or use **Install All**.
 5. **Restart ArchiCAD** to activate any newly installed add-ons.
 
 ### Installing Objects (GDL)
 
-GDL objects (.gsm) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
+If you used the installer, the GDL objects (`.gsm`) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
 
 1. Open ArchiCAD → **File > Libraries and Objects > Open Object...**
 2. Browse to the library folder (shown in the installer details panel) and select the object.
 3. To make it permanent: **File > Libraries and Objects > Library Manager** → "Libraries in Project" tab → **Add** → choose the `ArchiCAD Toolkit (AC28)` folder from Recent Libraries.
+
+If you did not use the installer, download the `.gsm` files listed above and add that folder in Library Manager the same way.
 
 ## What "install" does
 
@@ -83,15 +96,21 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
 ```
 ├── app.py                  # Installer application (Tkinter GUI + CLI)
 ├── catalog.json            # Plugin catalog (tools + objects)
+├── requirements.txt        # Installer build dependencies
 ├── make_gdlapz.py          # GDL package builder (source → .GDLAPZ)
 ├── GRAPHIHARD TOOLS.spec   # PyInstaller build spec
-├── packages/               # Pre-built binaries (.apx, .gsm, .GDLAPZ)
-├── src/                    # GDL source files
-└── dev/                    # Add-on source code (C++ / ArchiCAD DevKit)
+├── packages/               # Packaged tools (.apx) and objects (.gsm)
+├── src/                    # Object source files
+└── dev/                    # Tool source code (C++ / ArchiCAD DevKit)
     ├── GH_Calculator/
     ├── GH_Formula/
     ├── GH_Trigonometry/
     ├── GH_Benchy/
+    ├── GH_PlanningScheme/
+    ├── GH_CodeBook/
+    ├── GH_Mapping/
+    ├── GH_QuickLinks/
+    ├── GH_Checklist/
     ├── GH_AudioManager/
     ├── GH_YouTube/
     ├── GH_ModManager/
@@ -104,8 +123,8 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
 The installer is a single-file Python application built with PyInstaller.
 
 ```bat
-:: 1. Install PyInstaller
-pip install pyinstaller
+:: 1. Install the installer build tools
+pip install -r requirements.txt
 
 :: 2. Make sure packages/ contains all .apx and .gsm files
 ::    (see "Building the .apx add-ons" below)
@@ -116,7 +135,7 @@ pyinstaller "GRAPHIHARD TOOLS.spec" --clean --noconfirm
 :: Output: dist\GRAPHIHARD TOOLS.exe
 ```
 
-The `.spec` file bundles `catalog.json`, the entire `packages/` directory, and `src/` into a single self-contained executable. No Python installation is required on the target machine.
+The `.spec` file bundles `catalog.json`, the entire `packages/` directory, and `src/` into a single self-contained executable. No Python installation is required on the target machine. A push that changes the app, the catalog, the packages or the spec also builds this executable on GitHub Actions and publishes it on the Releases page.
 
 ### Building the .apx Add-ons
 
@@ -150,6 +169,21 @@ GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_bench ^
   dev\GH_Benchy\Tests\test_gh_bench.cpp dev\GH_Benchy\Src\GHBench.cpp
+```
+
+GH Planning Scheme, GH Code Book, GH Mapping, GH Quick Links and GH Checklist build together from `dev\GH_PlanningScheme`, `dev\GH_CodeBook`, `dev\GH_Mapping`, `dev\GH_QuickLinks` and `dev\GH_Checklist`. The outputs are `GHPlanningScheme.apx`, `GHCodeBook.apx`, `GHMapping.apx`, `GHQuickLinks.apx` and `GHChecklist.apx`, copied to `packages\` with an `_28` suffix. Those five built add-ons are already in `packages\`. Planning Scheme, Code Book and Quick Links read a JSON file that starts in `C:\ProgramData\GraphiHard` and can be pointed somewhere else with Location or File. The checklist templates start in `C:\ProgramData\GraphiHard\Checklists` and the job copy is `GH Checklist.json` beside the PLN. Pushing those folders runs one Windows build and uploads the five add-ons. The lists, the map links and the checklist ticks can be checked without the DevKit:
+
+```bat
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_PlanningScheme\Src -o test_gh_scheme ^
+  dev\GH_PlanningScheme\Tests\test_gh_scheme.cpp dev\GH_PlanningScheme\Src\GHScheme.cpp dev\GH_PlanningScheme\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_CodeBook\Src -o test_gh_code ^
+  dev\GH_CodeBook\Tests\test_gh_code.cpp dev\GH_CodeBook\Src\GHCode.cpp dev\GH_CodeBook\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_Mapping\Src -o test_gh_maps ^
+  dev\GH_Mapping\Tests\test_gh_maps.cpp dev\GH_Mapping\Src\GHMaps.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_QuickLinks\Src -o test_gh_links ^
+  dev\GH_QuickLinks\Tests\test_gh_links.cpp dev\GH_QuickLinks\Src\GHLinks.cpp dev\GH_QuickLinks\Src\GhJson.cpp
+g++ -std=c++17 -Wall -Wextra -Werror -I dev\GH_Checklist\Src -o test_gh_check ^
+  dev\GH_Checklist\Tests\test_gh_check.cpp dev\GH_Checklist\Src\GHCheck.cpp dev\GH_Checklist\Src\GhJson.cpp
 ```
 
 > **Note:** After changing any `.rc` resource file or `config.json` version, re-run `cmake .` in the `build/` directory to regenerate `CMakeTarget-VersionInfo.rc`, delete `build/ResourceObjects/*.res` and `build/AddOnResources.stamp`, then rebuild. Stale resource objects will silently relink old labels/versions.
