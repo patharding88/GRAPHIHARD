@@ -32,9 +32,9 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |<img height="300" alt="image" src="https://github.com/user-attachments/assets/8947cb7e-5ff3-4faf-813d-d05da4157a93" />|
 | **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab |<img height="300" alt="image" src="https://github.com/user-attachments/assets/e6b277f5-c766-477e-a736-6632ed2432bf" />|
 | **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |<img height="83" alt="image" src="https://github.com/user-attachments/assets/d10a70ac-cd4b-4c3a-b9db-81965e4c695f" />|
-| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username | |
+| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username |<img width="657" height="972" alt="image" src="https://github.com/user-attachments/assets/466902e7-2288-4ff1-8030-e80d26f21b89" />|
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |<img Height="167" alt="image" src="https://github.com/user-attachments/assets/0c006576-4462-4367-891b-4dfaed51925d" />|
-| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser | |
+| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |<img height="300" alt="image" src="https://github.com/user-attachments/assets/f3f2baa4-684d-465b-8679-059d587bcf50" />|
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |<img height="300" alt="image" src="https://github.com/user-attachments/assets/b3026a32-dd91-417f-8913-7abdaf323b10" />|
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields that can stay on screen|<img height="300" alt="image" src="https://github.com/user-attachments/assets/9f9c88ad-f2ac-47c1-a45b-1db3bb298bb1" />|
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API |<img height="300" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />|
