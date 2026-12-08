@@ -11,31 +11,34 @@ static const Int32 AddOnNameID = 1;
 static const Int32 AddOnDescriptionID = 2;
 
 static const short AddOnMenuID = ID_ADDON_MENU;
-static const short AddOnSettingsMenuID = ID_ADDON_MENU_SETTINGS;
-static const Int32 AddOnCommandID = 1;
+static const Int32 CmdShowLinks = 1;
+static const Int32 CmdSettings = 2;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
-	const short menuResID = menuParams->menuItemRef.menuResID;
-	const Int32 itemIndex = menuParams->menuItemRef.itemIndex;
-
-	if (itemIndex != AddOnCommandID)
+	if (menuParams->menuItemRef.menuResID != AddOnMenuID)
 		return NoError;
 
-	if (menuResID == AddOnMenuID) {
-		if (GHLinkDialog::HasInstance ()) {
-			if (GHLinkDialog::GetInstance ().IsVisible ())
-				GHLinkDialog::GetInstance ().HidePalette ();
-			else
+	switch (menuParams->menuItemRef.itemIndex) {
+		case CmdShowLinks:
+			if (GHLinkDialog::HasInstance ()) {
+				if (GHLinkDialog::GetInstance ().IsVisible ())
+					GHLinkDialog::GetInstance ().HidePalette ();
+				else
+					GHLinkDialog::GetInstance ().ShowPalette ();
+			} else {
+				GHLinkDialog::CreateInstance ();
 				GHLinkDialog::GetInstance ().ShowPalette ();
-		} else {
-			GHLinkDialog::CreateInstance ();
+			}
+			break;
+		case CmdSettings:
+			if (!GHLinkDialog::HasInstance ())
+				GHLinkDialog::CreateInstance ();
 			GHLinkDialog::GetInstance ().ShowPalette ();
-		}
-	} else if (menuResID == AddOnSettingsMenuID) {
-		if (!GHLinkDialog::HasInstance ())
-			GHLinkDialog::CreateInstance ();
-		GHLinkDialog::GetInstance ().ChooseLinksFile ();
+			GHLinkDialog::GetInstance ().ChooseLinksFile ();
+			break;
+		default:
+			break;
 	}
 	return NoError;
 }
@@ -59,18 +62,12 @@ API_AddonType CheckEnvironment (API_EnvirParams* envir)
 
 GSErrCode RegisterInterface (void)
 {
-	// One numbered command per STR#. A second command string would make
-	// ArchiCAD treat the first as a submenu title and show the ^E flags.
+	// Unnumbered GRAPHIHARD is the shared menu. The next unnumbered string
+	// is the GH Quick Links submenu title, and the numbered strings are its commands.
 #ifdef ServerMainVers_2700
-	GSErrCode err = ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
-	if (err != NoError)
-		return err;
-	return ACAPI_MenuItem_RegisterMenu (AddOnSettingsMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
+	return ACAPI_MenuItem_RegisterMenu (AddOnMenuID, 0, MenuCode_UserDef, MenuFlag_InsertIntoSame);
 #else
-	GSErrCode err = ACAPI_Register_Menu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
-	if (err != NoError)
-		return err;
-	return ACAPI_Register_Menu (AddOnSettingsMenuID, 0, MenuCode_Tools, MenuFlag_Default);
+	return ACAPI_Register_Menu (AddOnMenuID, 0, MenuCode_Tools, MenuFlag_Default);
 #endif
 }
 
@@ -79,13 +76,9 @@ GSErrCode Initialize (void)
 #ifdef ServerMainVers_2700
 	GSErrCode err = ACAPI_MenuItem_InstallMenuHandler (AddOnMenuID, MenuCommandHandler);
 	if (err == NoError)
-		err = ACAPI_MenuItem_InstallMenuHandler (AddOnSettingsMenuID, MenuCommandHandler);
-	if (err == NoError)
 		err = ACAPI_ProjectOperation_CatchProjectEvent (APINotify_Quit, NotificationHandler);
 #else
 	GSErrCode err = ACAPI_Install_MenuHandler (AddOnMenuID, MenuCommandHandler);
-	if (err == NoError)
-		err = ACAPI_Install_MenuHandler (AddOnSettingsMenuID, MenuCommandHandler);
 #endif
 
 	GSErrCode palErr = ACAPI_RegisterModelessWindow (

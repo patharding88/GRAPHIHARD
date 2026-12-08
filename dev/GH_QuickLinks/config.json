@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.4",
+    "version": "1.1.5",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Quick links palette: small buttons in five columns, loaded from a JSON file."
+    "description": "Quick links palette: small buttons in five columns. Settings sits in the GH Quick Links menu."
 }

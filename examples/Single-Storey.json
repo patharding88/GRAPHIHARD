@@ -1,0 +1,49 @@
+{
+  "template": "Single Storey Checklist",
+  "notes": "Confirm the slab set-down and the roof drainage on this plan before the drawings go out.",
+  "columns": ["Check", "Item", "Signed by"],
+  "stages": [
+    {
+      "name": "Site",
+      "items": [
+        { "text": "Site survey, north point and the driveway noted", "done": false, "by": "" },
+        { "text": "Setbacks and the building envelope checked", "done": false, "by": "" },
+        { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Floor plan",
+      "items": [
+        { "text": "Rooms, wet areas and the entry set out", "done": false, "by": "" },
+        { "text": "Windows and external doors match the elevations", "done": false, "by": "" },
+        { "text": "Garage, laundry and the linen set out", "done": false, "by": "" },
+        { "text": "Example row, ticked so the signed-by column shows", "done": true, "by": "PH Patrick Harding" }
+      ]
+    },
+    {
+      "name": "Roof",
+      "items": [
+        { "text": "Roof form, ridges and the valleys shown", "done": false, "by": "" },
+        { "text": "Gutters, downpipes and the overflow path noted", "done": false, "by": "" },
+        { "text": "Eaves width matches the elevations", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Documentation",
+      "items": [
+        { "text": "Plan, elevations and a section", "done": false, "by": "" },
+        { "text": "Bracing, tie-down and the slab or footing notes", "done": false, "by": "" },
+        { "text": "Wet area and waterproofing notes", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Wind",
+      "items": [
+        { "id": "n2-wind", "text": "N2 wind classification", "done": false, "by": "" },
+        { "id": "n2-tie", "text": "N2 tie-down", "done": false, "by": "", "hideWhen": "n3-wind" },
+        { "id": "n3-wind", "text": "N3 wind classification", "done": false, "by": "", "hides": ["n2-wind"] },
+        { "id": "n3-tie", "text": "N3 tie-down", "done": false, "by": "", "showWhen": "n3-wind" }
+      ]
+    }
+  ]
+}

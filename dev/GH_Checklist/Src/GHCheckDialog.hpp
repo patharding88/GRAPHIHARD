@@ -63,8 +63,10 @@ class GHCheckDialog final : public DG::Palette,
 	std::vector<RowRef> rowRefs_;
 	std::wstring templateFolder_;
 	std::wstring jobPath_;
+	std::string jobTemplate_;
 	bool applying_ = false;
 	bool jobSaved_ = false;
+	bool replacing_ = false;
 
 	static GS::Ref<GHCheckDialog> instance;
 	GHCheckDialog ();
@@ -73,7 +75,10 @@ class GHCheckDialog final : public DG::Palette,
 	void FillStages ();
 	void ShowStage ();
 	void PullNotes ();
-	void SaveJob ();
+	void UpdateSaveButton ();
+	bool WriteJob (bool create);
+	short TemplateToSave () const;
+	bool LoadTemplateAt (short index);
 	void SetStatus (const std::wstring& text, bool problem);
 	std::string CurrentInitials () const;
 
@@ -92,6 +97,7 @@ public:
 	void ShowPalette ();
 	void HidePalette ();
 	void ChooseTemplateFolder ();
+	void OverwriteJobChecklist ();
 
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;

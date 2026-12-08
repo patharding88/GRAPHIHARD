@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.4",
+    "version": "1.1.5",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Checklist palette: a template per job, ticks with initials, and notes beside the PLN."
+    "description": "Checklist palette: save a template beside the PLN, then overwrite it from the GH Checklist menu."
 }

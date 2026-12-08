@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -106,11 +106,11 @@
       "id": "ghquicklinks",
       "name": "GH Quick Links",
       "kind": "apx",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "icon": "quicklinks",
       "min_version": 28,
       "max_version": 28,
-      "description": "Quick links palette: small buttons in five columns from a JSON file. Choose the file from Quick Links Settings. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
+      "description": "Quick links palette: small buttons in five columns from a JSON file. Show quick links and Quick Links Settings sit in the GH Quick Links menu. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHQuickLinks_28.apx"
       },
@@ -122,17 +122,20 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: templates live in their own folder. Save one template to the job, then ticks and notes are written to GH Checklist.json beside the PLN. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: templates live in their own folder. Save to job writes GH Checklist.json beside the PLN and then greys out. Overwrite job checklist with new template is in the GH Checklist menu. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
       },
       "examples": [
         "examples/house-documentation.json",
-        "examples/coordination.json"
+        "examples/coordination.json",
+        "examples/Double-Storey.json",
+        "examples/Pole-Home.json",
+        "examples/Single-Storey.json"
       ]
     },
     {
