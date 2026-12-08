@@ -11,7 +11,11 @@ GraphiHard
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Checklist^ES^EE^EI^ED^EW^E3^EL"
-/* [  2] */		"Checklist Settings"
+}
+
+'STR#' ID_ADDON_MENU_SETTINGS "Strings for the Settings Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"Checklist Settings^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {

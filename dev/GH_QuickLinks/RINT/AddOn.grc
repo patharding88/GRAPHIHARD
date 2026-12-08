@@ -11,7 +11,11 @@ GraphiHard
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Quick Links^ES^EE^EI^ED^EW^E3^EL"
-/* [  2] */		"Quick Links Settings"
+}
+
+'STR#' ID_ADDON_MENU_SETTINGS "Strings for the Settings Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"Quick Links Settings^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  320   32  "GH Quick Links" {
