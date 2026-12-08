@@ -120,17 +120,22 @@ void GHLinkDialog::RebuildButtons ()
 {
 	const size_t shown = links_.size () < buttons_.size () ? links_.size () : buttons_.size ();
 	for (size_t i = 0; i < buttons_.size (); ++i) {
+		DG::Button& button = *buttons_[i];
 		if (i < shown) {
-			buttons_[i]->SetText (ToUni (ButtonFace (links_[i])));
-			buttons_[i]->Show ();
+			const short col = static_cast<short> (i % kColumns);
+			const short row = static_cast<short> (i / kColumns);
+			const short x = static_cast<short> (col * 64);
+			const short y = static_cast<short> (kTop + row * kButtonH);
+			const DG::Rect rect = button.GetRect ();
+			button.Move (static_cast<short> (x - rect.GetLeft ()), static_cast<short> (y - rect.GetTop ()));
+			button.SetText (ToUni (ButtonFace (links_[i])));
+			button.Show ();
 		} else {
-			buttons_[i]->Hide ();
+			button.Hide ();
 		}
 	}
-	const short rows = static_cast<short> ((shown + kColumns - 1) / kColumns);
-	short height = static_cast<short> (kTop + rows * kButtonH + 8);
-	if (height < 80)
-		height = 80;
+	const short rows = shown == 0 ? 0 : static_cast<short> ((shown + kColumns - 1) / kColumns);
+	const short height = shown == 0 ? static_cast<short> (24) : static_cast<short> (kTop + rows * kButtonH + 4);
 	SetClientSize (static_cast<short> (kColumns * 64), height);
 }
 

@@ -6,7 +6,7 @@ GraphiHard
 #include "ResourceIds.hpp"
 'STR#' ID_ADDON_INFO "Add-on Name and Description" {
 /* [  1] */		"GH Mapping"
-/* [  2] */		"Mapping palette: Google Maps, Nearmap and Queensland Globe, each on its own tab. ArchiCAD 28."
+/* [  2] */		"Mapping palette: Google Maps, Nearmap and Queensland Globe, each on its own button. ArchiCAD 28."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
@@ -15,9 +15,8 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  720  640  "GH Mapping" {
 /* [  1] */	LeftText                    8    6  704   16   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	NormalTab                   8   26  704   26
-			1 NoIcon "Google Maps"
-			2 NoIcon "Nearmap"
-			3 NoIcon "Queensland Globe"
-/* [  3] */	Browser                     8   58  704  566
+/* [  2] */	Button                      8   26  232   24   LargePlain frame BevelEdge "Google Maps"
+/* [  3] */	Button                    244   26  232   24   LargePlain frame BevelEdge "Nearmap"
+/* [  4] */	Button                    480   26  232   24   LargePlain frame BevelEdge "Queensland Globe"
+/* [  5] */	Browser                     8   56  704  568
 }

@@ -53,7 +53,7 @@ AC_ROOTS = [
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "0.4.4"
+APP_VERSION = "0.4.5"
 
 
 # --------------------------------------------------------------------------

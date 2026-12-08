@@ -47,15 +47,15 @@ GSErrCode GHMapDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMes
 GHMapDialog::GHMapDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
-	mapTabs (GetReference (), TabId),
-	browser (GetReference (), BrowserId)
+	googleButton (GetReference (), GoogleId),
+	nearmapButton (GetReference (), NearmapId),
+	qldButton (GetReference (), QldId),
+	browser (GetReference (), BrowserId),
+	selectedMap_ (1)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
-	mapTabs.Attach (*this);
 	BeginEventProcessing ();
-	if (mapTabs.GetItemCount () > 0)
-		mapTabs.SelectItem (1);
 	ShowMap ();
 }
 
@@ -83,13 +83,12 @@ void GHMapDialog::DestroyInstance () { instance = nullptr; }
 void GHMapDialog::ShowMap ()
 {
 	const MapSet maps = MapsFor ("");
-	const short tab = mapTabs.GetSelectedItem ();
 	std::string url = maps.google;
 	const char* note = "Google Maps.";
-	if (tab == 2) {
+	if (selectedMap_ == 2) {
 		url = maps.nearmap;
 		note = "Nearmap. Nearmap asks you to sign in.";
-	} else if (tab == 3) {
+	} else if (selectedMap_ == 3) {
 		url = maps.qld;
 		note = "Queensland Globe.";
 	}
@@ -97,8 +96,16 @@ void GHMapDialog::ShowMap ()
 	statusText.SetText (GS::UniString (note));
 }
 
-void GHMapDialog::NormalTabChanged (const DG::NormalTabChangeEvent&)
+void GHMapDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+	if (ev.GetSource () == &googleButton)
+		selectedMap_ = 1;
+	else if (ev.GetSource () == &nearmapButton)
+		selectedMap_ = 2;
+	else if (ev.GetSource () == &qldButton)
+		selectedMap_ = 3;
+	else
+		return;
 	ShowMap ();
 }
 
@@ -119,7 +126,6 @@ void GHMapDialog::PanelResized (const DG::PanelResizeEvent& ev)
 	const short dy = ev.GetVerticalChange ();
 	BeginMoveResizeItems ();
 	statusText.Resize (dx, 0);
-	mapTabs.Resize (dx, 0);
 	browser.Resize (dx, dy);
 	EndMoveResizeItems ();
 }

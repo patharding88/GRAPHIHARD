@@ -17,11 +17,12 @@ GraphiHard
 /* [  1] */	LeftText                   12    8  188   28   ExtraSmall vCenter | truncEnd Default ""
 /* [  2] */	Button                    204    8  104   24   LargePlain frame BevelEdge "Open"
 /* [  3] */	Button                    316    8  112   24   LargePlain frame BevelEdge "Save"
-/* [  4] */	PopupControl               12   40  416   22   160  4
-/* [  5] */	NormalTab                  12   68  416   24
-			1 NoIcon "Stage"
-/* [  6] */	LeftText                   12   98  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
-/* [  7] */	SingleSelList              12  116  416  240   LargePlain PartialItems VScroll 16
-/* [  8] */	LeftText                   12  364  416   16   SmallPlain vCenter | noTrunc Default "Notes"
-/* [  9] */	MultiLineEdit              12  382  416  220   SmallPlain frame | update | absolute | editable VScroll
+/* [  4] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Template"
+/* [  5] */	PopupControl               88   40  340   22   160  4
+/* [  6] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
+/* [  7] */	PopupControl               88   68  340   22   160  4
+/* [  8] */	LeftText                   12   98  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
+/* [  9] */	SingleSelList              12  116  416  240   LargePlain PartialItems VScroll 16
+/* [ 10] */	LeftText                   12  364  416   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [ 11] */	MultiLineEdit              12  382  416  220   SmallPlain frame | update | absolute | editable VScroll
 }

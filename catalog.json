@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -93,7 +93,7 @@
       "id": "ghmapping",
       "name": "GH Mapping",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "mapping",
       "min_version": 28,
       "max_version": 28,
@@ -106,7 +106,7 @@
       "id": "ghquicklinks",
       "name": "GH Quick Links",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "quicklinks",
       "min_version": 28,
       "max_version": 28,
@@ -122,7 +122,7 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,

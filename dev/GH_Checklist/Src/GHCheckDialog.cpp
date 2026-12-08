@@ -103,8 +103,10 @@ GHCheckDialog::GHCheckDialog () :
 	statusText (GetReference (), StatusId),
 	folderButton (GetReference (), FolderId),
 	saveButton (GetReference (), SaveId),
+	templateLabel (GetReference (), TemplateLabelId),
 	templatePopup (GetReference (), TemplatePopupId),
-	stageTabs (GetReference (), StageTabId),
+	stageLabel (GetReference (), StageLabelId),
+	stagePopup (GetReference (), StagePopupId),
 	headerText (GetReference (), HeaderId),
 	itemList (GetReference (), ListId),
 	notesLabel (GetReference (), NotesLabelId),
@@ -113,7 +115,7 @@ GHCheckDialog::GHCheckDialog () :
 	Attach (*this);
 	AttachToAllItems (*this);
 	templatePopup.Attach (*this);
-	stageTabs.Attach (*this);
+	stagePopup.Attach (*this);
 	notesEdit.Attach (*this);
 	BeginEventProcessing ();
 	Reload ();
@@ -186,18 +188,19 @@ void GHCheckDialog::SaveJob ()
 
 void GHCheckDialog::FillStages ()
 {
-	const short need = static_cast<short> (list_.stages.size ());
-	while (stageTabs.GetItemCount () > need && stageTabs.GetItemCount () > 1)
-		stageTabs.DeleteItem (stageTabs.GetItemCount ());
-	for (short i = 1; i <= need; ++i) {
-		if (i > stageTabs.GetItemCount ())
-			stageTabs.AppendItem ();
-		stageTabs.SetItemText (i, ToUni (list_.stages[static_cast<size_t> (i - 1)].name));
+	const short previous = stagePopup.GetSelectedItem ();
+	while (stagePopup.GetItemCount () > 0)
+		stagePopup.DeleteItem (1);
+	for (const CheckStage& stage : list_.stages) {
+		stagePopup.AppendItem ();
+		stagePopup.SetItemText (stagePopup.GetItemCount (), ToUni (stage.name));
 	}
-	if (need == 0 && stageTabs.GetItemCount () > 0)
-		stageTabs.SetItemText (1, ToUni (std::string ("Stage")));
-	if (stageTabs.GetItemCount () > 0 && stageTabs.GetSelectedItem () < 1)
-		stageTabs.SelectItem (1);
+	if (stagePopup.GetItemCount () < 1)
+		return;
+	if (previous >= 1 && previous <= stagePopup.GetItemCount ())
+		stagePopup.SelectItem (previous);
+	else
+		stagePopup.SelectItem (1);
 }
 
 void GHCheckDialog::ShowStage ()
@@ -225,7 +228,7 @@ void GHCheckDialog::ShowStage ()
 	itemList.SetTabFieldProperties (3, itemEnd, byEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
 	while (itemList.GetItemCount () > 0)
 		itemList.DeleteItem (static_cast<short> (itemList.GetItemCount ()));
-	const short selected = stageTabs.GetSelectedItem ();
+	const short selected = stagePopup.GetSelectedItem ();
 	const int stage = selected - 1;
 	if (stage < 0 || stage >= static_cast<int> (list_.stages.size ()))
 		return;
@@ -315,8 +318,8 @@ void GHCheckDialog::Reload ()
 		templatePopup.SelectItem (match);
 
 	FillStages ();
-	if (stageTabs.GetItemCount () > 0)
-		stageTabs.SelectItem (1);
+	if (stagePopup.GetItemCount () > 0)
+		stagePopup.SelectItem (1);
 	notesEdit.SetText (ToUni (list_.notes));
 	ShowStage ();
 	SetStatus (note, problem);
@@ -360,7 +363,7 @@ void GHCheckDialog::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 		SetStatus (L"Open the example and Save it beside the plan before you tick a row.", true);
 		return;
 	}
-	const short selected = stageTabs.GetSelectedItem ();
+	const short selected = stagePopup.GetSelectedItem ();
 	const int stage = selected - 1;
 	const int item = ev.GetListItem () - 1;
 	if (!ToggleItem (list_, stage, item, CurrentInitials ()))
@@ -369,10 +372,14 @@ void GHCheckDialog::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 	SaveJob ();
 }
 
-void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent&)
+void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent& ev)
 {
 	if (applying_)
 		return;
+	if (ev.GetSource () == &stagePopup) {
+		ShowStage ();
+		return;
+	}
 	const short selected = templatePopup.GetSelectedItem ();
 	if (jobSaved_) {
 		applying_ = true;
@@ -397,18 +404,12 @@ void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent&)
 	list_ = parsed;
 	applying_ = true;
 	FillStages ();
-	if (stageTabs.GetItemCount () > 0)
-		stageTabs.SelectItem (1);
+	if (stagePopup.GetItemCount () > 0)
+		stagePopup.SelectItem (1);
 	notesEdit.SetText (ToUni (list_.notes));
 	ShowStage ();
 	applying_ = false;
 	SetStatus (L"Template chosen. Save it beside the plan before you tick a row.", false);
-}
-
-void GHCheckDialog::NormalTabChanged (const DG::NormalTabChangeEvent&)
-{
-	if (!applying_)
-		ShowStage ();
 }
 
 void GHCheckDialog::TextEditChanged (const DG::TextEditChangeEvent& ev)
@@ -441,7 +442,7 @@ void GHCheckDialog::PanelResized (const DG::PanelResizeEvent& ev)
 	folderButton.Move (dx, 0);
 	saveButton.Move (dx, 0);
 	templatePopup.Resize (dx, 0);
-	stageTabs.Resize (dx, 0);
+	stagePopup.Resize (dx, 0);
 	headerText.Resize (dx, 0);
 	itemList.Resize (dx, dy);
 	notesLabel.Move (0, dy);

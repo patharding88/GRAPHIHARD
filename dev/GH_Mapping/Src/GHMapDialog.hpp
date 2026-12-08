@@ -6,25 +6,30 @@
 #include "DG.h"
 #include "DGItem.hpp"
 #include "DGBrowser.hpp"
+#include "DGButton.hpp"
 #include "DGStaticItem.hpp"
-#include "DGTabControl.hpp"
 #include "DGUtility.hpp"
 
 class GHMapDialog final : public DG::Palette,
                           public DG::PanelObserver,
                           public DG::CompoundItemObserver,
-                          public DG::NormalTabObserver
+                          public DG::ButtonItemObserver
 {
 	enum ItemIds
 	{
 		StatusId = 1,
-		TabId = 2,
-		BrowserId = 3
+		GoogleId = 2,
+		NearmapId = 3,
+		QldId = 4,
+		BrowserId = 5
 	};
 
 	DG::LeftText statusText;
-	DG::NormalTab mapTabs;
+	DG::Button googleButton;
+	DG::Button nearmapButton;
+	DG::Button qldButton;
 	DG::Browser browser;
+	short selectedMap_;
 
 	static GS::Ref<GHMapDialog> instance;
 	GHMapDialog ();
@@ -46,7 +51,7 @@ public:
 	void ShowPalette ();
 	void HidePalette ();
 
-	virtual void NormalTabChanged (const DG::NormalTabChangeEvent& ev) override;
+	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
 	virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
 	virtual void PanelResized (const DG::PanelResizeEvent& ev) override;

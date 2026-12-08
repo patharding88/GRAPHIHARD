@@ -10,7 +10,6 @@
 #include "DGListBox.hpp"
 #include "DGPopUp.hpp"
 #include "DGStaticItem.hpp"
-#include "DGTabControl.hpp"
 #include "DGUtility.hpp"
 
 #include "GHCheck.hpp"
@@ -24,7 +23,6 @@ class GHCheckDialog final : public DG::Palette,
                             public DG::ButtonItemObserver,
                             public DG::ListBoxObserver,
                             public DG::PopUpObserver,
-                            public DG::NormalTabObserver,
                             public DG::TextEditBaseObserver
 {
 	enum ItemIds
@@ -32,19 +30,23 @@ class GHCheckDialog final : public DG::Palette,
 		StatusId = 1,
 		FolderId = 2,
 		SaveId = 3,
-		TemplatePopupId = 4,
-		StageTabId = 5,
-		HeaderId = 6,
-		ListId = 7,
-		NotesLabelId = 8,
-		NotesEditId = 9
+		TemplateLabelId = 4,
+		TemplatePopupId = 5,
+		StageLabelId = 6,
+		StagePopupId = 7,
+		HeaderId = 8,
+		ListId = 9,
+		NotesLabelId = 10,
+		NotesEditId = 11
 	};
 
 	DG::LeftText statusText;
 	DG::Button folderButton;
 	DG::Button saveButton;
+	DG::LeftText templateLabel;
 	DG::PopUp templatePopup;
-	DG::NormalTab stageTabs;
+	DG::LeftText stageLabel;
+	DG::PopUp stagePopup;
 	DG::LeftText headerText;
 	DG::SingleSelListBox itemList;
 	DG::LeftText notesLabel;
@@ -87,7 +89,6 @@ public:
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
 	virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
-	virtual void NormalTabChanged (const DG::NormalTabChangeEvent& ev) override;
 	virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override;
 	virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
 	virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;

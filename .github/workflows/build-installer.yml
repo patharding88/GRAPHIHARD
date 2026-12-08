@@ -165,14 +165,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.4
-          name: GRAPHIHARD TOOLS 0.4.4
+          tag_name: v0.4.5
+          name: GRAPHIHARD TOOLS 0.4.5
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            GH Checklist 1.1.1 shows the notes box, the stage tabs and the signed-by column. GH Mapping 1.1.1 has a tab for Google Maps, Nearmap and Queensland Globe. GH Quick Links 1.1.1 fills its buttons from the JSON you open. Close ArchiCAD and press Update on those three. Save to is unchanged for the objects, and GH Benchy stays on 1.1.1.
+            GH Mapping 1.1.2 and GH Checklist 1.1.2 open again. Mapping uses a button for Google Maps, Nearmap and Queensland Globe. Checklist keeps the notes box, and the stage list is a dropdown. GH Quick Links 1.1.2 shrinks to the buttons that are in the JSON. Close ArchiCAD and press Update on those three.
 
       - name: Update the repository description
         continue-on-error: true
