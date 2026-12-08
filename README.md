@@ -18,6 +18,8 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 
 ## What's Included
 
+The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they go in with the installer from the Releases page, or you can build them from the source in this repository. The objects are GDL library parts, and those can be downloaded from `packages/` and added to a library on their own if that is all you want.
+
 ### Tools (ArchiCAD Add-ons / .apx)
 
 | Tool | Description |
@@ -41,28 +43,34 @@ GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI
 
 ### Objects (GDL / .gsm)
 
-| Object | Description |
-|--------|-------------|
-| **Boundary Pro** | A better boundary tool with configurable setback options from property lines |
-| **Mirror Pro** | A customizable mirror object with optional attached shaving cabinet |
-| **Roof Downpipe** | Downpipe with horizontal toe drain and automatic step-over at wall edges |
-| **Pool Pro** | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
+| Object | File | Description |
+|--------|------|-------------|
+| **Boundary Pro** | `packages/Boundary_Pro_v1.9.gsm` | A better boundary tool with configurable setback options from property lines |
+| **Mirror Pro** | `packages/Mirror_Pro_v2.2.gsm` | A customisable mirror object with optional attached shaving cabinet |
+| **Roof Downpipe** | `packages/roof_downpipe_v5.3_PH.gsm` | Downpipe with horizontal toe drain and automatic step-over at wall edges |
+| **Pool Pro** | `packages/Pool_Pro_v1.25.gsm` | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
+
+If you only want the objects, download those `.gsm` files from [`packages/`](packages/) and skip the installer. Put them in a folder, then in ArchiCAD open **File > Libraries and Objects > Library Manager**, go to the **Libraries in Project** tab, and **Add** that folder.
 
 ## Quick Start
+
+You do not have to build anything. There is an installer on the [Releases](../../releases) page, `GRAPHIHARD TOOLS.exe`, if you would rather download it and run it. Windows Defender may flag that file, because it is not a common installer and it is not signed by a certificate authority. The source code is here, so you can have it reviewed, including by an AI, and build it yourself from the steps further down.
 
 1. **Download** the latest `GRAPHIHARD TOOLS.exe` from the [Releases](../../releases) page.
 2. **Run** the installer — it auto-detects installed ArchiCAD versions.
 3. **Select** the ArchiCAD version from the drop-down.
-4. **Click Install** next to each tool/object you want, or use **Install All**.
+4. **Click Install** next to each tool or object you want, or use **Install All**.
 5. **Restart ArchiCAD** to activate any newly installed add-ons.
 
 ### Installing Objects (GDL)
 
-GDL objects (.gsm) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
+If you used the installer, the GDL objects (`.gsm`) are staged into a managed library folder and registered in your `Default Libraries.xml`. After installing:
 
 1. Open ArchiCAD → **File > Libraries and Objects > Open Object...**
 2. Browse to the library folder (shown in the installer details panel) and select the object.
 3. To make it permanent: **File > Libraries and Objects > Library Manager** → "Libraries in Project" tab → **Add** → choose the `ArchiCAD Toolkit (AC28)` folder from Recent Libraries.
+
+If you did not use the installer, download the `.gsm` files listed above and add that folder in Library Manager the same way.
 
 ## What "install" does
 
