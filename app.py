@@ -622,6 +622,13 @@ def gui() -> None:
             d.line([9, size - 11, 9, 11], fill=bar, width=2)
             d.line([9, size - 11, size - 10, size - 11], fill=bar, width=2)
             d.line([9, 11, size - 10, size - 11], fill=bar, width=2)
+        elif kind == "benchy":
+            frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
+            d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)
+            bar = (217, 119, 6, 255) if installed else (120, 126, 133, 255)
+            # site outline with the pad sitting inside it
+            d.rectangle([8, 9, size - 9, size - 10], outline=bar, width=2)
+            d.rectangle([14, 16, size - 16, size // 2 + 2], outline=bar, width=2)
         elif kind == "audio":
             frame = (217, 119, 6, 255) if installed else (90, 100, 110, 255)
             d.rounded_rectangle([2, 2, size - 3, size - 3], radius=5, outline=frame, width=2)

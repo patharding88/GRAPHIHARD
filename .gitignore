@@ -11,6 +11,7 @@ dist/
 # Binary artifacts (built separately, not committed)
 *.apx
 !packages/GHTrigonometry_28.apx
+!packages/GHBenchy_28.apx
 *.pdb
 *.GDLAPZ
 *.exe

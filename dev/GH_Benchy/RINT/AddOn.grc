@@ -1,0 +1,102 @@
+/*
+GH Benchy
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Benchy"
+/* [  2] */		"Works out the pad from the house and offsets, the bench height from five reduced levels, and the cut and fill. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Benchy^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  680  "GH Benchy" {
+/* [  1] */	LeftText                   12    8  190   16   SmallPlain vCenter | noTrunc Default "Site length"
+/* [  2] */	LeftText                  214    8  190   16   SmallPlain vCenter | noTrunc Default "Site width"
+/* [  3] */	TextEdit                   12   24  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  4] */	TextEdit                  214   24  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  5] */	LeftText                   12   56  190   16   SmallPlain vCenter | noTrunc Default "House length"
+/* [  6] */	LeftText                  214   56  190   16   SmallPlain vCenter | noTrunc Default "House width"
+/* [  7] */	TextEdit                   12   72  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  8] */	TextEdit                  214   72  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  9] */	LeftText                   12  104  396   16   SmallPlain vCenter | noTrunc Default "Offset"
+/* [ 10] */	TextEdit                   12  120  396   24   SmallPlain frame | update | absolute | editable 32
+/* [ 11] */	LeftText                   12  148  396   16   SmallPlain vCenter | noTrunc Default "Added to each ticked side of the house."
+/* [ 12] */	CheckBox                   12  168  190   22   SmallPlain "Front"
+/* [ 13] */	CheckBox                  214  168  190   22   SmallPlain "Back"
+/* [ 14] */	CheckBox                   12  192  190   22   SmallPlain "Left"
+/* [ 15] */	CheckBox                  214  192  190   22   SmallPlain "Right"
+/* [ 16] */	LeftText                   12  220  396   16   SmallPlain vCenter | noTrunc Default "Pad offsets"
+/* [ 17] */	LeftText                   12  238  396   16   SmallPlain vCenter | noTrunc Default "Pad front"
+/* [ 18] */	TextEdit                   12  254  396   24   SmallPlain frame | update | absolute | editable 32
+/* [ 19] */	LeftText                   12  286  190   16   SmallPlain vCenter | noTrunc Default "Pad left"
+/* [ 20] */	LeftText                  214  286  190   16   SmallPlain vCenter | noTrunc Default "Pad right"
+/* [ 21] */	TextEdit                   12  302  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 22] */	TextEdit                  214  302  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 23] */	LeftText                   12  334  396   16   SmallPlain vCenter | noTrunc Default "Reduced levels"
+/* [ 24] */	LeftText                   12  352  190   16   SmallPlain vCenter | noTrunc Default "Front left"
+/* [ 25] */	LeftText                  214  352  190   16   SmallPlain vCenter | noTrunc Default "Front right"
+/* [ 26] */	TextEdit                   12  368  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 27] */	TextEdit                  214  368  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 28] */	LeftText                   12  400  190   16   SmallPlain vCenter | noTrunc Default "Rear left"
+/* [ 29] */	LeftText                  214  400  190   16   SmallPlain vCenter | noTrunc Default "Rear right"
+/* [ 30] */	TextEdit                   12  416  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 31] */	TextEdit                  214  416  190   24   SmallPlain frame | update | absolute | editable 32
+/* [ 32] */	LeftText                   12  448  396   16   SmallPlain vCenter | noTrunc Default "Centre"
+/* [ 33] */	TextEdit                   12  464  396   24   SmallPlain frame | update | absolute | editable 32
+/* [ 34] */	LeftText                   12  496  396   18   SmallPlain vCenter | noTrunc Default ""
+/* [ 35] */	LeftText                   12  516  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 36] */	LeftText                   12  534  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 37] */	LeftText                   12  552  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 38] */	LeftText                   12  570  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 39] */	LeftText                   12  588  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 40] */	LeftText                   12  606  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 41] */	Button                     12  630  396   36   LargePlain frame BevelEdge "Copy"
+}
+
+'DLGH' ID_PALETTE DLG_GHBench {
+1  ""  StaticText_0
+2  ""  StaticText_1
+3  ""  TextEdit_0
+4  ""  TextEdit_1
+5  ""  StaticText_2
+6  ""  StaticText_3
+7  ""  TextEdit_2
+8  ""  TextEdit_3
+9  ""  StaticText_4
+10  ""  TextEdit_4
+11  ""  StaticText_5
+12  ""  CheckBox_0
+13  ""  CheckBox_1
+14  ""  CheckBox_2
+15  ""  CheckBox_3
+16  ""  StaticText_6
+17  ""  StaticText_7
+18  ""  TextEdit_5
+19  ""  StaticText_8
+20  ""  StaticText_9
+21  ""  TextEdit_6
+22  ""  TextEdit_7
+23  ""  StaticText_10
+24  ""  StaticText_11
+25  ""  StaticText_12
+26  ""  TextEdit_8
+27  ""  TextEdit_9
+28  ""  StaticText_13
+29  ""  StaticText_14
+30  ""  TextEdit_10
+31  ""  TextEdit_11
+32  ""  StaticText_15
+33  ""  TextEdit_12
+34  ""  StaticText_16
+35  ""  StaticText_17
+36  ""  StaticText_18
+37  ""  StaticText_19
+38  ""  StaticText_20
+39  ""  StaticText_21
+40  ""  StaticText_22
+41  ""  Button_0
+}

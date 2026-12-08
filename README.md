@@ -25,6 +25,7 @@ These add-ons are built and tested for **Windows** only. They are **not supporte
 | **GH Calculator** | Floating calculator that can be pinned to your screen |
 | **GH Formula** | Floating scientific calculator with expression input and live results |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
+| **GH Benchy** | Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
@@ -90,6 +91,7 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
     ├── GH_Calculator/
     ├── GH_Formula/
     ├── GH_Trigonometry/
+    ├── GH_Benchy/
     ├── GH_AudioManager/
     ├── GH_YouTube/
     ├── GH_ModManager/
@@ -141,6 +143,13 @@ GH Trigonometry builds the same way from `dev\GH_Trigonometry`, and the output i
 ```bat
 g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_trig ^
   dev\GH_Trigonometry\Tests\test_gh_trig.cpp dev\GH_Trigonometry\Src\GHTrig.cpp
+```
+
+GH Benchy builds the same way from `dev\GH_Benchy`, and the output is `GHBenchy.apx` (copy it to `packages\GHBenchy_28.apx`). The built add-on for ArchiCAD 28 is already in `packages\GHBenchy_28.apx`. Pushing changes under `dev\GH_Benchy` runs the Windows build again and uploads a fresh copy. The pad, bench and cut and fill sums can be checked without the DevKit:
+
+```bat
+g++ -std=c++17 -Wall -Wextra -Werror -o test_gh_bench ^
+  dev\GH_Benchy\Tests\test_gh_bench.cpp dev\GH_Benchy\Src\GHBench.cpp
 ```
 
 > **Note:** After changing any `.rc` resource file or `config.json` version, re-run `cmake .` in the `build/` directory to regenerate `CMakeTarget-VersionInfo.rc`, delete `build/ResourceObjects/*.res` and `build/AddOnResources.stamp`, then rebuild. Stale resource objects will silently relink old labels/versions.

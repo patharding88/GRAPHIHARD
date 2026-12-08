@@ -1,0 +1,9 @@
+/*
+GH Benchy
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	3219344121 /* Local ID: GH Benchy (archicadapi.graphisoft.com) */
+}
