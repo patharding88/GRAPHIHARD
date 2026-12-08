@@ -24,20 +24,30 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 
 | Tool | Description | Image |
 |------|-------------|-------|
-| **GH Calculator** | Floating calculator that can be pinned to your screen | |
-| **GH Formula** | Floating scientific calculator with expression input and live results | |
-| **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator | |
-| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels | |
-| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move | |
-| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page | |
-| **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab | |
-| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face | |
+| **GH Calculator** | Floating calculator that can be pinned to your screen |<img width="426" height="490" alt="image" src="https://github.com/user-attachments/assets/2ba154d5-fb2d-46fb-ae75-d0662c37b845" />
+|
+| **GH Formula** | Floating scientific calculator with expression input and live results |<img width="473" height="407" alt="image" src="https://github.com/user-attachments/assets/6a2afb87-20ee-416d-8f7f-c1e2d1e7bedc" />
+|
+| **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |<img width="598" height="773" alt="image" src="https://github.com/user-attachments/assets/cc14bf76-00a1-4e5e-ae5e-ce232d6ffcb5" />
+|
+| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels |<img width="626" height="422" alt="image" src="https://github.com/user-attachments/assets/7c05fab8-fee9-4ed9-b50d-1d76052f9100" />
+|
+| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |<img width="625" height="307" alt="image" src="https://github.com/user-attachments/assets/649f6169-bb55-4053-a430-055218d0a588" />
+|
+| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |<img width="623" height="816" alt="image" src="https://github.com/user-attachments/assets/8947cb7e-5ff3-4faf-813d-d05da4157a93" />
+|
+| **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab |<img width="1077" height="998" alt="image" src="https://github.com/user-attachments/assets/e6b277f5-c766-477e-a736-6632ed2432bf" />
+|
+| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |<img width="477" height="83" alt="image" src="https://github.com/user-attachments/assets/d10a70ac-cd4b-4c3a-b9db-81965e4c695f" />
+|
 | **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username | |
-| **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD | |
+| **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |<img width="421" height="167" alt="image" src="https://github.com/user-attachments/assets/0c006576-4462-4367-891b-4dfaed51925d" />
+|
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser | |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |<img width="502" height="720" alt="image" src="https://github.com/user-attachments/assets/b3026a32-dd91-417f-8913-7abdaf323b10" />
 |
-| **GH XML Editor** | A floating palette for viewing and editing Project Info fields | |
+| **GH XML Editor** | A floating palette for viewing and editing Project Info fields that can stay on screen|<img width="510" height="726" alt="image" src="https://github.com/user-attachments/assets/9f9c88ad-f2ac-47c1-a45b-1db3bb298bb1" />
+|
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API |<img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />|
 
 
