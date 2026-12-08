@@ -19,10 +19,8 @@ class GHLinkDialog final : public DG::Palette,
                            public DG::CompoundItemObserver,
                            public DG::ButtonItemObserver
 {
-	enum ItemIds { FileId = 1, StatusId = 2, FirstLinkId = 3, LinkCount = 50 };
+	enum ItemIds { FirstLinkId = 1, LinkCount = 50 };
 
-	DG::Button fileButton;
-	DG::LeftText statusText;
 	std::vector<QuickButton> links_;
 	std::vector<std::unique_ptr<DG::Button>> buttons_;
 
@@ -47,6 +45,7 @@ public:
 
 	void ShowPalette ();
 	void HidePalette ();
+	void ChooseLinksFile ();
 
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;

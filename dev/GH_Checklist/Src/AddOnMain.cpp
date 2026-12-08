@@ -29,6 +29,11 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 						GHCheckDialog::GetInstance ().ShowPalette ();
 					}
 					break;
+				case 2:
+					if (!GHCheckDialog::HasInstance ())
+						GHCheckDialog::CreateInstance ();
+					GHCheckDialog::GetInstance ().ChooseTemplateFolder ();
+					break;
 			}
 			break;
 	}

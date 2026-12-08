@@ -52,11 +52,17 @@ class GHCheckDialog final : public DG::Palette,
 	DG::LeftText notesLabel;
 	DG::MultiLineEdit notesEdit;
 
+	struct RowRef
+	{
+		int stage = 0;
+		int item = 0;
+	};
+
 	Checklist list_;
 	std::vector<std::wstring> templateFiles_;
+	std::vector<RowRef> rowRefs_;
 	std::wstring templateFolder_;
 	std::wstring jobPath_;
-	std::wstring preferFile_;
 	bool applying_ = false;
 	bool jobSaved_ = false;
 
@@ -66,7 +72,7 @@ class GHCheckDialog final : public DG::Palette,
 	void Reload ();
 	void FillStages ();
 	void ShowStage ();
-	void LoadTemplateFile (const std::wstring& file, std::wstring& note, bool& problem);
+	void PullNotes ();
 	void SaveJob ();
 	void SetStatus (const std::wstring& text, bool problem);
 	std::string CurrentInitials () const;
@@ -85,6 +91,7 @@ public:
 
 	void ShowPalette ();
 	void HidePalette ();
+	void ChooseTemplateFolder ();
 
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;

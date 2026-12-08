@@ -143,6 +143,23 @@ std::wstring GhPickJsonFile (const wchar_t* title)
 	return buf;
 }
 
+std::wstring GhPickFolder (const wchar_t* title)
+{
+	BROWSEINFOW browse = {};
+	browse.hwndOwner = ::GetForegroundWindow ();
+	browse.lpszTitle = title;
+	browse.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+	PIDLIST_ABSOLUTE picked = ::SHBrowseForFolderW (&browse);
+	if (picked == nullptr)
+		return std::wstring ();
+	wchar_t path[MAX_PATH] = {};
+	const BOOL ok = ::SHGetPathFromIDListW (picked, path);
+	::CoTaskMemFree (picked);
+	if (!ok)
+		return std::wstring ();
+	return path;
+}
+
 std::vector<std::wstring> GhListJson (const std::wstring& folder)
 {
 	std::vector<std::wstring> files;
@@ -216,7 +233,12 @@ std::wstring GhResolveFile (const wchar_t* appFolder, const wchar_t* fileName, c
 
 std::wstring GhResolveFolder (const wchar_t* appFolder, const std::wstring& missingNote)
 {
-	const std::wstring remembered = Remembered (appFolder);
+	std::wstring remembered = Remembered (appFolder);
+	if (!remembered.empty () && !GhFolderExists (remembered) && GhFileExists (remembered)) {
+		const size_t slash = remembered.find_last_of (L"\\/");
+		if (slash != std::wstring::npos)
+			remembered = remembered.substr (0, slash);
+	}
 	if (!remembered.empty ()) {
 		if (GhFolderExists (remembered))
 			return remembered;

@@ -5,9 +5,13 @@
 
 struct CheckItem
 {
+	std::string id;
 	std::string text;
 	bool done = false;
 	std::string by;
+	std::string showWhen;
+	std::string hideWhen;
+	std::vector<std::string> hides;
 };
 
 struct CheckStage
@@ -27,6 +31,7 @@ struct Checklist
 bool LoadChecklist (const std::string& json, Checklist& out, std::string& error);
 std::string SaveChecklist (const Checklist& list);
 bool ToggleItem (Checklist& list, int stage, int item, const std::string& initials);
+bool ItemShown (const Checklist& list, const CheckItem& item);
 std::string InitialsOf (const std::string& name);
 std::string SignedBy (const std::string& name);
 const char* DefaultChecklistJson ();

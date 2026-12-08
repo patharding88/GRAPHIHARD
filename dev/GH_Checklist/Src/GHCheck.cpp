@@ -47,6 +47,15 @@ const char kDefaultCheck[] = R"JSON({
         { "text": "Variations written down before the work changes", "done": false, "by": "" },
         { "text": "Final measure against the approved drawings", "done": false, "by": "" }
       ]
+    },
+    {
+      "name": "Wind",
+      "items": [
+        { "id": "n2-wind", "text": "N2 wind classification", "done": false, "by": "" },
+        { "id": "n2-tie", "text": "N2 tie-down", "done": false, "by": "", "hideWhen": "n3-wind" },
+        { "id": "n3-wind", "text": "N3 wind classification", "done": false, "by": "", "hides": ["n2-wind"] },
+        { "id": "n3-tie", "text": "N3 tie-down", "done": false, "by": "", "showWhen": "n3-wind" }
+      ]
     }
   ]
 }
@@ -149,9 +158,16 @@ bool LoadChecklist (const std::string& json, Checklist& out, std::string& error)
 				return false;
 			}
 			CheckItem row;
+			row.id = item.Text ("id");
 			row.text = item.Text ("text");
 			row.done = item.Flag ("done", false);
 			row.by = item.Text ("by");
+			row.showWhen = item.Text ("showWhen");
+			row.hideWhen = item.Text ("hideWhen");
+			for (const GhValue& hide : item.List ("hides")) {
+				if (hide.kind == GhValue::String && !hide.s.empty ())
+					row.hides.push_back (hide.s);
+			}
 			if (row.text.empty ()) {
 				error = "A check item is missing its text.";
 				return false;
@@ -204,6 +220,12 @@ std::string SaveChecklist (const Checklist& list)
 		for (const CheckItem& item : stage.items) {
 			GhValue row;
 			row.kind = GhValue::Object;
+			if (!item.id.empty ()) {
+				GhValue id;
+				id.kind = GhValue::String;
+				id.s = item.id;
+				row.o.emplace_back ("id", id);
+			}
 			GhValue text;
 			text.kind = GhValue::String;
 			text.s = item.text;
@@ -216,6 +238,29 @@ std::string SaveChecklist (const Checklist& list)
 			row.o.emplace_back ("text", text);
 			row.o.emplace_back ("done", done);
 			row.o.emplace_back ("by", by);
+			if (!item.showWhen.empty ()) {
+				GhValue showWhen;
+				showWhen.kind = GhValue::String;
+				showWhen.s = item.showWhen;
+				row.o.emplace_back ("showWhen", showWhen);
+			}
+			if (!item.hideWhen.empty ()) {
+				GhValue hideWhen;
+				hideWhen.kind = GhValue::String;
+				hideWhen.s = item.hideWhen;
+				row.o.emplace_back ("hideWhen", hideWhen);
+			}
+			if (!item.hides.empty ()) {
+				GhValue hides;
+				hides.kind = GhValue::Array;
+				for (const std::string& hide : item.hides) {
+					GhValue cell;
+					cell.kind = GhValue::String;
+					cell.s = hide;
+					hides.a.push_back (cell);
+				}
+				row.o.emplace_back ("hides", hides);
+			}
 			items.a.push_back (row);
 		}
 		s.o.emplace_back ("items", items);
@@ -223,6 +268,45 @@ std::string SaveChecklist (const Checklist& list)
 	}
 	root.o.emplace_back ("stages", stages);
 	return GhWrite (root);
+}
+
+namespace
+{
+
+bool IdIsDone (const Checklist& list, const std::string& id)
+{
+	if (id.empty ())
+		return false;
+	for (const CheckStage& stage : list.stages) {
+		for (const CheckItem& item : stage.items) {
+			if (item.id == id && item.done)
+				return true;
+		}
+	}
+	return false;
+}
+
+} // namespace
+
+bool ItemShown (const Checklist& list, const CheckItem& item)
+{
+	if (!item.showWhen.empty () && !IdIsDone (list, item.showWhen))
+		return false;
+	if (!item.hideWhen.empty () && IdIsDone (list, item.hideWhen))
+		return false;
+	if (!item.id.empty ()) {
+		for (const CheckStage& stage : list.stages) {
+			for (const CheckItem& other : stage.items) {
+				if (!other.done)
+					continue;
+				for (const std::string& hide : other.hides) {
+					if (hide == item.id)
+						return false;
+				}
+			}
+		}
+	}
+	return true;
 }
 
 bool ToggleItem (Checklist& list, int stage, int item, const std::string& initials)

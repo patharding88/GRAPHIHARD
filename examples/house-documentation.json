@@ -39,6 +39,15 @@
         { "text": "Variations written down before the work changes", "done": false, "by": "" },
         { "text": "Final measure against the approved drawings", "done": false, "by": "" }
       ]
+    },
+    {
+      "name": "Wind",
+      "items": [
+        { "id": "n2-wind", "text": "N2 wind classification", "done": false, "by": "" },
+        { "id": "n2-tie", "text": "N2 tie-down", "done": false, "by": "", "hideWhen": "n3-wind" },
+        { "id": "n3-wind", "text": "N3 wind classification", "done": false, "by": "", "hides": ["n2-wind"] },
+        { "id": "n3-tie", "text": "N3 tie-down", "done": false, "by": "", "showWhen": "n3-wind" }
+      ]
     }
   ]
 }

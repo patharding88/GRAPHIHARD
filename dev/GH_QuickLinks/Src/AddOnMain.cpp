@@ -29,6 +29,11 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 						GHLinkDialog::GetInstance ().ShowPalette ();
 					}
 					break;
+				case 2:
+					if (!GHLinkDialog::HasInstance ())
+						GHLinkDialog::CreateInstance ();
+					GHLinkDialog::GetInstance ().ChooseLinksFile ();
+					break;
 			}
 			break;
 	}

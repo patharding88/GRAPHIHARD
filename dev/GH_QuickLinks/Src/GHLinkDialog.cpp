@@ -13,7 +13,7 @@ namespace
 
 const short kColumns = 5;
 const short kButtonH = 28;
-const short kTop = 24;
+const short kTop = 0;
 
 GS::UniString ToUni (const std::string& utf8)
 {
@@ -63,9 +63,7 @@ GSErrCode GHLinkDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMe
 }
 
 GHLinkDialog::GHLinkDialog () :
-	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
-	fileButton (GetReference (), FileId),
-	statusText (GetReference (), StatusId)
+	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ())
 {
 	for (short i = 0; i < LinkCount; ++i) {
 		auto button = std::make_unique<DG::Button> (GetReference (), static_cast<short> (FirstLinkId + i));
@@ -135,7 +133,7 @@ void GHLinkDialog::RebuildButtons ()
 		}
 	}
 	const short rows = shown == 0 ? 0 : static_cast<short> ((shown + kColumns - 1) / kColumns);
-	const short height = shown == 0 ? static_cast<short> (24) : static_cast<short> (kTop + rows * kButtonH + 4);
+	const short height = shown == 0 ? kButtonH : static_cast<short> (kTop + rows * kButtonH + 4);
 	SetClientSize (static_cast<short> (kColumns * 64), height);
 }
 
@@ -145,29 +143,22 @@ void GHLinkDialog::LoadFromDisk ()
 	const std::wstring path = GhResolveFile (L"GH Quick Links", L"quick-links.json", DefaultQuickLinksJson (), note);
 	std::string error;
 	const bool ok = !path.empty () && GhFileExists (path) && LoadQuickLinks (GhReadUtf8 (path), links_, error);
-	if (!ok) {
+	if (!ok)
 		links_.clear ();
-		if (!error.empty ())
-			note = GhUtf8ToWide (error);
-		else if (note.empty ())
-			note = L"The quick links JSON could not be read.";
-	} else if (links_.size () > static_cast<size_t> (LinkCount)) {
-		note += L" The palette shows the first 50 buttons.";
-	}
-	statusText.SetText (GS::ToUniString (note));
 	RebuildButtons ();
+}
+
+void GHLinkDialog::ChooseLinksFile ()
+{
+	const std::wstring picked = GhPickJsonFile (L"Choose the quick links JSON");
+	if (picked.empty ())
+		return;
+	GhRememberPath (L"GH Quick Links", picked);
+	LoadFromDisk ();
 }
 
 void GHLinkDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
-	if (ev.GetSource () == &fileButton) {
-		const std::wstring picked = GhPickJsonFile (L"Choose the quick links JSON");
-		if (picked.empty ())
-			return;
-		GhRememberPath (L"GH Quick Links", picked);
-		LoadFromDisk ();
-		return;
-	}
 	for (size_t i = 0; i < buttons_.size () && i < links_.size (); ++i) {
 		if (ev.GetSource () == buttons_[i].get ()) {
 			OpenUrl (links_[i].url);

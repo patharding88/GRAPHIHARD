@@ -10,6 +10,7 @@ bool GhFolderExists (const std::wstring& path);
 std::string GhReadUtf8 (const std::wstring& path);
 bool GhWriteUtf8 (const std::wstring& path, const std::string& utf8);
 std::wstring GhPickJsonFile (const wchar_t* title);
+std::wstring GhPickFolder (const wchar_t* title);
 std::vector<std::wstring> GhListJson (const std::wstring& folder);
 
 // First run writes the shipped JSON under C:\ProgramData\GraphiHard.

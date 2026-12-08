@@ -11,12 +11,13 @@ GraphiHard
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Checklist^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"Checklist Settings"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {
-/* [  1] */	LeftText                   12    8  188   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    204    8  104   24   LargePlain frame BevelEdge "Open"
-/* [  3] */	Button                    316    8  112   24   LargePlain frame BevelEdge "Save"
+/* [  1] */	LeftText                   12    8  160   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    176    8   96   24   LargePlain frame BevelEdge "Open"
+/* [  3] */	Button                    276    8  152   24   LargePlain frame BevelEdge "Save to job"
 /* [  4] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Template"
 /* [  5] */	PopupControl               88   40  340   22   160  4
 /* [  6] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
