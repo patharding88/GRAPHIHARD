@@ -9,15 +9,9 @@ dist/
 *.spec
 !GRAPHIHARD TOOLS.spec
 
-# Binary artifacts (built separately, not committed)
+# Build output stays out of the tree. Packaged tools in packages/ are part of the project.
 *.apx
-!packages/GHTrigonometry_28.apx
-!packages/GHBenchy_28.apx
-!packages/GHPlanningScheme_28.apx
-!packages/GHCodeBook_28.apx
-!packages/GHMapping_28.apx
-!packages/GHQuickLinks_28.apx
-!packages/GHChecklist_28.apx
+!packages/*.apx
 *.pdb
 *.GDLAPZ
 *.exe

@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, together with the earlier palettes and the GDL objects. It targets **ArchiCAD 28** for perpetual licences.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -88,11 +88,12 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
 ```
 ├── app.py                  # Installer application (Tkinter GUI + CLI)
 ├── catalog.json            # Plugin catalog (tools + objects)
+├── requirements.txt        # Installer build dependencies
 ├── make_gdlapz.py          # GDL package builder (source → .GDLAPZ)
 ├── GRAPHIHARD TOOLS.spec   # PyInstaller build spec
-├── packages/               # Pre-built binaries (.apx, .gsm, .GDLAPZ)
-├── src/                    # GDL source files
-└── dev/                    # Add-on source code (C++ / ArchiCAD DevKit)
+├── packages/               # Packaged tools (.apx) and objects (.gsm)
+├── src/                    # Object source files
+└── dev/                    # Tool source code (C++ / ArchiCAD DevKit)
     ├── GH_Calculator/
     ├── GH_Formula/
     ├── GH_Trigonometry/
@@ -114,8 +115,8 @@ ArchiCAD has no registry entry for GDL files, so the app does the registration i
 The installer is a single-file Python application built with PyInstaller.
 
 ```bat
-:: 1. Install PyInstaller
-pip install pyinstaller
+:: 1. Install the installer build tools
+pip install -r requirements.txt
 
 :: 2. Make sure packages/ contains all .apx and .gsm files
 ::    (see "Building the .apx add-ons" below)
