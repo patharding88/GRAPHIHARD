@@ -103,15 +103,18 @@ GHCheckDialog::GHCheckDialog () :
 	statusText (GetReference (), StatusId),
 	folderButton (GetReference (), FolderId),
 	saveButton (GetReference (), SaveId),
+	templatePopup (GetReference (), TemplatePopupId),
+	stageTabs (GetReference (), StageTabId),
 	headerText (GetReference (), HeaderId),
-	templatePopup (*this, DG::Rect (12, 40, 428, 62), 180, 4),
-	stageTabs (*this, DG::Rect (12, 68, 428, 92)),
 	itemList (GetReference (), ListId),
 	notesLabel (GetReference (), NotesLabelId),
-	notesEdit (*this, DG::Rect (12, 402, 428, 602), DG::MultiLineEdit::VScroll)
+	notesEdit (GetReference (), NotesEditId)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
+	templatePopup.Attach (*this);
+	stageTabs.Attach (*this);
+	notesEdit.Attach (*this);
 	BeginEventProcessing ();
 	Reload ();
 }
@@ -181,20 +184,45 @@ void GHCheckDialog::SaveJob ()
 	SetStatus (L"Saved beside the plan. " + jobPath_, false);
 }
 
+void GHCheckDialog::FillStages ()
+{
+	const short need = static_cast<short> (list_.stages.size ());
+	while (stageTabs.GetItemCount () > need && stageTabs.GetItemCount () > 1)
+		stageTabs.DeleteItem (stageTabs.GetItemCount ());
+	for (short i = 1; i <= need; ++i) {
+		if (i > stageTabs.GetItemCount ())
+			stageTabs.AppendItem ();
+		stageTabs.SetItemText (i, ToUni (list_.stages[static_cast<size_t> (i - 1)].name));
+	}
+	if (need == 0 && stageTabs.GetItemCount () > 0)
+		stageTabs.SetItemText (1, ToUni (std::string ("Stage")));
+	if (stageTabs.GetItemCount () > 0 && stageTabs.GetSelectedItem () < 1)
+		stageTabs.SelectItem (1);
+}
+
 void GHCheckDialog::ShowStage ()
 {
-	const int width = GetClientWidth () > 80 ? GetClientWidth () - 36 : 380;
-	const short byWidth = 150;
-	const short checkWidth = 28;
-	const short itemWidth = static_cast<short> (width - checkWidth - byWidth);
+	short listWidth = itemList.GetWidth ();
+	if (listWidth > 36)
+		listWidth = static_cast<short> (listWidth - 18);
+	if (listWidth < 200)
+		listWidth = 400;
+	const short byWidth = 180;
+	const short checkWidth = 36;
+	short itemWidth = static_cast<short> (listWidth - checkWidth - byWidth);
+	if (itemWidth < 80)
+		itemWidth = 80;
 	const std::string checkTitle = list_.columns.size () > 0 ? list_.columns[0] : "Check";
 	const std::string itemTitle = list_.columns.size () > 1 ? list_.columns[1] : "Item";
 	const std::string byTitle = list_.columns.size () > 2 ? list_.columns[2] : "Signed by";
 	headerText.SetText (ToUni (checkTitle + "     " + itemTitle + "     " + byTitle));
+	const short checkEnd = checkWidth;
+	const short itemEnd = static_cast<short> (checkEnd + itemWidth);
+	const short byEnd = static_cast<short> (itemEnd + byWidth);
 	itemList.SetTabFieldCount (3);
-	itemList.SetTabFieldProperties (1, 0, checkWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
-	itemList.SetTabFieldProperties (2, checkWidth, itemWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
-	itemList.SetTabFieldProperties (3, static_cast<short> (checkWidth + itemWidth), byWidth, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
+	itemList.SetTabFieldProperties (1, 0, checkEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
+	itemList.SetTabFieldProperties (2, checkEnd, itemEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
+	itemList.SetTabFieldProperties (3, itemEnd, byEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
 	while (itemList.GetItemCount () > 0)
 		itemList.DeleteItem (static_cast<short> (itemList.GetItemCount ()));
 	const short selected = stageTabs.GetSelectedItem ();
@@ -286,12 +314,7 @@ void GHCheckDialog::Reload ()
 	if (match > 0)
 		templatePopup.SelectItem (match);
 
-	while (stageTabs.GetItemCount () > 0)
-		stageTabs.DeleteItem (stageTabs.GetItemCount ());
-	for (const CheckStage& stage : list_.stages) {
-		stageTabs.AppendItem ();
-		stageTabs.SetItemText (stageTabs.GetItemCount (), ToUni (stage.name));
-	}
+	FillStages ();
 	if (stageTabs.GetItemCount () > 0)
 		stageTabs.SelectItem (1);
 	notesEdit.SetText (ToUni (list_.notes));
@@ -373,12 +396,7 @@ void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent&)
 	}
 	list_ = parsed;
 	applying_ = true;
-	while (stageTabs.GetItemCount () > 0)
-		stageTabs.DeleteItem (stageTabs.GetItemCount ());
-	for (const CheckStage& stage : list_.stages) {
-		stageTabs.AppendItem ();
-		stageTabs.SetItemText (stageTabs.GetItemCount (), ToUni (stage.name));
-	}
+	FillStages ();
 	if (stageTabs.GetItemCount () > 0)
 		stageTabs.SelectItem (1);
 	notesEdit.SetText (ToUni (list_.notes));

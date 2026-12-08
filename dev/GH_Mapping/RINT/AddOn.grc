@@ -15,5 +15,9 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  720  640  "GH Mapping" {
 /* [  1] */	LeftText                    8    6  704   16   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Browser                     8   58  704  566
+/* [  2] */	NormalTab                   8   26  704   26
+			1 NoIcon "Google Maps"
+			2 NoIcon "Nearmap"
+			3 NoIcon "Queensland Globe"
+/* [  3] */	Browser                     8   58  704  566
 }

@@ -19,7 +19,7 @@ class GHLinkDialog final : public DG::Palette,
                            public DG::CompoundItemObserver,
                            public DG::ButtonItemObserver
 {
-	enum ItemIds { FileId = 1, StatusId = 2 };
+	enum ItemIds { FileId = 1, StatusId = 2, FirstLinkId = 3, LinkCount = 50 };
 
 	DG::Button fileButton;
 	DG::LeftText statusText;

@@ -31,18 +31,21 @@ class GHCheckDialog final : public DG::Palette,
 	{
 		StatusId = 1,
 		FolderId = 2,
-		ListId = 3,
-		NotesLabelId = 4,
-		SaveId = 5,
-		HeaderId = 6
+		SaveId = 3,
+		TemplatePopupId = 4,
+		StageTabId = 5,
+		HeaderId = 6,
+		ListId = 7,
+		NotesLabelId = 8,
+		NotesEditId = 9
 	};
 
 	DG::LeftText statusText;
 	DG::Button folderButton;
 	DG::Button saveButton;
-	DG::LeftText headerText;
 	DG::PopUp templatePopup;
 	DG::NormalTab stageTabs;
+	DG::LeftText headerText;
 	DG::SingleSelListBox itemList;
 	DG::LeftText notesLabel;
 	DG::MultiLineEdit notesEdit;
@@ -59,6 +62,7 @@ class GHCheckDialog final : public DG::Palette,
 	GHCheckDialog ();
 
 	void Reload ();
+	void FillStages ();
 	void ShowStage ();
 	void LoadTemplateFile (const std::wstring& file, std::wstring& note, bool& problem);
 	void SaveJob ();

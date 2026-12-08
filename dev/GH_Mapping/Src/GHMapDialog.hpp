@@ -18,12 +18,13 @@ class GHMapDialog final : public DG::Palette,
 	enum ItemIds
 	{
 		StatusId = 1,
-		BrowserId = 2
+		TabId = 2,
+		BrowserId = 3
 	};
 
 	DG::LeftText statusText;
-	DG::Browser browser;
 	DG::NormalTab mapTabs;
+	DG::Browser browser;
 
 	static GS::Ref<GHMapDialog> instance;
 	GHMapDialog ();

@@ -47,18 +47,15 @@ GSErrCode GHMapDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMes
 GHMapDialog::GHMapDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
-	browser (GetReference (), BrowserId),
-	mapTabs (*this, DG::Rect (8, 26, 712, 52))
+	mapTabs (GetReference (), TabId),
+	browser (GetReference (), BrowserId)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
+	mapTabs.Attach (*this);
 	BeginEventProcessing ();
-	const char* names[] = { "Google Maps", "Nearmap", "Queensland Globe" };
-	for (const char* name : names) {
-		mapTabs.AppendItem ();
-		mapTabs.SetItemText (mapTabs.GetItemCount (), GS::UniString (name));
-	}
-	mapTabs.SelectItem (1);
+	if (mapTabs.GetItemCount () > 0)
+		mapTabs.SelectItem (1);
 	ShowMap ();
 }
 

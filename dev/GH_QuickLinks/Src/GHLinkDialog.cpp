@@ -12,9 +12,8 @@ namespace
 {
 
 const short kColumns = 5;
-const short kButtonW = 64;
 const short kButtonH = 28;
-const short kTop = 22;
+const short kTop = 24;
 
 GS::UniString ToUni (const std::string& utf8)
 {
@@ -68,8 +67,15 @@ GHLinkDialog::GHLinkDialog () :
 	fileButton (GetReference (), FileId),
 	statusText (GetReference (), StatusId)
 {
+	for (short i = 0; i < LinkCount; ++i) {
+		auto button = std::make_unique<DG::Button> (GetReference (), static_cast<short> (FirstLinkId + i));
+		button->Hide ();
+		buttons_.push_back (std::move (button));
+	}
 	Attach (*this);
 	AttachToAllItems (*this);
+	for (auto& button : buttons_)
+		button->Attach (*this);
 	BeginEventProcessing ();
 	LoadFromDisk ();
 }
@@ -112,26 +118,20 @@ void GHLinkDialog::OpenUrl (const std::string& url)
 
 void GHLinkDialog::RebuildButtons ()
 {
-	for (auto& button : buttons_) {
-		if (button)
-			button->Detach (*this);
+	const size_t shown = links_.size () < buttons_.size () ? links_.size () : buttons_.size ();
+	for (size_t i = 0; i < buttons_.size (); ++i) {
+		if (i < shown) {
+			buttons_[i]->SetText (ToUni (ButtonFace (links_[i])));
+			buttons_[i]->Show ();
+		} else {
+			buttons_[i]->Hide ();
+		}
 	}
-	buttons_.clear ();
-	for (size_t i = 0; i < links_.size (); ++i) {
-		const short col = static_cast<short> (i % kColumns);
-		const short row = static_cast<short> (i / kColumns);
-		const DG::Rect rect (static_cast<short> (col * kButtonW), static_cast<short> (kTop + row * kButtonH),
-			static_cast<short> ((col + 1) * kButtonW), static_cast<short> (kTop + (row + 1) * kButtonH));
-		auto button = std::make_unique<DG::Button> (*this, rect);
-		button->SetText (ToUni (ButtonFace (links_[i])));
-		button->Attach (*this);
-		buttons_.push_back (std::move (button));
-	}
-	const short rows = static_cast<short> ((links_.size () + kColumns - 1) / kColumns);
-	short height = static_cast<short> (kTop + rows * kButtonH);
+	const short rows = static_cast<short> ((shown + kColumns - 1) / kColumns);
+	short height = static_cast<short> (kTop + rows * kButtonH + 8);
 	if (height < 80)
 		height = 80;
-	SetClientSize (static_cast<short> (kColumns * kButtonW), height);
+	SetClientSize (static_cast<short> (kColumns * 64), height);
 }
 
 void GHLinkDialog::LoadFromDisk ()
@@ -146,6 +146,8 @@ void GHLinkDialog::LoadFromDisk ()
 			note = GhUtf8ToWide (error);
 		else if (note.empty ())
 			note = L"The quick links JSON could not be read.";
+	} else if (links_.size () > static_cast<size_t> (LinkCount)) {
+		note += L" The palette shows the first 50 buttons.";
 	}
 	statusText.SetText (GS::ToUniString (note));
 	RebuildButtons ();
@@ -161,7 +163,7 @@ void GHLinkDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 		LoadFromDisk ();
 		return;
 	}
-	for (size_t i = 0; i < buttons_.size (); ++i) {
+	for (size_t i = 0; i < buttons_.size () && i < links_.size (); ++i) {
 		if (ev.GetSource () == buttons_[i].get ()) {
 			OpenUrl (links_[i].url);
 			return;
@@ -173,7 +175,7 @@ void GHLinkDialog::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
 {
 	if (toolTipText == nullptr)
 		return;
-	for (size_t i = 0; i < buttons_.size (); ++i) {
+	for (size_t i = 0; i < buttons_.size () && i < links_.size (); ++i) {
 		if (ev.GetSource () == buttons_[i].get ()) {
 			*toolTipText = ToUni (links_[i].name);
 			return;

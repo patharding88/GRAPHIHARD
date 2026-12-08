@@ -165,14 +165,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.3
-          name: GRAPHIHARD TOOLS 0.4.3
+          tag_name: v0.4.4
+          name: GRAPHIHARD TOOLS 0.4.4
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            Object rows now say Save to. Choose the library folder you want, and the .gsm is copied there for you to add in Library Manager. GH Benchy is 1.1.1 and its slab types are a dropdown filled from the JSON you pick with Slabs. Close ArchiCAD and press Update on GH Benchy. The other add-ons stay on 1.1.0.
+            GH Checklist 1.1.1 shows the notes box, the stage tabs and the signed-by column. GH Mapping 1.1.1 has a tab for Google Maps, Nearmap and Queensland Globe. GH Quick Links 1.1.1 fills its buttons from the JSON you open. Close ArchiCAD and press Update on those three. Save to is unchanged for the objects, and GH Benchy stays on 1.1.1.
 
       - name: Update the repository description
         continue-on-error: true

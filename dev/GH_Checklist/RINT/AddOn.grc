@@ -15,9 +15,13 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {
 /* [  1] */	LeftText                   12    8  188   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    204    8   104   24   LargePlain frame BevelEdge "Open"
-/* [  3] */	SingleSelList              12  114  416  262   LargePlain PartialItems VScroll 16
-/* [  4] */	LeftText                   12  384  416   16   SmallPlain vCenter | noTrunc Default "Notes"
-/* [  5] */	Button                    316    8  112   24   LargePlain frame BevelEdge "Save"
-/* [  6] */	LeftText                   12   96  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
+/* [  2] */	Button                    204    8  104   24   LargePlain frame BevelEdge "Open"
+/* [  3] */	Button                    316    8  112   24   LargePlain frame BevelEdge "Save"
+/* [  4] */	PopupControl               12   40  416   22   160  4
+/* [  5] */	NormalTab                  12   68  416   24
+			1 NoIcon "Stage"
+/* [  6] */	LeftText                   12   98  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
+/* [  7] */	SingleSelList              12  116  416  240   LargePlain PartialItems VScroll 16
+/* [  8] */	LeftText                   12  364  416   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [  9] */	MultiLineEdit              12  382  416  220   SmallPlain frame | update | absolute | editable VScroll
 }
