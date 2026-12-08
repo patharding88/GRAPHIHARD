@@ -35,9 +35,10 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username | |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD | |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser | |
-| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects | |
+| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |<img width="502" height="720" alt="image" src="https://github.com/user-attachments/assets/b3026a32-dd91-417f-8913-7abdaf323b10" />
+|
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields | |
-| **GH AI Render** | 3D window AI rendering, using OpenAI's image API | <img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />
+| **GH AI Render** | 3D window AI rendering, using OpenAI's image API |<img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />|
 
 
 GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI, Stability AI, or any custom endpoint. It settled on OpenAI's API only, because the cost and the results were worth keeping.
