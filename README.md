@@ -27,12 +27,12 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Calculator** | Floating calculator that can be pinned to your screen |
 | **GH Formula** | Floating scientific calculator with expression input and live results |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
-| **GH Benchy** | Site bench palette: pad size from the house and offsets, bench height from five reduced levels, and cut and fill |
+| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels |
 | **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |
 | **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |
-| **GH Mapping** | Google Maps, Nearmap and Queensland Globe side by side, with one search |
+| **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab |
 | **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |
-| **GH Checklist** | Job checklist from a template, saved beside the PLN, with ticks, initials and notes |
+| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
 | **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
@@ -55,6 +55,8 @@ If you only want the objects, download those `.gsm` files from [`packages/`](pac
 ## Quick Start
 
 You do not have to build anything. There is an installer on the [Releases](../../releases) page, `GRAPHIHARD TOOLS.exe`, if you would rather download it and run it. Windows Defender may flag that file, because it is not a common installer and it is not signed by a certificate authority. The source code is here, so you can have it reviewed, including by an AI, and build it yourself from the steps further down.
+
+The installer also carries the example JSON files for the planning scheme, the code book, quick links, the checklist and the bench slab list. Use **Export examples**, or the **Examples** button on a tool, and choose the folder where you want to edit them.
 
 1. **Download** the latest `GRAPHIHARD TOOLS.exe` from the [Releases](../../releases) page.
 2. **Run** the installer — it auto-detects installed ArchiCAD versions.
