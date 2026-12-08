@@ -76,6 +76,8 @@ class GHCheckDialog final : public DG::Palette,
 	void ShowStage ();
 	void PullNotes ();
 	void UpdateSaveButton ();
+	bool JobLocked () const;
+	bool IsTemplateFile (const std::wstring& path) const;
 	bool WriteJob (bool create);
 	short TemplateToSave () const;
 	bool LoadTemplateAt (short index);
