@@ -78,6 +78,18 @@ int main ()
 	ExpectEq (model.View ().bench, "Bench height 11.00    Max 14.00", "bench text");
 	ExpectEq (model.View ().differences, "Lowest difference 3.00    Highest difference 3.00", "diff text");
 	ExpectEq (model.View ().volumes, "Cut 104.00    Fill 104.00", "volume text");
+
+	FloorLevels levels;
+	Expect (CalculateFloorLevels (10.0, 300.0, 4.0, levels), "floor levels");
+	ExpectNear (levels.finishedRl, 10.300, 1e-12, "finished rl");
+	ExpectNear (levels.alfrescoRl, 10.230, 1e-12, "alfresco rl");
+	ExpectNear (levels.backbladeRl, 10.100, 1e-12, "backblade");
+	ExpectNear (levels.poolRl, 10.120, 1e-12, "pool rl");
+	std::vector<SlabType> slabs;
+	std::string slabError;
+	Expect (LoadSlabs (DefaultSlabJson (), slabs, slabError), "slab json");
+	Expect (slabs.size () == 4 && slabs[0].name == "100 mm conventional slab" && slabs[0].heightMm == 100.0, "first slab");
+	Expect (!LoadSlabs ("{}", slabs, slabError), "empty slab file");
 	ExpectEq (model.View ().sectionX, "Section X  10.00 to 12.00    Gradient 10.00%", "section x text");
 	ExpectEq (model.View ().sectionY, "Section Y  10.00 to 8.00    Gradient -20.00%", "section y text");
 	Expect (model.View ().copyText.find ("Cut 104.00") != std::string::npos, "copy includes cut");

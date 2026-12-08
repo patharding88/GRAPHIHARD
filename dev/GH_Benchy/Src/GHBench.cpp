@@ -1,4 +1,5 @@
 #include "GHBench.hpp"
+#include "GhJson.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -207,4 +208,65 @@ GHBenchResult GHBenchModel::Edit (const std::string& siteLength, const std::stri
 		view.sectionX + "\n" +
 		view.sectionY;
 	return GHBenchResult::Ok;
+}
+
+const char kDefaultSlabs[] = R"JSON({
+  "slabs": [
+    { "name": "100 mm conventional slab", "height_mm": 100 },
+    { "name": "110 mm waffle pod", "height_mm": 110 },
+    { "name": "150 mm slab", "height_mm": 150 },
+    { "name": "300 mm raft slab", "height_mm": 300 }
+  ]
+}
+)JSON";
+
+const char* DefaultSlabJson ()
+{
+	return kDefaultSlabs;
+}
+
+bool CalculateFloorLevels (double benchRl, double slabHeightMm, double alfrescoLengthM, FloorLevels& out)
+{
+	if (!std::isfinite (benchRl) || !std::isfinite (slabHeightMm) || !std::isfinite (alfrescoLengthM))
+		return false;
+	if (slabHeightMm < 0.0 || alfrescoLengthM < 0.0)
+		return false;
+	out.finishedRl = benchRl + slabHeightMm / 1000.0;
+	out.alfrescoRl = out.finishedRl - 0.070;
+	out.backbladeRl = out.finishedRl - 0.200;
+	out.poolRl = out.alfrescoRl - 0.070 - (alfrescoLengthM / 100.0);
+	return true;
+}
+
+bool LoadSlabs (const std::string& json, std::vector<SlabType>& out, std::string& error)
+{
+	out.clear ();
+	GhValue root;
+	if (!GhParse (json, root, error))
+		return false;
+	if (root.kind != GhValue::Object) {
+		error = "The slab file must be a JSON object.";
+		return false;
+	}
+	for (const GhValue& row : root.List ("slabs")) {
+		if (row.kind != GhValue::Object) {
+			error = "A slab must be an object.";
+			return false;
+		}
+		SlabType slab;
+		slab.name = row.Text ("name");
+		const GhValue* height = row.Get ("height_mm");
+		if (slab.name.empty () || height == nullptr || height->kind != GhValue::Number) {
+			error = "Each slab needs a name and a height_mm.";
+			return false;
+		}
+		slab.heightMm = height->n;
+		out.push_back (slab);
+	}
+	if (out.empty ()) {
+		error = "The slab file has no slab types.";
+		return false;
+	}
+	error.clear ();
+	return true;
 }

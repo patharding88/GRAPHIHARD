@@ -1,6 +1,7 @@
 {
   "template": "House documentation",
   "notes": "",
+  "columns": ["Check", "Item", "Signed by"],
   "stages": [
     {
       "name": "Design",
@@ -8,7 +9,8 @@
         { "text": "Site survey and reduced levels confirmed", "done": false, "by": "" },
         { "text": "Planning overlays for the lot confirmed", "done": false, "by": "" },
         { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" },
-        { "text": "Room layout agreed with the client", "done": false, "by": "" }
+        { "text": "Room layout agreed with the client", "done": false, "by": "" },
+        { "text": "Example row, ticked so the table shows the signed-by column", "done": true, "by": "PH Patrick Harding" }
       ]
     },
     {

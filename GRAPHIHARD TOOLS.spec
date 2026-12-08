@@ -9,6 +9,7 @@ a = Analysis(
     datas=[
         ('catalog.json', '.'),
         ('packages', 'packages'),
+        ('examples', 'examples'),
         ('src', 'src'),
     ],
     hiddenimports=['PIL.Image', 'PIL.ImageDraw', 'PIL.ImageTk'],

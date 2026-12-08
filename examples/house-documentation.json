@@ -1,0 +1,44 @@
+{
+  "template": "House documentation",
+  "notes": "",
+  "columns": ["Check", "Item", "Signed by"],
+  "stages": [
+    {
+      "name": "Design",
+      "items": [
+        { "text": "Site survey and reduced levels confirmed", "done": false, "by": "" },
+        { "text": "Planning overlays for the lot confirmed", "done": false, "by": "" },
+        { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" },
+        { "text": "Room layout agreed with the client", "done": false, "by": "" },
+        { "text": "Example row, ticked so the table shows the signed-by column", "done": true, "by": "PH Patrick Harding" }
+      ]
+    },
+    {
+      "name": "Documentation",
+      "items": [
+        { "text": "Plans, elevations and sections at the lodgement scale", "done": false, "by": "" },
+        { "text": "Site plan with setbacks, north point and the driveway", "done": false, "by": "" },
+        { "text": "Bracing, tie-down and slab or footing notes on the drawings", "done": false, "by": "" },
+        { "text": "Energy efficiency notes for the climate zone", "done": false, "by": "" },
+        { "text": "Wet area and waterproofing notes", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Lodgement",
+      "items": [
+        { "text": "Application forms and the owner's consent", "done": false, "by": "" },
+        { "text": "Planning scheme overlays checked against the drawings", "done": false, "by": "" },
+        { "text": "QDC design and siting checked for the lot size", "done": false, "by": "" },
+        { "text": "NCC and Housing Provisions items noted on the drawings", "done": false, "by": "" }
+      ]
+    },
+    {
+      "name": "Construction",
+      "items": [
+        { "text": "Hold points for the slab, the frame and the waterproofing", "done": false, "by": "" },
+        { "text": "Variations written down before the work changes", "done": false, "by": "" },
+        { "text": "Final measure against the approved drawings", "done": false, "by": "" }
+      ]
+    }
+  ]
+}

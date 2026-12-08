@@ -14,8 +14,10 @@ GraphiHard
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {
-/* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    308    8  120   24   LargePlain frame BevelEdge "Templates"
-/* [  3] */	SingleSelList              12   96  416  280   LargePlain PartialItems VScroll 16
+/* [  1] */	LeftText                   12    8  188   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    204    8   104   24   LargePlain frame BevelEdge "Open"
+/* [  3] */	SingleSelList              12  114  416  262   LargePlain PartialItems VScroll 16
 /* [  4] */	LeftText                   12  384  416   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [  5] */	Button                    316    8  112   24   LargePlain frame BevelEdge "Save"
+/* [  6] */	LeftText                   12   96  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
 }

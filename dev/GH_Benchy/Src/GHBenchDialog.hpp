@@ -9,7 +9,11 @@
 #include "DGCheckItem.hpp"
 #include "DGStaticItem.hpp"
 #include "DGEditControl.hpp"
+#include "DGPopUp.hpp"
 #include "DGUtility.hpp"
+
+#include <string>
+#include <vector>
 
 #include "GHBench.hpp"
 
@@ -18,6 +22,7 @@ class GHBenchDialog final : public DG::Palette,
                             public DG::ButtonItemObserver,
                             public DG::CheckItemObserver,
                             public DG::CompoundItemObserver,
+                            public DG::PopUpObserver,
                             public DG::TextEditBaseObserver
 {
 	enum ItemIds
@@ -62,7 +67,17 @@ class GHBenchDialog final : public DG::Palette,
 		VolumeResultId = 38,
 		SectionXId = 39,
 		SectionYId = 40,
-		CopyId = 41
+		CopyId = 41,
+		SlabLabelId = 42,
+		SlabsButtonId = 43,
+		BenchRlLabelId = 44,
+		BenchRlEditId = 45,
+		AlfrescoLabelId = 46,
+		AlfrescoEditId = 47,
+		FinishedId = 48,
+		AlfrescoRlId = 49,
+		BackbladeId = 50,
+		PoolId = 51
 	};
 
 	DG::TextEdit siteLengthEdit;
@@ -90,12 +105,24 @@ class GHBenchDialog final : public DG::Palette,
 	DG::LeftText sectionXText;
 	DG::LeftText sectionYText;
 	DG::Button btnCopy;
+	DG::Button slabsButton;
+	DG::TextEdit benchRlEdit;
+	DG::TextEdit alfrescoEdit;
+	DG::LeftText finishedText;
+	DG::LeftText alfrescoRlText;
+	DG::LeftText backbladeText;
+	DG::LeftText poolText;
+	DG::PopUp slabPopup;
 
 	GHBenchModel model;
+	std::vector<SlabType> slabs;
+	std::string slabCopy;
 	bool applying;
 
 	void SetLine (DG::LeftText& item, const std::string& text);
 	void Recalculate ();
+	void UpdateSlab ();
+	void LoadSlabFile (const std::wstring& path);
 	void ApplyCopy ();
 
 	static GS::Ref<GHBenchDialog> instance;
@@ -119,6 +146,7 @@ public:
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void TextEditChanged (const DG::TextEditChangeEvent& ev) override;
 	virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
+	virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
 	virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
 	virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
 };
