@@ -291,9 +291,9 @@ void GHCheckDialog::ShowStage ()
 	const short itemEnd = static_cast<short> (checkEnd + itemWidth);
 	const short byEnd = static_cast<short> (itemEnd + byWidth);
 	itemList.SetTabFieldCount (3);
-	itemList.SetTabFieldProperties (1, 0, checkEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
-	itemList.SetTabFieldProperties (2, checkEnd, itemEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
-	itemList.SetTabFieldProperties (3, itemEnd, byEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, false);
+	itemList.SetTabFieldProperties (1, 0, checkEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
+	itemList.SetTabFieldProperties (2, checkEnd, itemEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
+	itemList.SetTabFieldProperties (3, itemEnd, byEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
 	while (itemList.GetItemCount () > 0)
 		itemList.DeleteItem (static_cast<short> (itemList.GetItemCount ()));
 	rowRefs_.clear ();
@@ -318,7 +318,7 @@ void GHCheckDialog::ShowStage ()
 			itemList.SetTabItemText (idx, 3, ToUni (row.by));
 			itemList.SetItemColor (idx, row.done
 				? Gfx::Color (static_cast<UChar> (20), static_cast<UChar> (120), static_cast<UChar> (60))
-				: Gfx::Color (static_cast<UChar> (40), static_cast<UChar> (40), static_cast<UChar> (40)));
+				: Gfx::Color (static_cast<UChar> (0), static_cast<UChar> (0), static_cast<UChar> (0)));
 			rowRefs_.push_back (RowRef { stage, item });
 		}
 	}

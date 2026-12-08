@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -122,7 +122,7 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.5",
+      "version": "1.1.6",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
