@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
+      administration: write
     steps:
       - uses: actions/checkout@v4
 
@@ -148,3 +149,11 @@ jobs:
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
             This build adds GH Trigonometry, GH Benchy, GH Planning Scheme, GH Code Book, GH Mapping, GH Quick Links and GH Checklist, and it still carries the earlier palettes and the GDL objects. Download GRAPHIHARD TOOLS.exe, run it, pick ArchiCAD 28, and install the tools you want. ArchiCAD should be closed while an add-on is copied in.
+
+      - name: Update the repository description
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/patharding88/GRAPHIHARD -f description="Offline Windows installer for GRAPHIHARD ArchiCAD 28 tools and objects: trigonometry, bench, planning scheme, NCC code book, mapping, quick links, job checklist, and the earlier palettes."
