@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-Currently supporting **ArchiCAD 28** with the intent to maintain for perpetual licenses.
+Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, together with the earlier palettes and the GDL objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -126,7 +126,7 @@ pyinstaller "GRAPHIHARD TOOLS.spec" --clean --noconfirm
 :: Output: dist\GRAPHIHARD TOOLS.exe
 ```
 
-The `.spec` file bundles `catalog.json`, the entire `packages/` directory, and `src/` into a single self-contained executable. No Python installation is required on the target machine.
+The `.spec` file bundles `catalog.json`, the entire `packages/` directory, and `src/` into a single self-contained executable. No Python installation is required on the target machine. A push that changes the app, the catalog, the packages or the spec also builds this executable on GitHub Actions and publishes it on the Releases page.
 
 ### Building the .apx Add-ons
 
