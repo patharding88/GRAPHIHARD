@@ -9,6 +9,7 @@ namespace
 const char kDefaultCheck[] = R"JSON({
   "template": "House documentation",
   "notes": "",
+  "columns": ["Check", "Item", "Signed by"],
   "stages": [
     {
       "name": "Design",
@@ -16,7 +17,8 @@ const char kDefaultCheck[] = R"JSON({
         { "text": "Site survey and reduced levels confirmed", "done": false, "by": "" },
         { "text": "Planning overlays for the lot confirmed", "done": false, "by": "" },
         { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" },
-        { "text": "Room layout agreed with the client", "done": false, "by": "" }
+        { "text": "Room layout agreed with the client", "done": false, "by": "" },
+        { "text": "Example row, ticked so the table shows the signed-by column", "done": true, "by": "PH Patrick Harding" }
       ]
     },
     {
@@ -55,6 +57,7 @@ const char kDefaultCheck[] = R"JSON({
 const char kDefaultCoordination[] = R"JSON({
   "template": "Coordination",
   "notes": "",
+  "columns": ["Check", "Item", "Signed by"],
   "stages": [
     {
       "name": "Incoming",
@@ -105,6 +108,14 @@ std::string InitialsOf (const std::string& name)
 	return out;
 }
 
+std::string SignedBy (const std::string& name)
+{
+	const std::string initials = InitialsOf (name);
+	if (name.empty ())
+		return initials;
+	return initials + " " + name;
+}
+
 bool LoadChecklist (const std::string& json, Checklist& out, std::string& error)
 {
 	out = Checklist ();
@@ -117,6 +128,10 @@ bool LoadChecklist (const std::string& json, Checklist& out, std::string& error)
 	}
 	out.templateName = root.Text ("template");
 	out.notes = root.Text ("notes");
+	for (const GhValue& column : root.List ("columns")) {
+		if (column.kind == GhValue::String && !column.s.empty ())
+			out.columns.push_back (column.s);
+	}
 	for (const GhValue& s : root.List ("stages")) {
 		if (s.kind != GhValue::Object) {
 			error = "A stage must be an object.";
@@ -164,6 +179,17 @@ std::string SaveChecklist (const Checklist& list)
 	notes.kind = GhValue::String;
 	notes.s = list.notes;
 	root.o.emplace_back ("notes", notes);
+	if (!list.columns.empty ()) {
+		GhValue columns;
+		columns.kind = GhValue::Array;
+		for (const std::string& column : list.columns) {
+			GhValue cell;
+			cell.kind = GhValue::String;
+			cell.s = column;
+			columns.a.push_back (cell);
+		}
+		root.o.emplace_back ("columns", columns);
+	}
 	GhValue stages;
 	stages.kind = GhValue::Array;
 	for (const CheckStage& stage : list.stages) {

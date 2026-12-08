@@ -1,9 +1,14 @@
 #include "GHBenchDialog.hpp"
 
 #include "ResourceIds.hpp"
+#include "GhFiles.hpp"
 
 #include <windows.h>
 #include <string>
+#include <sstream>
+#include <locale>
+#include <cctype>
+#include <cstdio>
 
 namespace
 {
@@ -132,12 +137,23 @@ GHBenchDialog::GHBenchDialog () :
 	sectionXText (GetReference (), SectionXId),
 	sectionYText (GetReference (), SectionYId),
 	btnCopy (GetReference (), CopyId),
+	slabsButton (GetReference (), SlabsButtonId),
+	benchRlEdit (GetReference (), BenchRlEditId),
+	alfrescoEdit (GetReference (), AlfrescoEditId),
+	finishedText (GetReference (), FinishedId),
+	alfrescoRlText (GetReference (), AlfrescoRlId),
+	backbladeText (GetReference (), BackbladeId),
+	poolText (GetReference (), PoolId),
+	slabPopup (*this, DG::Rect (12, 28, 408, 50), 180, 4),
 	model (),
 	applying (true)
 {
 	Attach (*this);
 	AttachToAllItems (*this);
 	BeginEventProcessing ();
+	std::wstring note;
+	const std::wstring path = GhResolveFile (L"GH Benchy", L"slab-types.json", DefaultSlabJson (), note);
+	LoadSlabFile (path);
 	Recalculate ();
 	applying = false;
 }
@@ -181,6 +197,86 @@ void GHBenchDialog::DestroyInstance ()
 	instance = nullptr;
 }
 
+void GHBenchDialog::LoadSlabFile (const std::wstring& path)
+{
+	slabs.clear ();
+	while (slabPopup.GetItemCount () > 0)
+		slabPopup.DeleteItem (slabPopup.GetItemCount ());
+	std::string error;
+	const std::string json = path.empty () ? std::string () : GhReadUtf8 (path);
+	if (json.empty () || !LoadSlabs (json, slabs, error)) {
+		SetLine (finishedText, error.empty () ? "Open the slab example with Slabs." : error);
+		SetLine (alfrescoRlText, "");
+		SetLine (backbladeText, "");
+		SetLine (poolText, "");
+		return;
+	}
+	for (const SlabType& slab : slabs) {
+		slabPopup.AppendItem ();
+		slabPopup.SetItemText (slabPopup.GetItemCount (), GS::UniString (slab.name.c_str ()));
+	}
+	slabPopup.SelectItem (1);
+	UpdateSlab ();
+}
+
+void GHBenchDialog::UpdateSlab ()
+{
+	if (slabs.empty ())
+		return;
+	const short selected = slabPopup.GetSelectedItem ();
+	if (selected < 1 || static_cast<size_t> (selected) > slabs.size ())
+		return;
+	double benchRl = 0.0;
+	double length = 0.0;
+	std::string benchText = UniToAscii (benchRlEdit.GetText ());
+	std::string lengthText = UniToAscii (alfrescoEdit.GetText ());
+	for (char& c : benchText)
+		if (c == ',') c = '.';
+	for (char& c : lengthText)
+		if (c == ',') c = '.';
+	auto blank = [&] (const char* message) {
+		SetLine (finishedText, message);
+		SetLine (alfrescoRlText, "");
+		SetLine (backbladeText, "");
+		SetLine (poolText, "");
+		slabCopy.clear ();
+	};
+	if (benchText.empty () || lengthText.empty ()) {
+		blank ("Enter the bench RL and the alfresco length. Slab height comes from the list.");
+		return;
+	}
+	std::istringstream benchIn (benchText);
+	std::istringstream lengthIn (lengthText);
+	benchIn.imbue (std::locale::classic ());
+	lengthIn.imbue (std::locale::classic ());
+	benchIn >> benchRl;
+	lengthIn >> length;
+	if (!benchIn || benchIn.peek () != EOF || !lengthIn || lengthIn.peek () != EOF) {
+		blank ("Enter a number for the bench RL and the alfresco length.");
+		return;
+	}
+	FloorLevels levels;
+	const SlabType& slab = slabs[static_cast<size_t> (selected - 1)];
+	if (!CalculateFloorLevels (benchRl, slab.heightMm, length, levels)) {
+		blank ("Enter a number for the bench RL and the alfresco length.");
+		return;
+	}
+	auto line = [] (const char* label, double value) {
+		char buf[96];
+		std::snprintf (buf, sizeof (buf), "%s %.3f", label, value);
+		return std::string (buf);
+	};
+	const std::string finished = line ("Finished RL", levels.finishedRl);
+	const std::string alfresco = line ("Alfresco RL", levels.alfrescoRl);
+	const std::string backblade = line ("Approx. finished surface after backblade", levels.backbladeRl);
+	const std::string pool = line ("Expected approx. pool finished RL", levels.poolRl);
+	SetLine (finishedText, finished);
+	SetLine (alfrescoRlText, alfresco);
+	SetLine (backbladeText, backblade);
+	SetLine (poolText, pool);
+	slabCopy = std::string (slab.name) + "\n" + finished + "\n" + alfresco + "\n" + backblade + "\n" + pool;
+}
+
 void GHBenchDialog::SetLine (DG::LeftText& item, const std::string& text)
 {
 	item.SetText (GS::UniString (text.c_str ()));
@@ -218,19 +314,40 @@ void GHBenchDialog::Recalculate ()
 		SetLine (sectionXText, view.sectionX);
 		SetLine (sectionYText, view.sectionY);
 	}
+	UpdateSlab ();
 }
 
 void GHBenchDialog::ApplyCopy ()
 {
-	if (model.View ().copyText.empty ())
+	std::string text = slabCopy;
+	if (!model.View ().copyText.empty ()) {
+		if (!text.empty ())
+			text += "\n";
+		text += model.View ().copyText;
+	}
+	if (text.empty ())
 		return;
-	CopyToClipboard (GS::UniString (model.View ().copyText.c_str ()));
+	CopyToClipboard (GS::UniString (text.c_str ()));
 }
 
 void GHBenchDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
 	if (ev.GetSource () == &btnCopy)
 		ApplyCopy ();
+	if (ev.GetSource () != &slabsButton)
+		return;
+	const std::wstring picked = GhPickJsonFile (L"Open the slab example");
+	if (picked.empty ())
+		return;
+	GhRememberPath (L"GH Benchy", picked);
+	LoadSlabFile (picked);
+	UpdateSlab ();
+}
+
+void GHBenchDialog::PopUpChanged (const DG::PopUpChangeEvent&)
+{
+	if (!applying)
+		UpdateSlab ();
 }
 
 void GHBenchDialog::TextEditChanged (const DG::TextEditChangeEvent& ev)

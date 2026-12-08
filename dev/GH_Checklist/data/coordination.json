@@ -1,6 +1,7 @@
 {
   "template": "Coordination",
   "notes": "",
+  "columns": ["Check", "Item", "Signed by"],
   "stages": [
     {
       "name": "Incoming",

@@ -32,11 +32,15 @@ class GHCheckDialog final : public DG::Palette,
 		StatusId = 1,
 		FolderId = 2,
 		ListId = 3,
-		NotesLabelId = 4
+		NotesLabelId = 4,
+		SaveId = 5,
+		HeaderId = 6
 	};
 
 	DG::LeftText statusText;
 	DG::Button folderButton;
+	DG::Button saveButton;
+	DG::LeftText headerText;
 	DG::PopUp templatePopup;
 	DG::NormalTab stageTabs;
 	DG::SingleSelListBox itemList;
@@ -47,6 +51,7 @@ class GHCheckDialog final : public DG::Palette,
 	std::vector<std::wstring> templateFiles_;
 	std::wstring templateFolder_;
 	std::wstring jobPath_;
+	std::wstring preferFile_;
 	bool applying_ = false;
 	bool jobSaved_ = false;
 
@@ -55,6 +60,7 @@ class GHCheckDialog final : public DG::Palette,
 
 	void Reload ();
 	void ShowStage ();
+	void LoadTemplateFile (const std::wstring& file, std::wstring& note, bool& problem);
 	void SaveJob ();
 	void SetStatus (const std::wstring& text, bool problem);
 	std::string CurrentInitials () const;

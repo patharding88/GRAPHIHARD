@@ -18,13 +18,17 @@ int main ()
 	Expect (InitialsOf ("Patrick Harding") == "PH", "two initials");
 	Expect (InitialsOf ("graphisoft") == "G", "one word");
 	Expect (InitialsOf ("a b c d") == "ABC", "three initials at most");
+	Expect (SignedBy ("Patrick Harding") == "PH Patrick Harding", "full username after the initials");
+	Expect (SignedBy ("Patrick") == "P Patrick", "one initial still keeps the full name");
 
 	Checklist list;
 	std::string error;
 	Expect (LoadChecklist (DefaultChecklistJson (), list, error), error.c_str ());
 	Expect (list.stages.size () == 4, "four stages");
 	Expect (list.stages[0].name == "Design", "design first");
+	Expect (list.columns.size () == 3 && list.columns[2] == "Signed by", "tabular columns");
 	Expect (!list.stages[0].items[0].done, "starts unchecked");
+	Expect (list.stages[0].items.back ().done && list.stages[0].items.back ().by == "PH Patrick Harding", "example row shows a signed check");
 
 	Expect (ToggleItem (list, 0, 0, "PH"), "toggle on");
 	Expect (list.stages[0].items[0].done && list.stages[0].items[0].by == "PH", "initials attached");

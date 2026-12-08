@@ -53,7 +53,7 @@ AC_ROOTS = [
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.4.1"
 
 
 # --------------------------------------------------------------------------
@@ -382,6 +382,29 @@ def stage_gdl(plugin: dict, ac: dict, log=print) -> Path:
     return dest
 
 
+def export_examples(dest: Path, plugin_id: str | None = None) -> dict:
+    """Copy the example JSON files to a folder the user can edit."""
+    dest.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    missing: list[str] = []
+    for plugin in load_catalog().get("plugins", []):
+        if plugin_id and plugin.get("id") != plugin_id:
+            continue
+        for rel in plugin.get("examples") or []:
+            src = APP_ROOT / rel
+            if not src.is_file():
+                missing.append(rel)
+                continue
+            target = dest / src.name
+            shutil.copy2(src, target)
+            written.append(str(target))
+    if not written and not missing:
+        return {"ok": False, "error": "this tool has no example JSON"}
+    if missing and not written:
+        return {"ok": False, "error": "example file missing: " + ", ".join(missing)}
+    return {"ok": True, "written": written, "missing": missing}
+
+
 def install_plugin(plugin_id: str, ac: dict, log=print) -> dict:
     """Install (or update) one plugin for one ArchiCAD version."""
     cat = load_catalog()
@@ -581,7 +604,7 @@ def cli(argv: list[str]) -> int:
 # --------------------------------------------------------------------------
 def gui() -> None:
     import tkinter as tk
-    from tkinter import ttk, messagebox
+    from tkinter import ttk, messagebox, filedialog
 
     try:
         from PIL import Image, ImageDraw, ImageTk
@@ -929,8 +952,22 @@ def gui() -> None:
             d.mkdir(parents=True, exist_ok=True)
         os.startfile(d)  # type: ignore[attr-defined]
 
+    def do_export(plugin_id: str | None = None) -> None:
+        dest = filedialog.askdirectory(title="Choose where to put the example JSON files")
+        if not dest:
+            return
+        res = export_examples(Path(dest), plugin_id)
+        if not res.get("ok"):
+            messagebox.showerror(APP_NAME, res.get("error", "export failed"))
+            return
+        names = ", ".join(Path(p).name for p in res.get("written", []))
+        status_var.set(f"Exported {names} to {dest}")
+        if res.get("missing"):
+            messagebox.showwarning(APP_NAME, "Some examples were missing:\n" + "\n".join(res["missing"]))
+
     for txt, cmd in (("Uninstall All", do_uninstall_all),
                      ("Install All", do_install_all),
+                     ("Export examples", lambda: do_export(None)),
                      ("Open folder", open_lib)):
         tk.Button(act, text=txt, command=cmd, relief="solid", bd=1,
                   bg="#fdfdfe", padx=10).pack(side="right", padx=(6, 0))
@@ -1011,6 +1048,9 @@ def gui() -> None:
             b = tk.Button(side, text=btxt, relief="solid", bd=1, bg="#fdfdfe",
                           padx=14, command=lambda pp=p: do_row(pp))
             b.pack(side="right")
+            if p.get("examples"):
+                tk.Button(side, text="Examples", relief="solid", bd=1, bg="#fdfdfe",
+                          padx=8, command=lambda pp=p: do_export(pp["id"])).pack(side="right", padx=(0, 6))
             if st == "Unavailable":
                 b.config(state="disabled")
             tk.Frame(inner, bg=COL_LINE, height=1).pack(fill="x", padx=14)

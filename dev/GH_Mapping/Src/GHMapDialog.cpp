@@ -2,33 +2,7 @@
 #include "ResourceIds.hpp"
 #include "GHMaps.hpp"
 
-#include "UniStringWStringConversion.hpp"
-
-#include <windows.h>
-
 static const GS::Guid gPaletteGuid ("6E9C4A12-8D3B-4F57-A1C6-2B7E9D0A5F83");
-
-namespace
-{
-
-std::string UniToUtf8 (const GS::UniString& text)
-{
-	const GS::USize len = text.GetLength ();
-	std::wstring wide (len, L'\0');
-	for (GS::USize i = 0; i < len; ++i)
-		wide[i] = static_cast<wchar_t> (static_cast<GS::UniChar::Layout> (text.GetChar (static_cast<UIndex> (i))));
-	std::string out;
-	if (wide.empty ())
-		return out;
-	const int n = ::WideCharToMultiByte (CP_UTF8, 0, wide.data (), static_cast<int> (wide.size ()), nullptr, 0, nullptr, nullptr);
-	if (n <= 0)
-		return out;
-	out.resize (static_cast<size_t> (n));
-	::WideCharToMultiByte (CP_UTF8, 0, wide.data (), static_cast<int> (wide.size ()), &out[0], n, nullptr, nullptr);
-	return out;
-}
-
-} // namespace
 
 GS::Ref<GHMapDialog> GHMapDialog::instance;
 
@@ -73,20 +47,19 @@ GSErrCode GHMapDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMes
 GHMapDialog::GHMapDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
-	searchEdit (GetReference (), SearchId),
-	searchButton (GetReference (), SearchButtonId),
-	googleLabel (GetReference (), GoogleLabelId),
-	nearmapLabel (GetReference (), NearmapLabelId),
-	qldLabel (GetReference (), QldLabelId),
-	google (GetReference (), GoogleId),
-	nearmap (GetReference (), NearmapId),
-	qld (GetReference (), QldId)
+	browser (GetReference (), BrowserId),
+	mapTabs (*this, DG::Rect (8, 26, 712, 52))
 {
 	Attach (*this);
 	AttachToAllItems (*this);
-	searchButton.SetAsDefault ();
 	BeginEventProcessing ();
-	RunSearch ();
+	const char* names[] = { "Google Maps", "Nearmap", "Queensland Globe" };
+	for (const char* name : names) {
+		mapTabs.AppendItem ();
+		mapTabs.SetItemText (mapTabs.GetItemCount (), GS::UniString (name));
+	}
+	mapTabs.SelectItem (1);
+	ShowMap ();
 }
 
 GHMapDialog::~GHMapDialog () { EndEventProcessing (); }
@@ -110,19 +83,26 @@ GHMapDialog& GHMapDialog::GetInstance ()
 
 void GHMapDialog::DestroyInstance () { instance = nullptr; }
 
-void GHMapDialog::RunSearch ()
+void GHMapDialog::ShowMap ()
 {
-	const MapSet maps = MapsFor (UniToUtf8 (searchEdit.GetText ()));
-	google.LoadURL (GS::UniString (maps.google.c_str ()));
-	nearmap.LoadURL (GS::UniString (maps.nearmap.c_str ()));
-	qld.LoadURL (GS::UniString (maps.qld.c_str ()));
-	statusText.SetText (GS::UniString ("Google Maps, Nearmap and Queensland Globe. Nearmap asks you to sign in."));
+	const MapSet maps = MapsFor ("");
+	const short tab = mapTabs.GetSelectedItem ();
+	std::string url = maps.google;
+	const char* note = "Google Maps.";
+	if (tab == 2) {
+		url = maps.nearmap;
+		note = "Nearmap. Nearmap asks you to sign in.";
+	} else if (tab == 3) {
+		url = maps.qld;
+		note = "Queensland Globe.";
+	}
+	browser.LoadURL (GS::UniString (url.c_str ()));
+	statusText.SetText (GS::UniString (note));
 }
 
-void GHMapDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
+void GHMapDialog::NormalTabChanged (const DG::NormalTabChangeEvent&)
 {
-	if (ev.GetSource () == &searchButton)
-		RunSearch ();
+	ShowMap ();
 }
 
 void GHMapDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
@@ -140,20 +120,9 @@ void GHMapDialog::PanelResized (const DG::PanelResizeEvent& ev)
 {
 	const short dx = ev.GetHorizontalChange ();
 	const short dy = ev.GetVerticalChange ();
-	const short col = static_cast<short> (dx / 3);
 	BeginMoveResizeItems ();
 	statusText.Resize (dx, 0);
-	searchEdit.Resize (dx, 0);
-	searchButton.Move (dx, 0);
-	googleLabel.Resize (col, 0);
-	nearmapLabel.Move (col, 0);
-	nearmapLabel.Resize (col, 0);
-	qldLabel.Move (static_cast<short> (col * 2), 0);
-	qldLabel.Resize (static_cast<short> (dx - col * 2), 0);
-	google.Resize (col, dy);
-	nearmap.Move (col, 0);
-	nearmap.Resize (col, dy);
-	qld.Move (static_cast<short> (col * 2), 0);
-	qld.Resize (static_cast<short> (dx - col * 2), dy);
+	mapTabs.Resize (dx, 0);
+	browser.Resize (dx, dy);
 	EndMoveResizeItems ();
 }

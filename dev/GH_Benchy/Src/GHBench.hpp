@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 // GH Benchy
 //
@@ -59,6 +60,28 @@ bool CalculatePadArea (double houseLength, double houseWidth, double offset,
 bool CalculateBench (double frontLeft, double frontRight, double rearLeft, double rearRight, double centre,
                      double siteLength, double siteWidth, const GHBenchPad& pad,
                      GHBenchNumbers& numbers, std::string& error);
+
+struct SlabType
+{
+	std::string name;
+	double heightMm = 0.0;
+};
+
+struct FloorLevels
+{
+	double finishedRl = 0.0;
+	double alfrescoRl = 0.0;
+	double backbladeRl = 0.0;
+	double poolRl = 0.0;
+};
+
+// Bench RL and alfresco length are metres. Slab height is millimetres.
+// Finished RL is the bench plus the slab. Alfresco is 70 mm below that.
+// The backbladed surface is 200 mm below the finished RL. The pool allows
+// another 70 mm plus a 1:100 fall along the alfresco length.
+bool CalculateFloorLevels (double benchRl, double slabHeightMm, double alfrescoLengthM, FloorLevels& out);
+bool LoadSlabs (const std::string& json, std::vector<SlabType>& out, std::string& error);
+const char* DefaultSlabJson ();
 
 class GHBenchModel
 {

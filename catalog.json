@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -49,10 +49,13 @@
       "icon": "benchy",
       "min_version": 28,
       "max_version": 28,
-      "description": "Site bench palette: size the pad from the house, an offset on the ticked sides and the pad offsets, then take the bench height as the average of five reduced levels and work out the cut and fill over the pad. v1 build targets ArchiCAD 28 only.",
+      "description": "Site bench palette with a slab-type list from JSON. Bench RL plus the slab height gives the finished RL, then the alfresco, backblade and pool levels. The pad, cut and fill from the five reduced levels are still there. Export the example and point Slabs at it when you move the file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHBenchy_28.apx"
-      }
+      },
+      "examples": [
+        "examples/slab-types.json"
+      ]
     },
     {
       "id": "ghplanningscheme",
@@ -62,10 +65,13 @@
       "icon": "planningscheme",
       "min_version": 28,
       "max_version": 28,
-      "description": "Planning scheme palette: categories, groups and clickable links from a JSON file, in the same shape as the XML Editor. The starter file is written under ProgramData and you can point Location at the file once it moves. v1 build targets ArchiCAD 28 only.",
+      "description": "Planning scheme palette: categories, groups and clickable links from a JSON file, in the same shape as the XML Editor. Export the example and point Location at it once you have edited the file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHPlanningScheme_28.apx"
-      }
+      },
+      "examples": [
+        "examples/planning-scheme.json"
+      ]
     },
     {
       "id": "ghcodebook",
@@ -75,10 +81,13 @@
       "icon": "codebook",
       "min_version": 28,
       "max_version": 28,
-      "description": "Code book palette: NCC 2022 volumes and parts in order, each with a link to the ABCB page. The starter file is written under ProgramData and you can point Location at the file once it moves. v1 build targets ArchiCAD 28 only.",
+      "description": "Code book palette: NCC 2022 volumes and parts in order, each with a link to the ABCB page. Export the example and point Location at it once you have edited the file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHCodeBook_28.apx"
-      }
+      },
+      "examples": [
+        "examples/code-book.json"
+      ]
     },
     {
       "id": "ghmapping",
@@ -88,7 +97,7 @@
       "icon": "mapping",
       "min_version": 28,
       "max_version": 28,
-      "description": "Mapping palette: Google Maps, Nearmap and Queensland Globe side by side, with one search that loads all three. v1 build targets ArchiCAD 28 only.",
+      "description": "Mapping palette: Google Maps, Nearmap and Queensland Globe, each on its own tab. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHMapping_28.apx"
       }
@@ -101,10 +110,13 @@
       "icon": "quicklinks",
       "min_version": 28,
       "max_version": 28,
-      "description": "Quick links palette: small buttons in five columns from a JSON file. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
+      "description": "Quick links palette: small buttons in five columns from a JSON file. The face is a letter or an emoji and the name shows when you hover. Export the example and point File at it once you have edited the buttons. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHQuickLinks_28.apx"
-      }
+      },
+      "examples": [
+        "examples/quick-links.json"
+      ]
     },
     {
       "id": "ghchecklist",
@@ -114,10 +126,14 @@
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: choose a template, keep a copy beside the PLN, tick items by stage with your initials, and leave notes the next person can read. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: open an example, save it beside the PLN, then tick items by stage. The signed-by column keeps your initials and your full Graphisoft username. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
-      }
+      },
+      "examples": [
+        "examples/house-documentation.json",
+        "examples/coordination.json"
+      ]
     },
     {
       "id": "ghaudiomanager",

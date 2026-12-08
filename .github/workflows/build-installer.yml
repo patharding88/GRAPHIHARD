@@ -10,6 +10,7 @@ on:
       - app.py
       - catalog.json
       - requirements.txt
+      - examples/**
       - packages/**
       - src/**
       - "GRAPHIHARD TOOLS.spec"
@@ -161,14 +162,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.0
-          name: GRAPHIHARD TOOLS 0.4.0
+          tag_name: v0.4.1
+          name: GRAPHIHARD TOOLS 0.4.1
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            This build adds GH Trigonometry, GH Benchy, GH Planning Scheme, GH Code Book, GH Mapping, GH Quick Links and GH Checklist, and it still carries the earlier palettes and the GDL objects. Download GRAPHIHARD TOOLS.exe, run it, pick ArchiCAD 28, and install the tools you want. ArchiCAD should be closed while an add-on is copied in.
+            This build carries the tools and the GDL objects, and it includes the example JSON files. Use Export examples to copy those files to a folder you can edit. Mapping shows one map per tab, Benchy reads slab heights from its example, and the checklist waits until you open an example and save it beside the plan. Download GRAPHIHARD TOOLS.exe, run it, and pick ArchiCAD 28. ArchiCAD should be closed while an add-on is copied in.
 
       - name: Update the repository description
         continue-on-error: true
