@@ -20,7 +20,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
-      administration: write
     steps:
       - uses: actions/checkout@v4
 
