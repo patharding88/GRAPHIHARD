@@ -16,16 +16,16 @@ GraphiHard
 /* [  3] */		"Overwrite job checklist with new template^ES^EE^EI^ED^EW^E3^EL"
 }
 
-'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  440  620  "GH Checklist" {
-/* [  1] */	LeftText                   12    8  160   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    176    8   96   24   LargePlain frame BevelEdge "Open"
-/* [  3] */	Button                    276    8  152   24   LargePlain frame BevelEdge "Save to job"
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  620  "GH Checklist" {
+/* [  1] */	LeftText                   12    8  350   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    376    8   96   24   LargePlain frame BevelEdge "Open"
+/* [  3] */	Button                    476    8  152   24   LargePlain frame BevelEdge "Save to job"
 /* [  4] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Template"
-/* [  5] */	PopupControl               88   40  340   22   160  4
+/* [  5] */	PopupControl               88   40  540   22   160  4
 /* [  6] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
-/* [  7] */	PopupControl               88   68  340   22   160  4
-/* [  8] */	LeftText                   12   98  416   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by"
-/* [  9] */	SingleSelList              12  116  416  240   LargePlain PartialItems VScroll 16
-/* [ 10] */	LeftText                   12  364  416   16   SmallPlain vCenter | noTrunc Default "Notes"
-/* [ 11] */	MultiLineEdit              12  382  416  220   SmallPlain frame | update | absolute | editable VScroll
+/* [  7] */	PopupControl               88   68  540   22   160  4
+/* [  8] */	LeftText                   12   98  616   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by     When"
+/* [  9] */	SingleSelList              12  116  616  240   LargePlain PartialItems VScroll 16
+/* [ 10] */	LeftText                   12  364  616   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [ 11] */	MultiLineEdit              12  382  616  220   SmallPlain frame | update | absolute | editable VScroll
 }

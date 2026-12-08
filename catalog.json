@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -122,11 +122,11 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: templates live in their own folder. Save to job writes GH Checklist.json beside the PLN and then greys out. Overwrite job checklist with new template is in the GH Checklist menu. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: templates live in their own folder. A tick stores who signed it and the time. Save to job writes GH Checklist.json beside the PLN and then greys out. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
       },

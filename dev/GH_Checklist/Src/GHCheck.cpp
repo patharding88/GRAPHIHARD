@@ -9,7 +9,7 @@ namespace
 const char kDefaultCheck[] = R"JSON({
   "template": "House documentation",
   "notes": "",
-  "columns": ["Check", "Item", "Signed by"],
+  "columns": ["Check", "Item", "Signed by", "When"],
   "stages": [
     {
       "name": "Design",
@@ -18,7 +18,7 @@ const char kDefaultCheck[] = R"JSON({
         { "text": "Planning overlays for the lot confirmed", "done": false, "by": "" },
         { "text": "Floor level set against flood and drainage advice", "done": false, "by": "" },
         { "text": "Room layout agreed with the client", "done": false, "by": "" },
-        { "text": "Example row, ticked so the table shows the signed-by column", "done": true, "by": "PH Patrick Harding" }
+        { "text": "Example row, ticked so the table shows the signed-by column", "done": true, "by": "PH Patrick Harding", "when": "9 Dec 2026, 9:00 am" }
       ]
     },
     {
@@ -66,7 +66,7 @@ const char kDefaultCheck[] = R"JSON({
 const char kDefaultCoordination[] = R"JSON({
   "template": "Coordination",
   "notes": "",
-  "columns": ["Check", "Item", "Signed by"],
+  "columns": ["Check", "Item", "Signed by", "When"],
   "stages": [
     {
       "name": "Incoming",
@@ -162,6 +162,7 @@ bool LoadChecklist (const std::string& json, Checklist& out, std::string& error)
 			row.text = item.Text ("text");
 			row.done = item.Flag ("done", false);
 			row.by = item.Text ("by");
+			row.when = item.Text ("when");
 			row.showWhen = item.Text ("showWhen");
 			row.hideWhen = item.Text ("hideWhen");
 			for (const GhValue& hide : item.List ("hides")) {
@@ -238,6 +239,12 @@ std::string SaveChecklist (const Checklist& list)
 			row.o.emplace_back ("text", text);
 			row.o.emplace_back ("done", done);
 			row.o.emplace_back ("by", by);
+			if (!item.when.empty ()) {
+				GhValue when;
+				when.kind = GhValue::String;
+				when.s = item.when;
+				row.o.emplace_back ("when", when);
+			}
 			if (!item.showWhen.empty ()) {
 				GhValue showWhen;
 				showWhen.kind = GhValue::String;
@@ -309,7 +316,7 @@ bool ItemShown (const Checklist& list, const CheckItem& item)
 	return true;
 }
 
-bool ToggleItem (Checklist& list, int stage, int item, const std::string& initials)
+bool ToggleItem (Checklist& list, int stage, int item, const std::string& initials, const std::string& when)
 {
 	if (stage < 0 || item < 0 || stage >= static_cast<int> (list.stages.size ()))
 		return false;
@@ -320,9 +327,11 @@ bool ToggleItem (Checklist& list, int stage, int item, const std::string& initia
 	if (row.done) {
 		row.done = false;
 		row.by.clear ();
+		row.when.clear ();
 	} else {
 		row.done = true;
 		row.by = initials.empty () ? InitialsOf ("?") : initials;
+		row.when = when;
 	}
 	return true;
 }

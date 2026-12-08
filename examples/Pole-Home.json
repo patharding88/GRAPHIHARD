@@ -1,54 +1,141 @@
 {
   "template": "Pole Home Checklist",
   "notes": "Pole sizes, spacing and the embedment stay with the engineering for this job.",
-  "columns": ["Check", "Item", "Signed by"],
+  "columns": [
+    "Check",
+    "Item",
+    "Signed by",
+    "When"
+  ],
   "stages": [
     {
       "name": "Site and poles",
       "items": [
-        { "text": "Site survey, north point and the slope noted", "done": false, "by": "" },
-        { "text": "Pole grid, spacing and the setbacks set out", "done": false, "by": "" },
-        { "text": "Pole embedment and the bracing bays match the engineering", "done": false, "by": "" }
+        {
+          "text": "Site survey, north point and the slope noted",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Pole grid, spacing and the setbacks set out",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Pole embedment and the bracing bays match the engineering",
+          "done": false,
+          "by": ""
+        }
       ]
     },
     {
       "name": "Floor",
       "items": [
-        { "text": "Bearer and joist direction shown", "done": false, "by": "" },
-        { "text": "Floor level and the clearance under the floor noted", "done": false, "by": "" },
-        { "text": "Deck, stairs down and the wet areas set out", "done": false, "by": "" }
+        {
+          "text": "Bearer and joist direction shown",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Floor level and the clearance under the floor noted",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Deck, stairs down and the wet areas set out",
+          "done": false,
+          "by": ""
+        }
       ]
     },
     {
       "name": "Bracing",
       "items": [
-        { "text": "Bracing walls and the tie-down path noted", "done": false, "by": "" },
-        { "text": "Knee braces or cross bracing shown where the engineering asks", "done": false, "by": "" },
-        { "text": "Example row, ticked so the signed-by column shows", "done": true, "by": "PH Patrick Harding" }
+        {
+          "text": "Bracing walls and the tie-down path noted",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Knee braces or cross bracing shown where the engineering asks",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Example row, ticked so the signed-by column shows",
+          "done": true,
+          "by": "PH Patrick Harding",
+          "when": "9 Dec 2026, 9:00 am"
+        }
       ]
     },
     {
       "name": "Services",
       "items": [
-        { "text": "Plumbing drops and the underfloor services allowed for", "done": false, "by": "" },
-        { "text": "Stormwater and the downpipes clear of the poles", "done": false, "by": "" }
+        {
+          "text": "Plumbing drops and the underfloor services allowed for",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Stormwater and the downpipes clear of the poles",
+          "done": false,
+          "by": ""
+        }
       ]
     },
     {
       "name": "Documentation",
       "items": [
-        { "text": "Plan, elevations and a section through the poles", "done": false, "by": "" },
-        { "text": "Footing and pole notes taken from the engineering", "done": false, "by": "" },
-        { "text": "Wet area and waterproofing notes", "done": false, "by": "" }
+        {
+          "text": "Plan, elevations and a section through the poles",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Footing and pole notes taken from the engineering",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Wet area and waterproofing notes",
+          "done": false,
+          "by": ""
+        }
       ]
     },
     {
       "name": "Wind",
       "items": [
-        { "id": "n2-wind", "text": "N2 wind classification", "done": false, "by": "" },
-        { "id": "n2-tie", "text": "N2 tie-down", "done": false, "by": "", "hideWhen": "n3-wind" },
-        { "id": "n3-wind", "text": "N3 wind classification", "done": false, "by": "", "hides": ["n2-wind"] },
-        { "id": "n3-tie", "text": "N3 tie-down", "done": false, "by": "", "showWhen": "n3-wind" }
+        {
+          "id": "n2-wind",
+          "text": "N2 wind classification",
+          "done": false,
+          "by": ""
+        },
+        {
+          "id": "n2-tie",
+          "text": "N2 tie-down",
+          "done": false,
+          "by": "",
+          "hideWhen": "n3-wind"
+        },
+        {
+          "id": "n3-wind",
+          "text": "N3 wind classification",
+          "done": false,
+          "by": "",
+          "hides": [
+            "n2-wind"
+          ]
+        },
+        {
+          "id": "n3-tie",
+          "text": "N3 tie-down",
+          "done": false,
+          "by": "",
+          "showWhen": "n3-wind"
+        }
       ]
     }
   ]

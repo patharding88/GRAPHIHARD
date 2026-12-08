@@ -1,20 +1,41 @@
 {
   "template": "Coordination",
   "notes": "",
-  "columns": ["Check", "Item", "Signed by"],
+  "columns": [
+    "Check",
+    "Item",
+    "Signed by",
+    "When"
+  ],
   "stages": [
     {
       "name": "Incoming",
       "items": [
-        { "text": "Consultant models received and the date noted", "done": false, "by": "" },
-        { "text": "Clashes looked at before the drawings are issued", "done": false, "by": "" }
+        {
+          "text": "Consultant models received and the date noted",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Clashes looked at before the drawings are issued",
+          "done": false,
+          "by": ""
+        }
       ]
     },
     {
       "name": "Outgoing",
       "items": [
-        { "text": "Issue set named and the revision recorded", "done": false, "by": "" },
-        { "text": "Transmittal sent to the consultants on the list", "done": false, "by": "" }
+        {
+          "text": "Issue set named and the revision recorded",
+          "done": false,
+          "by": ""
+        },
+        {
+          "text": "Transmittal sent to the consultants on the list",
+          "done": false,
+          "by": ""
+        }
       ]
     }
   ]

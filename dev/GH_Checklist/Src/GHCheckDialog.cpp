@@ -47,6 +47,26 @@ std::wstring FileStem (const std::wstring& path)
 	return name;
 }
 
+std::string CurrentWhen ()
+{
+	SYSTEMTIME now;
+	::GetLocalTime (&now);
+	static const wchar_t* kMonths[] = {
+		L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun",
+		L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"
+	};
+	unsigned hour = now.wHour % 12;
+	if (hour == 0)
+		hour = 12;
+	const wchar_t* suffix = now.wHour < 12 ? L"am" : L"pm";
+	const wchar_t* month = kMonths[now.wMonth >= 1 && now.wMonth <= 12 ? now.wMonth - 1 : 0];
+	wchar_t buf[64] = {};
+	swprintf (buf, 64, L"%u %s %u, %u:%02u %s",
+		static_cast<unsigned> (now.wDay), month, static_cast<unsigned> (now.wYear),
+		hour, static_cast<unsigned> (now.wMinute), suffix);
+	return GhWideToUtf8 (buf);
+}
+
 std::wstring PlanFolder ()
 {
 	API_ProjectInfo info;
@@ -278,22 +298,26 @@ void GHCheckDialog::ShowStage ()
 		listWidth = static_cast<short> (listWidth - 18);
 	if (listWidth < 200)
 		listWidth = 400;
-	const short byWidth = 180;
+	const short byWidth = 150;
+	const short whenWidth = 176;
 	const short checkWidth = 36;
-	short itemWidth = static_cast<short> (listWidth - checkWidth - byWidth);
+	short itemWidth = static_cast<short> (listWidth - checkWidth - byWidth - whenWidth);
 	if (itemWidth < 80)
 		itemWidth = 80;
 	const std::string checkTitle = list_.columns.size () > 0 ? list_.columns[0] : "Check";
 	const std::string itemTitle = list_.columns.size () > 1 ? list_.columns[1] : "Item";
 	const std::string byTitle = list_.columns.size () > 2 ? list_.columns[2] : "Signed by";
-	headerText.SetText (ToUni (checkTitle + "     " + itemTitle + "     " + byTitle));
+	const std::string whenTitle = list_.columns.size () > 3 ? list_.columns[3] : "When";
+	headerText.SetText (ToUni (checkTitle + "     " + itemTitle + "     " + byTitle + "     " + whenTitle));
 	const short checkEnd = checkWidth;
 	const short itemEnd = static_cast<short> (checkEnd + itemWidth);
 	const short byEnd = static_cast<short> (itemEnd + byWidth);
-	itemList.SetTabFieldCount (3);
+	const short whenEnd = static_cast<short> (byEnd + whenWidth);
+	itemList.SetTabFieldCount (4);
 	itemList.SetTabFieldProperties (1, 0, checkEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
 	itemList.SetTabFieldProperties (2, checkEnd, itemEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
 	itemList.SetTabFieldProperties (3, itemEnd, byEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
+	itemList.SetTabFieldProperties (4, byEnd, whenEnd, DG::ListBox::Left, DG::ListBox::EndTruncate, false, true);
 	while (itemList.GetItemCount () > 0)
 		itemList.DeleteItem (static_cast<short> (itemList.GetItemCount ()));
 	rowRefs_.clear ();
@@ -316,6 +340,7 @@ void GHCheckDialog::ShowStage ()
 			itemList.SetTabItemText (idx, 1, row.done ? ToUni (std::wstring (L"\u2611")) : ToUni (std::wstring (L"\u2610")));
 			itemList.SetTabItemText (idx, 2, ToUni (label));
 			itemList.SetTabItemText (idx, 3, ToUni (row.by));
+			itemList.SetTabItemText (idx, 4, ToUni (row.when));
 			itemList.SetItemColor (idx, row.done
 				? Gfx::Color (static_cast<UChar> (20), static_cast<UChar> (120), static_cast<UChar> (60))
 				: Gfx::Color (static_cast<UChar> (0), static_cast<UChar> (0), static_cast<UChar> (0)));
@@ -494,7 +519,7 @@ void GHCheckDialog::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 	if (row < 0 || static_cast<size_t> (row) >= rowRefs_.size ())
 		return;
 	const RowRef ref = rowRefs_[static_cast<size_t> (row)];
-	if (!ToggleItem (list_, ref.stage, ref.item, CurrentInitials ()))
+	if (!ToggleItem (list_, ref.stage, ref.item, CurrentInitials (), CurrentWhen ()))
 		return;
 	ShowStage ();
 	WriteJob (false);
