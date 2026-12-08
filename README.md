@@ -24,7 +24,7 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 
 | Tool | Description | Image |
 |------|-------------|-------|
-| **GH Calculator** | Floating calculator that can be pinned to your screen |<img width="426" height="490" alt="image" src="https://github.com/user-attachments/assets/2ba154d5-fb2d-46fb-ae75-d0662c37b845" />|
+| **GH Calculator** | Floating calculator that can be pinned to your screen |<img height="300" alt="image" src="https://github.com/user-attachments/assets/2ba154d5-fb2d-46fb-ae75-d0662c37b845" />|
 | **GH Formula** | Floating scientific calculator with expression input and live results |<img width="473" height="407" alt="image" src="https://github.com/user-attachments/assets/6a2afb87-20ee-416d-8f7f-c1e2d1e7bedc" />|
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |<img width="598" height="773" alt="image" src="https://github.com/user-attachments/assets/cc14bf76-00a1-4e5e-ae5e-ce232d6ffcb5" />|
 | **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels |<img width="626" height="422" alt="image" src="https://github.com/user-attachments/assets/7c05fab8-fee9-4ed9-b50d-1d76052f9100" />|
