@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - cursor/gh-suite-81d6
+      - cursor/gh-addon-fixes-81d6
       - main
     paths:
       - app.py
