@@ -30,9 +30,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Older catalogued add-ons were never committed as binaries. Build any
-      # .apx the catalog names that is not already in packages/, using the
-      # same v142 toolset the other GRAPHIHARD workflows use.
+      # Rebuild every ArchiCAD 28 add-on, even when an older .apx is already
+      # in packages/, so the installer does not keep shipping a stale tool.
       - name: Install the MSVC v142 toolset
         shell: powershell
         run: |
@@ -65,7 +64,7 @@ jobs:
             throw "DevKit did not unpack to devkit\Support"
           }
 
-      - name: Build catalogued add-ons that are not already packaged
+      - name: Rebuild every ArchiCAD 28 add-on
         shell: pwsh
         run: |
           $support = (Resolve-Path "devkit\Support").Path
@@ -73,6 +72,13 @@ jobs:
           $addons = @(
             @{ Src = "dev/GH_Calculator"; Build = "build/ghcalc"; Apx = "GHCalculator.apx"; Out = "packages/GHCalculator_28.apx" },
             @{ Src = "dev/GH_Formula"; Build = "build/ghformula"; Apx = "GHFormula.apx"; Out = "packages/GHFormula_28.apx" },
+            @{ Src = "dev/GH_Trigonometry"; Build = "build/ghtrig"; Apx = "GHTrigonometry.apx"; Out = "packages/GHTrigonometry_28.apx" },
+            @{ Src = "dev/GH_Benchy"; Build = "build/ghbench"; Apx = "GHBenchy.apx"; Out = "packages/GHBenchy_28.apx" },
+            @{ Src = "dev/GH_PlanningScheme"; Build = "build/ghscheme"; Apx = "GHPlanningScheme.apx"; Out = "packages/GHPlanningScheme_28.apx" },
+            @{ Src = "dev/GH_CodeBook"; Build = "build/ghcode"; Apx = "GHCodeBook.apx"; Out = "packages/GHCodeBook_28.apx" },
+            @{ Src = "dev/GH_Mapping"; Build = "build/ghmap"; Apx = "GHMapping.apx"; Out = "packages/GHMapping_28.apx" },
+            @{ Src = "dev/GH_QuickLinks"; Build = "build/ghlinks"; Apx = "GHQuickLinks.apx"; Out = "packages/GHQuickLinks_28.apx" },
+            @{ Src = "dev/GH_Checklist"; Build = "build/ghcheck"; Apx = "GHChecklist.apx"; Out = "packages/GHChecklist_28.apx" },
             @{ Src = "dev/GH_AudioManager"; Build = "build/ghaudio"; Apx = "GHAudioManager.apx"; Out = "packages/GHAudioManager_28.apx" },
             @{ Src = "dev/GH_YouTube"; Build = "build/ghyoutube"; Apx = "GHYouTube.apx"; Out = "packages/GHYouTube_28.apx" },
             @{ Src = "dev/GH_ModManager"; Build = "build/ghmod"; Apx = "GHModManager.apx"; Out = "packages/GHModManager_28.apx" },
@@ -80,10 +86,6 @@ jobs:
             @{ Src = "dev/GH_AI_Render"; Build = "build/ghairender"; Apx = "GHAIRender.apx"; Out = "packages/GHAIRender_28.apx" }
           )
           foreach ($addon in $addons) {
-            if (Test-Path $addon.Out) {
-              Write-Host "already packaged $($addon.Out)"
-              continue
-            }
             Write-Host "---- $($addon.Src) ----"
             cmake -S $addon.Src -B $addon.Build -G Ninja `
               -DCMAKE_BUILD_TYPE=Release `
@@ -163,14 +165,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.1
-          name: GRAPHIHARD TOOLS 0.4.1
+          tag_name: v0.4.2
+          name: GRAPHIHARD TOOLS 0.4.2
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            This build carries the tools and the GDL objects, and it includes the example JSON files. Use Export examples to copy those files to a folder you can edit. Mapping shows one map per tab, Benchy reads slab heights from its example, and the checklist waits until you open an example and save it beside the plan. Download GRAPHIHARD TOOLS.exe, run it, and pick ArchiCAD 28. ArchiCAD should be closed while an add-on is copied in.
+            Every ArchiCAD 28 add-on was rebuilt as version 1.1.0. Close ArchiCAD, run this installer, and press Update on each tool so the new file replaces the old one. The example JSON files are still included. Use Export examples to copy them somewhere you can edit.
 
       - name: Update the repository description
         continue-on-error: true
