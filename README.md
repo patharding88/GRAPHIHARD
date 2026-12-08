@@ -22,22 +22,23 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 
 ### Tools (ArchiCAD Add-ons / .apx)
 
-| Tool | Description |
-|------|-------------|
-| **GH Calculator** | Floating calculator that can be pinned to your screen |
-| **GH Formula** | Floating scientific calculator with expression input and live results |
-| **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator |
-| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels |
-| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move |
-| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page |
-| **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab |
-| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face |
-| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username |
-| **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |
-| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |
-| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |
-| **GH XML Editor** | A floating palette for viewing and editing Project Info fields |
-| **GH AI Render** | 3D window AI rendering, using OpenAI's image API |
+| Tool | Description | Image |
+|------|-------------|-------|
+| **GH Calculator** | Floating calculator that can be pinned to your screen | |
+| **GH Formula** | Floating scientific calculator with expression input and live results | |
+| **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator | |
+| **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels | |
+| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move | |
+| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page | |
+| **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab | |
+| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face | |
+| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username | |
+| **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD | |
+| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser | |
+| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects | |
+| **GH XML Editor** | A floating palette for viewing and editing Project Info fields | |
+| **GH AI Render** | 3D window AI rendering, using OpenAI's image API | <img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />
+
 
 GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI, Stability AI, or any custom endpoint. It settled on OpenAI's API only, because the cost and the results were worth keeping.
 
