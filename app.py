@@ -46,14 +46,33 @@ else:
 DATA_ROOT = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "ArchiCAD Toolkit"
 APPDATA_GI = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "Graphisoft"
 
-AC_ROOTS = [
-    Path(os.environ.get("PROGRAMFILES") or r"C:\Program Files") / "GRAPHISOFT",
-    Path(os.environ.get("PROGRAMFILES(X86)") or r"C:\Program Files (x86)") / "GRAPHISOFT",
-]
+def _program_files_roots() -> list[Path]:
+    """Folders that may hold a GRAPHISOFT install, including a 32-bit process on 64-bit Windows."""
+    roots: list[Path] = []
+    seen: set[str] = set()
+    for env in ("PROGRAMW6432", "PROGRAMFILES", "PROGRAMFILES(X86)"):
+        value = os.environ.get(env)
+        if not value:
+            continue
+        for name in ("GRAPHISOFT", "Graphisoft"):
+            path = Path(value) / name
+            key = str(path).lower()
+            if key not in seen:
+                seen.add(key)
+                roots.append(path)
+    for fallback in (Path(r"C:\Program Files\GRAPHISOFT"), Path(r"C:\Program Files (x86)\GRAPHISOFT")):
+        key = str(fallback).lower()
+        if key not in seen:
+            seen.add(key)
+            roots.append(fallback)
+    return roots
+
+
+AC_ROOTS = _program_files_roots()
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "0.4.7"
+APP_VERSION = "0.4.8"
 
 
 # --------------------------------------------------------------------------
@@ -96,59 +115,212 @@ def apx_package(plugin: dict, ver: int) -> str:
 # --------------------------------------------------------------------------
 # ArchiCAD detection
 # --------------------------------------------------------------------------
+def archicad_major(name: str) -> int | None:
+    """Major version from a folder or registry name such as 'ARCHICAD 28'."""
+    match = re.search(r"Archicad[^\d]{0,8}(\d{2})", name, re.I)
+    if not match:
+        return None
+    return int(match.group(1))
+
+
+def _archicad_exe(folder: Path) -> bool:
+    if not folder.is_dir():
+        return False
+    try:
+        for entry in folder.iterdir():
+            if entry.is_file() and entry.name.lower() == "archicad.exe":
+                return True
+    except OSError:
+        return False
+    return False
+
+
+def product_folders(path: Path, version_hint: int | None = None) -> list[tuple[int, Path]]:
+    """Install folders under path that actually contain Archicad.exe."""
+    found: list[tuple[int, Path]] = []
+    if path.is_file() and path.name.lower() == "archicad.exe":
+        path = path.parent
+    if _archicad_exe(path):
+        version = archicad_major(path.name) or version_hint
+        if version:
+            found.append((version, path))
+        return found
+    if not path.is_dir():
+        return found
+    try:
+        children = sorted(p for p in path.iterdir() if p.is_dir())
+    except OSError:
+        return found
+    for child in children:
+        if not _archicad_exe(child):
+            continue
+        version = archicad_major(child.name) or version_hint or archicad_major(path.name)
+        if version:
+            found.append((version, child))
+    return found
+
+
+def _registry_install_paths() -> list[tuple[str, int | None]]:
+    """Install paths recorded by the ArchiCAD setup, including custom drives."""
+    try:
+        import winreg
+    except ImportError:
+        return []
+    paths: list[tuple[str, int | None]] = []
+    path_names = {
+        "installlocation", "installpath", "installationfolder", "installdir",
+        "lastinstalldir", "applicationpath",
+    }
+
+    def remember(raw: str, hint: int | None) -> None:
+        text = str(raw).strip().strip('"')
+        if text and re.search(r"[A-Za-z]:\\|\\\\", text):
+            paths.append((text, hint))
+
+    def walk(key, hint: int | None, depth: int) -> None:
+        if depth > 4:
+            return
+        index = 0
+        while True:
+            try:
+                name, value, kind = winreg.EnumValue(key, index)
+            except OSError:
+                break
+            index += 1
+            if kind in (winreg.REG_SZ, winreg.REG_EXPAND_SZ) and (name.lower() in path_names or re.search(r"archicad", str(value), re.I)):
+                remember(value, hint or archicad_major(name))
+        index = 0
+        while True:
+            try:
+                sub_name = winreg.EnumKey(key, index)
+            except OSError:
+                break
+            index += 1
+            try:
+                with winreg.OpenKey(key, sub_name) as sub:
+                    walk(sub, hint or archicad_major(sub_name), depth + 1)
+            except OSError:
+                continue
+
+    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        for view in (getattr(winreg, "KEY_WOW64_64KEY", 0), getattr(winreg, "KEY_WOW64_32KEY", 0)):
+            for base in (r"SOFTWARE\Graphisoft", r"SOFTWARE\GRAPHISOFT"):
+                try:
+                    with winreg.OpenKey(hive, base, 0, winreg.KEY_READ | view) as key:
+                        walk(key, None, 0)
+                except OSError:
+                    continue
+            try:
+                with winreg.OpenKey(hive, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", 0, winreg.KEY_READ | view) as uninstall:
+                    index = 0
+                    while True:
+                        try:
+                            sub_name = winreg.EnumKey(uninstall, index)
+                        except OSError:
+                            break
+                        index += 1
+                        try:
+                            with winreg.OpenKey(uninstall, sub_name) as sub:
+                                display, _ = winreg.QueryValueEx(sub, "DisplayName")
+                                if not re.search(r"archicad", str(display), re.I):
+                                    continue
+                                hint = archicad_major(str(display))
+                                for value_name in ("InstallLocation", "InstallPath"):
+                                    try:
+                                        remember(winreg.QueryValueEx(sub, value_name)[0], hint)
+                                    except OSError:
+                                        continue
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+    return paths
+
+
+def addon_button_text(status: str, plugin: dict, ac: dict | None) -> str:
+    """Row button. N/A used to hide whether ArchiCAD was missing or the wrong version."""
+    labels = {"Not installed": "Install", "Update": "Update", "Installed": "Uninstall"}
+    if status in labels:
+        return labels[status]
+    if ac is None:
+        return "No ArchiCAD"
+    if not version_ok(plugin, ac["version"]):
+        lo = plugin.get("min_version", "?")
+        hi = plugin.get("max_version", lo)
+        if str(lo) == str(hi):
+            return f"AC {lo} only"
+        return f"AC {lo}-{hi}"
+    return "Missing file"
+
+
+def unavailable_detail(plugin: dict, ac: dict | None) -> str:
+    if ac is None:
+        return ("ArchiCAD was not found under Program Files or in the Windows install list. "
+                "The add-on rows stay closed until an ArchiCAD 28 folder with Archicad.exe is found.")
+    if not version_ok(plugin, ac["version"]):
+        lo = plugin.get("min_version", "?")
+        hi = plugin.get("max_version", lo)
+        span = str(lo) if str(lo) == str(hi) else f"{lo} to {hi}"
+        return (f"{plugin.get('name', 'This add-on')} in this installer is built for ArchiCAD {span}. "
+                f"This computer is using {ac.get('label', 'another version')}.")
+    pkg = ""
+    if plugin.get("kind") == "apx":
+        pkg = apx_package(plugin, ac["version"])
+    else:
+        pkg = plugin.get("files", {}).get("package", "")
+    return (f"The add-on file is missing from this installer ({pkg}). "
+            "Windows Defender sometimes removes it after the installer opens. Download the installer again.")
+
+
 def detect_archicads() -> list[dict]:
     """Find real (non-stub) ArchiCAD installations with version metadata."""
     found: list[dict] = []
     seen: set[int] = set()
+    candidates: list[tuple[int, Path]] = []
     for root in AC_ROOTS:
-        if not root.is_dir():
+        candidates.extend(product_folders(root))
+    for raw, hint in _registry_install_paths():
+        candidates.extend(product_folders(Path(raw), hint))
+    for ver, folder in candidates:
+        if ver in seen:
             continue
-        for d in sorted(root.iterdir()):
-            m = re.match(r"Archicad[ -](\d+)", d.name, re.I)
-            if not m or not d.is_dir():
-                continue
-            ver = int(m.group(1))
-            if ver in seen:
-                continue
-            if not (d / "Archicad.exe").exists():
-                continue  # stub folder (e.g. a leftover from a removed version)
-            seen.add(ver)
-            ac = {
-                "version": ver,
-                "label": f"ArchiCAD {ver}",
-                "folder": str(d),
-                "full_version": f"{ver}.0",
-                "libraries_xml": None,
-                "addons": str(d / "Add-Ons"),
-                "addons_local": str(d / "Add-Ons" / "Local"),
-                "writable_addons": None,
-            }
-            # per-version data folder: %APPDATA%\Graphisoft\Archicad <ver>.x.y ...
-            if APPDATA_GI.is_dir():
-                for df in sorted(APPDATA_GI.iterdir()):
-                    if df.is_dir() and re.match(rf"Archicad {ver}\.[\d.]+", df.name, re.I):
-                        ac["full_version"] = df.name.replace("Archicad ", "").strip()
-                        xml = df / "Default Libraries.xml"
-                        if xml.exists():
-                            ac["libraries_xml"] = str(xml)
-                        break
-            # prefer the per-user Local add-on folder; fall back to Add-Ons root
-            local = Path(ac["addons_local"])
+        seen.add(ver)
+        ac = {
+            "version": ver,
+            "label": f"ArchiCAD {ver}",
+            "folder": str(folder),
+            "full_version": f"{ver}.0",
+            "libraries_xml": None,
+            "addons": str(folder / "Add-Ons"),
+            "addons_local": str(folder / "Add-Ons" / "Local"),
+            "writable_addons": None,
+        }
+        # per-version data folder: %APPDATA%\Graphisoft\Archicad <ver>.x.y ...
+        if APPDATA_GI.is_dir():
+            for df in sorted(APPDATA_GI.iterdir()):
+                if df.is_dir() and re.match(rf"Archicad {ver}\.[\d.]+", df.name, re.I):
+                    ac["full_version"] = df.name.replace("Archicad ", "").strip()
+                    xml = df / "Default Libraries.xml"
+                    if xml.exists():
+                        ac["libraries_xml"] = str(xml)
+                    break
+        # prefer the per-user Local add-on folder; fall back to Add-Ons root
+        local = Path(ac["addons_local"])
+        try:
+            local.mkdir(parents=True, exist_ok=True)
+            probe = local / ".writetest"
+            probe.write_text("x")
+            probe.unlink()
+            ac["writable_addons"] = ac["addons_local"]
+        except OSError:
             try:
-                local.mkdir(parents=True, exist_ok=True)
-                probe = local / ".writetest"
-                probe.write_text("x")
-                probe.unlink()
-                ac["writable_addons"] = ac["addons_local"]
+                probe2 = Path(ac["addons"]) / ".writetest"
+                probe2.write_text("x")
+                probe2.unlink()
+                ac["writable_addons"] = ac["addons"]
             except OSError:
-                try:
-                    probe2 = Path(ac["addons"]) / ".writetest"
-                    probe2.write_text("x")
-                    probe2.unlink()
-                    ac["writable_addons"] = ac["addons"]
-                except OSError:
-                    ac["writable_addons"] = None
-            found.append(ac)
+                ac["writable_addons"] = None
+        found.append(ac)
     found.sort(key=lambda a: a["version"])
     return found
 
@@ -942,9 +1114,7 @@ def gui() -> None:
             return
         st = plugin_status(p, ac)
         if st == "Unavailable":
-            messagebox.showwarning(APP_NAME,
-                                   f"{p['name']} is not available for {ac['label']} "
-                                   f"(needs ArchiCAD {p.get('min_version', '?')}+).")
+            messagebox.showwarning(APP_NAME, unavailable_detail(p, ac))
             return
         if st == "Installed":
             do_uninstall(p)
@@ -1090,12 +1260,17 @@ def gui() -> None:
                         "On the Libraries in Project tab, choose Add and pick that folder.",
                     ]
                 elif ac2:
-                    lines.append(f"Status for {ac2['label']}: {plugin_status(pp, ac2)}")
+                    status = plugin_status(pp, ac2)
+                    lines.append(f"Status for {ac2['label']}: {status}")
+                    if status == "Unavailable":
+                        lines.append(unavailable_detail(pp, ac2))
                     iv = installed_version(pp, ac2)
                     if iv:
                         lines.append(f"Installed version: {iv}")
                     lines.append("")
                     lines.append(f"Restart {ac2['label']} to load the add-on.")
+                else:
+                    lines.append(unavailable_detail(pp, None))
                 show_details(lines)
 
             info.bind("<Button-1>", show_info)
@@ -1109,8 +1284,7 @@ def gui() -> None:
                 if iv:
                     tk.Label(side, text=f"\u2713 installed {iv}", bg=COL_ROW, fg=COL_CHECK,
                              font=("Segoe UI", 9)).pack(side="left", padx=(0, 10))
-                btxt = {"Not installed": "Install", "Update": "Update",
-                        "Installed": "Uninstall"}.get(st, "N/A")
+                btxt = addon_button_text(st, p, ac)
             b = tk.Button(side, text=btxt, relief="solid", bd=1, bg="#fdfdfe",
                           padx=14, command=lambda pp=p: do_row(pp))
             b.pack(side="right")

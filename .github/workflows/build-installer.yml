@@ -165,14 +165,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.7
-          name: GRAPHIHARD TOOLS 0.4.7
+          tag_name: v0.4.8
+          name: GRAPHIHARD TOOLS 0.4.8
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            GH Quick Links 1.1.4 and GH Checklist 1.1.4 each add two ordinary commands to the GRAPHIHARD menu. GH Quick Links toggles the palette, and Quick Links Settings chooses the JSON file. GH Checklist toggles the palette, and Checklist Settings chooses the template folder. The palette stays the buttons only. Templates stay in their own folder. One GH Checklist.json is written beside the plan only after Save to job, and every tick and the notes go into that file. Close ArchiCAD and press Update on Quick Links and Checklist.
+            The add-on rows say Install when ArchiCAD 28 is found, including an install that is not under Program Files. If ArchiCAD is missing the button says No ArchiCAD, and if the computer has another ArchiCAD version it says AC 28 only. Close ArchiCAD before you install.
 
       - name: Update the repository description
         continue-on-error: true
