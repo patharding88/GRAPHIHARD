@@ -1,3 +1,7 @@
+#IMPORTANT GH AI Renderer users. 
+1. When pasting in your OpenAI API Secret there is a high chance of an extra space at the end of the string causing 401 error. Make sure 100% there is no space at the end of the key.
+2. For the Image reference paste in the full path including the filename and extension. If you use windows copy file path, you must delete the quotation marks bothe sides of the path (No quotations or spaces)
+
 # GRAPHIHARD TOOLS
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
