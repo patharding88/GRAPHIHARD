@@ -173,9 +173,9 @@ jobs:
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            Choose ArchiCAD folder and browse to the ArchiCAD folder, for example C:\Program Files\Graphisoft\Archicad 28. That is the folder that contains Archicad.exe. Add-Ons is not the folder to pick.
+            Choose ArchiCAD folder and browse to the ArchiCAD folder, for example C:\Program Files\Graphisoft\Archicad 28. That is the folder that contains Archicad.exe. Add-Ons is not the folder to pick. Close ArchiCAD before installing.
 
-            GH Checklist 1.1.10 adds Refresh on the checklist palette, so the JSON files in the open folder can be reloaded. Close ArchiCAD and press Update.
+            GH Checklist 1.1.10 adds Refresh on the checklist palette, so the JSON files in the open folder can be reloaded.
 
       - name: Update the repository description
         continue-on-error: true

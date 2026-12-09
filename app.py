@@ -1480,12 +1480,13 @@ def gui() -> None:
                 f"saved for next time.\n\n{exc}",
             )
         acs = detect_archicads()
-        known = {item["version"] for item in acs}
-        if selected not in known:
-            by_version = {item["version"]: item for item in acs}
-            for ver, folder in installs:
+        by_version = {item["version"]: item for item in acs}
+        for ver, folder in installs:
+            current = by_version.get(ver)
+            chosen = os.path.normcase(os.path.normpath(str(folder)))
+            if current is None or os.path.normcase(os.path.normpath(current["folder"])) != chosen:
                 by_version[ver] = _install_record(ver, folder)
-            acs = sorted(by_version.values(), key=lambda item: item["version"])
+        acs = sorted(by_version.values(), key=lambda item: item["version"])
         version_box["values"] = [item["version"] for item in acs]
         sel_ver.set(selected)
         if len(installs) == 1:
