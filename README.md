@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
+This repository is the GRAPHIHARD installer project. It holds the installer build files, the tool source, packaged add-ons and packaged GDL objects, together. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licenses but on request I can probably do AC 29/30.
 
 ## IMPORTANT All Users
 1. Close all ArchiCAD instances before running the installer
@@ -51,7 +51,7 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API |<img height="300" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />|
 
 
-GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI, Stability AI, or any custom endpoint. It settled on OpenAI's API only, because the cost and the results were worth keeping.
+GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI, Stability AI, or any custom endpoint. I settled on OpenAI's API only for now, because I was happy with the cost and the results for my team.
 
 ### Objects (GDL / .gsm)
 
@@ -59,7 +59,7 @@ GH AI Render was originally intended to be mixed-use, so it could talk to OpenAI
 |--------|------|-------------|
 | **Boundary Pro** | `packages/Boundary_Pro_v1.9.gsm` | A better boundary tool with configurable setback options from property lines |
 | **Mirror Pro** | `packages/Mirror_Pro_v2.2.gsm` | A customisable mirror object with optional attached shaving cabinet |
-| **Roof Downpipe** | `packages/roof_downpipe_v5.3_PH.gsm` | Downpipe with horizontal toe drain and automatic step-over at wall edges |
+| **Roof Downpipe** | `packages/roof_downpipe_v5.3_PH.gsm` | Fix for the Cadimage Downpipe download with horizontal toe drain and automatic step-over at wall edges |
 | **Pool Pro** | `packages/Pool_Pro_v1.25.gsm` | A generic pool builder: rectangular, freeform, or kidney-shaped with configurable depth and coping |
 
 If you only want the objects, download those `.gsm` files from [`packages/`](packages/) and skip the installer. Put them in a folder, then in ArchiCAD open **File > Libraries and Objects > Library Manager**, go to the **Libraries in Project** tab, and **Add** that folder.
