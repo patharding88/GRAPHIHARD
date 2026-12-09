@@ -68,6 +68,8 @@ std::string CurrentWhen ()
 	return GhWideToUtf8 (buf);
 }
 
+} // namespace
+
 std::wstring GhChecklistPlanFolder ()
 {
 	API_ProjectInfo info;
@@ -77,8 +79,6 @@ std::wstring GhChecklistPlanFolder ()
 		return std::wstring ();
 	return ParentFolder (UniToWide (*info.projectPath));
 }
-
-} // namespace
 
 GS::Ref<GHCheckDialog> GHCheckDialog::instance;
 
