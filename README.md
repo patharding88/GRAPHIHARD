@@ -5,9 +5,9 @@ An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subsc
 This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## IMPORTANT GH AI Renderer users. 
-1. When pasting in your OpenAI API Secret there is a high chance of an extra space at the end of the string causing 401 error. Make sure 100% there is no space at the end of the key
-2. For the Image reference paste in the full path including the filename and extension. If you use windows copy file path, you must delete the quotation marks bothe sides of the path (No quotations or spaces)
-3. Current API usage looks about 44 cents AUD per image at time of 09/Dec/26 
+1. When pasting in your OpenAI API secret there is a high chance of an extra space at the end of the string causing 401 error. Make sure 100% there is no space at the start or end of the key string
+2. For the image reference input, paste in the full path including the filename and extension. If you use Windows 11 'Copy file path', you must delete the quotation marks on both ends of the string (No quotations or spaces)
+3. Current API usage looks about 44 cents AUD per image and takes about 30-60 seconds to produce an image 09/Dec/26
 
 ## ⚠ Disclaimer — Read Before Installing
 
