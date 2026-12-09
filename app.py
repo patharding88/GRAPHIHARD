@@ -13,6 +13,8 @@ into the correct per-version locations:
 
 The UI follows the CI Tools installer conventions:
   * ARCHICAD <version> drop-down in the top right
+  * Choose ArchiCAD folder, beside that drop-down, picks the product
+    folder (the one with Archicad.exe) or the Graphisoft folder above it
   * one row per tool with its own button:
         Install   -> not installed yet
         Update    -> installed, and a newer version exists in the catalog
@@ -72,7 +74,7 @@ AC_ROOTS = _program_files_roots()
 
 LIB_FOLDER_NAME = "ArchiCAD Toolkit"  # managed library folder name suffix
 APP_NAME = "GRAPHIHARD TOOLS"
-APP_VERSION = "0.4.13"
+APP_VERSION = "0.4.14"
 
 
 # --------------------------------------------------------------------------
@@ -158,6 +160,111 @@ def product_folders(path: Path, version_hint: int | None = None) -> list[tuple[i
         if version:
             found.append((version, child))
     return found
+
+
+def _is_addons_pick(path: Path) -> bool:
+    """True when the picked path is Add-Ons or a folder inside it."""
+    return any(part.casefold() == "add-ons" for part in path.parts)
+
+
+def recognise_archicad_folder(path: Path) -> tuple[list[tuple[int, Path]], str | None]:
+    """Product installs in a folder the user picked.
+
+    Accept the product folder when it contains Archicad.exe and its name
+    carries the version (Archicad 28). Accept a Graphisoft parent when its
+    immediate children are real Archicad NN folders. Add-Ons is rejected.
+    The warning is None when at least one install was accepted.
+    """
+    if path.is_file() and path.name.casefold() == "archicad.exe":
+        path = path.parent
+    if _is_addons_pick(path):
+        return [], (
+            "Choose the ArchiCAD folder, the one that contains Archicad.exe. "
+            "Add-Ons is not the folder to pick."
+        )
+    if _archicad_exe(path) and archicad_major(path.name) is None:
+        return [], (
+            "Archicad.exe is in this folder, but the folder name needs the version, "
+            "such as Archicad 28."
+        )
+    found: list[tuple[int, Path]] = []
+    seen: set[int] = set()
+    for _version, folder in product_folders(path):
+        if _is_addons_pick(folder):
+            continue
+        version = archicad_major(folder.name)
+        if version is None or version in seen:
+            continue
+        seen.add(version)
+        found.append((version, folder))
+    found.sort(key=lambda item: item[0])
+    if not found:
+        return [], (
+            "Choose the ArchiCAD folder, the one that contains Archicad.exe. "
+            "For example, C:\\Program Files\\Graphisoft\\Archicad 28."
+        )
+    return found, None
+
+
+def _manual_archicad_file() -> Path:
+    return DATA_ROOT / "manual-archicad.json"
+
+
+def load_manual_archicad() -> dict:
+    """Remembered product folders. No secrets, only paths and a version number."""
+    path = _manual_archicad_file()
+    empty = {"folders": [], "selected": None}
+    if not path.is_file():
+        return empty
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return empty
+    if not isinstance(data, dict):
+        return empty
+    folders: list[str] = []
+    seen: set[str] = set()
+    raw_folders = data.get("folders")
+    if isinstance(raw_folders, list):
+        for item in raw_folders:
+            if not isinstance(item, str):
+                continue
+            text = item.strip()
+            if not text:
+                continue
+            key = os.path.normcase(os.path.normpath(text))
+            if key in seen:
+                continue
+            seen.add(key)
+            folders.append(text)
+    selected = data.get("selected")
+    if isinstance(selected, bool) or not isinstance(selected, int):
+        selected = None
+    return {"folders": folders, "selected": selected}
+
+
+def remember_archicad_folders(folders: list[Path], selected: int | None) -> None:
+    """Add product folders to the local list and remember which version is selected."""
+    current = load_manual_archicad()
+    merged: list[str] = []
+    seen: set[str] = set()
+    for item in list(current["folders"]) + [str(folder) for folder in folders]:
+        text = item.strip()
+        if not text:
+            continue
+        key = os.path.normcase(os.path.normpath(text))
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(text)
+    payload: dict = {"folders": merged}
+    if selected is not None:
+        payload["selected"] = int(selected)
+    elif current.get("selected") is not None:
+        payload["selected"] = current["selected"]
+    path = _manual_archicad_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def _registry_install_paths() -> list[tuple[str, int | None]]:
@@ -256,7 +363,8 @@ def addon_button_text(status: str, plugin: dict, ac: dict | None) -> str:
 def unavailable_detail(plugin: dict, ac: dict | None) -> str:
     if ac is None:
         return ("ArchiCAD was not found under Program Files or in the Windows install list. "
-                "The add-on rows stay closed until an ArchiCAD 28 folder with Archicad.exe is found.")
+                "Choose ArchiCAD folder and pick the folder that contains Archicad.exe, "
+                "for example C:\\Program Files\\Graphisoft\\Archicad 28.")
     if not version_ok(plugin, ac["version"]):
         lo = plugin.get("min_version", "?")
         hi = plugin.get("max_version", lo)
@@ -272,55 +380,69 @@ def unavailable_detail(plugin: dict, ac: dict | None) -> str:
             "Windows Defender sometimes removes it after the installer opens. Download the installer again.")
 
 
+def _install_record(ver: int, folder: Path) -> dict:
+    """One ArchiCAD install. Add-Ons paths are derived from the product folder."""
+    ac = {
+        "version": ver,
+        "label": f"ArchiCAD {ver}",
+        "folder": str(folder),
+        "full_version": f"{ver}.0",
+        "libraries_xml": None,
+        "addons": str(folder / "Add-Ons"),
+        "addons_local": str(folder / "Add-Ons" / "Local"),
+        "writable_addons": None,
+    }
+    # per-version data folder: %APPDATA%\Graphisoft\Archicad <ver>.x.y ...
+    if APPDATA_GI.is_dir():
+        for df in sorted(APPDATA_GI.iterdir()):
+            if df.is_dir() and re.match(rf"Archicad {ver}\.[\d.]+", df.name, re.I):
+                ac["full_version"] = df.name.replace("Archicad ", "").strip()
+                xml = df / "Default Libraries.xml"
+                if xml.exists():
+                    ac["libraries_xml"] = str(xml)
+                break
+    # prefer the per-user Local add-on folder; fall back to Add-Ons root
+    local = Path(ac["addons_local"])
+    try:
+        local.mkdir(parents=True, exist_ok=True)
+        probe = local / ".writetest"
+        probe.write_text("x")
+        probe.unlink()
+        ac["writable_addons"] = ac["addons_local"]
+    except OSError:
+        try:
+            probe2 = Path(ac["addons"]) / ".writetest"
+            probe2.write_text("x")
+            probe2.unlink()
+            ac["writable_addons"] = ac["addons"]
+        except OSError:
+            ac["writable_addons"] = None
+    return ac
+
+
 def detect_archicads() -> list[dict]:
-    """Find real (non-stub) ArchiCAD installations with version metadata."""
-    found: list[dict] = []
-    seen: set[int] = set()
+    """Find real ArchiCAD installations, then add any folder the user has chosen.
+
+    Automatic detection (Program Files, PROGRAMW6432, the Windows install list)
+    stays. A remembered folder is added. When it is the same version as one
+    already found, that version keeps the folder the user chose.
+    """
+    by_version: dict[int, dict] = {}
     candidates: list[tuple[int, Path]] = []
     for root in AC_ROOTS:
         candidates.extend(product_folders(root))
     for raw, hint in _registry_install_paths():
         candidates.extend(product_folders(Path(raw), hint))
     for ver, folder in candidates:
-        if ver in seen:
+        if ver not in by_version:
+            by_version[ver] = _install_record(ver, folder)
+    for raw in load_manual_archicad()["folders"]:
+        installs, warning = recognise_archicad_folder(Path(raw))
+        if warning:
             continue
-        seen.add(ver)
-        ac = {
-            "version": ver,
-            "label": f"ArchiCAD {ver}",
-            "folder": str(folder),
-            "full_version": f"{ver}.0",
-            "libraries_xml": None,
-            "addons": str(folder / "Add-Ons"),
-            "addons_local": str(folder / "Add-Ons" / "Local"),
-            "writable_addons": None,
-        }
-        # per-version data folder: %APPDATA%\Graphisoft\Archicad <ver>.x.y ...
-        if APPDATA_GI.is_dir():
-            for df in sorted(APPDATA_GI.iterdir()):
-                if df.is_dir() and re.match(rf"Archicad {ver}\.[\d.]+", df.name, re.I):
-                    ac["full_version"] = df.name.replace("Archicad ", "").strip()
-                    xml = df / "Default Libraries.xml"
-                    if xml.exists():
-                        ac["libraries_xml"] = str(xml)
-                    break
-        # prefer the per-user Local add-on folder; fall back to Add-Ons root
-        local = Path(ac["addons_local"])
-        try:
-            local.mkdir(parents=True, exist_ok=True)
-            probe = local / ".writetest"
-            probe.write_text("x")
-            probe.unlink()
-            ac["writable_addons"] = ac["addons_local"]
-        except OSError:
-            try:
-                probe2 = Path(ac["addons"]) / ".writetest"
-                probe2.write_text("x")
-                probe2.unlink()
-                ac["writable_addons"] = ac["addons"]
-            except OSError:
-                ac["writable_addons"] = None
-        found.append(ac)
+        for ver, folder in installs:
+            by_version[ver] = _install_record(ver, folder)
+    found = list(by_version.values())
     found.sort(key=lambda a: a["version"])
     return found
 
@@ -955,6 +1077,7 @@ def gui() -> None:
     root.option_add("*Font", ("Segoe UI", 10))
 
     acs = detect_archicads()
+    remembered = load_manual_archicad()
     plugins = load_catalog()["plugins"]
     status_var = tk.StringVar(value="")
     details_visible = False
@@ -971,9 +1094,15 @@ def gui() -> None:
     sub.pack(anchor="w")
     right = tk.Frame(hdr, bg=COL_BG)
     right.pack(side="right")
+    choose_btn = tk.Button(right, text="Choose ArchiCAD folder", relief="solid", bd=1,
+                           bg="#fdfdfe", padx=10)
+    choose_btn.pack(side="left", padx=(0, 10))
     tk.Label(right, text="ARCHICAD", bg=COL_BG, fg=COL_TEXT,
              font=("Segoe UI", 10, "bold")).pack(side="left")
-    sel_ver = tk.IntVar(value=acs[0]["version"] if acs else 0)
+    preferred = remembered.get("selected")
+    if not isinstance(preferred, int) or not any(a["version"] == preferred for a in acs):
+        preferred = acs[0]["version"] if acs else 0
+    sel_ver = tk.IntVar(value=preferred)
     version_box = ttk.Combobox(right, state="readonly", width=6,
                                textvariable=sel_ver,
                                values=[a["version"] for a in acs])
@@ -1055,7 +1184,9 @@ def gui() -> None:
     def do_install(p: dict) -> None:
         ac = sel_ac()
         if not ac:
-            messagebox.showerror(APP_NAME, "No ArchiCAD installation detected.")
+            messagebox.showerror(APP_NAME,
+                                  "No ArchiCAD installation is selected. Use Choose ArchiCAD folder "
+                                  "and pick the folder that contains Archicad.exe.")
             return
         try:
             res = install_plugin(p["id"], ac, lambda m: None)
@@ -1074,7 +1205,9 @@ def gui() -> None:
     def do_uninstall(p: dict) -> None:
         ac = sel_ac()
         if not ac:
-            messagebox.showerror(APP_NAME, "No ArchiCAD installation detected.")
+            messagebox.showerror(APP_NAME,
+                                  "No ArchiCAD installation is selected. Use Choose ArchiCAD folder "
+                                  "and pick the folder that contains Archicad.exe.")
             return
         try:
             res = uninstall_plugin(p["id"], ac)
@@ -1110,7 +1243,9 @@ def gui() -> None:
             return
         ac = sel_ac()
         if not ac:
-            messagebox.showerror(APP_NAME, "No ArchiCAD installation detected.")
+            messagebox.showerror(APP_NAME,
+                                  "No ArchiCAD installation is selected. Use Choose ArchiCAD folder "
+                                  "and pick the folder that contains Archicad.exe.")
             return
         st = plugin_status(p, ac)
         if st == "Unavailable":
@@ -1211,13 +1346,14 @@ def gui() -> None:
     # ---------- rows ----------
     icon_refs: dict = {}
 
-    def refresh() -> None:
+    def refresh(_event=None) -> None:
         nonlocal icon_refs
         ac = sel_ac()
         if ac:
             sub.config(text=f"Targeting {ac['full_version']}  -  {ac['folder']}   (fully offline)")
         else:
-            sub.config(text="No ArchiCAD installation detected.")
+            sub.config(text="No ArchiCAD installation detected. Use Choose ArchiCAD folder "
+                            "and pick the folder that contains Archicad.exe.")
         for w in inner.winfo_children():
             w.destroy()
         icon_refs = {}
@@ -1299,6 +1435,68 @@ def gui() -> None:
                 b.config(state="disabled")
             tk.Frame(inner, bg=COL_LINE, height=1).pack(fill="x", padx=14)
 
+    def choose_archicad_folder() -> None:
+        nonlocal acs
+        initial = None
+        current = sel_ac()
+        if current:
+            parent = Path(current["folder"]).parent
+            if parent.is_dir():
+                initial = str(parent)
+        else:
+            for root_path in AC_ROOTS:
+                if root_path.is_dir():
+                    initial = str(root_path)
+                    break
+                if root_path.parent.is_dir():
+                    initial = str(root_path.parent)
+                    break
+        dialog = {"title": "Choose the ArchiCAD folder", "parent": root}
+        if initial:
+            dialog["initialdir"] = initial
+        picked = filedialog.askdirectory(**dialog)
+        if not picked:
+            return
+        installs, warning = recognise_archicad_folder(Path(picked))
+        if warning or not installs:
+            messagebox.showwarning(
+                APP_NAME,
+                warning or "Choose the ArchiCAD folder, the one that contains Archicad.exe.",
+            )
+            return
+        versions = [ver for ver, _folder in installs]
+        if len(versions) == 1:
+            selected = versions[0]
+        elif 28 in versions:
+            selected = 28
+        else:
+            selected = max(versions)
+        try:
+            remember_archicad_folders([folder for _ver, folder in installs], selected)
+        except OSError as exc:
+            messagebox.showwarning(
+                APP_NAME,
+                "That ArchiCAD folder is selected for this session, but it could not be "
+                f"saved for next time.\n\n{exc}",
+            )
+        acs = detect_archicads()
+        known = {item["version"] for item in acs}
+        if selected not in known:
+            by_version = {item["version"]: item for item in acs}
+            for ver, folder in installs:
+                by_version[ver] = _install_record(ver, folder)
+            acs = sorted(by_version.values(), key=lambda item: item["version"])
+        version_box["values"] = [item["version"] for item in acs]
+        sel_ver.set(selected)
+        if len(installs) == 1:
+            ver, folder = installs[0]
+            status_var.set(f"ArchiCAD {ver} is selected, from {folder}.")
+        else:
+            listed = ", ".join(f"ArchiCAD {ver}" for ver, _folder in installs)
+            status_var.set(f"Added {listed}. ArchiCAD {selected} is selected.")
+        refresh()
+
+    choose_btn.config(command=choose_archicad_folder)
     version_box.bind("<<ComboboxSelected>>", refresh)
     refresh()
     status_var.set(f"Data folder: {DATA_ROOT}")

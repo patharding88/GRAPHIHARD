@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -122,11 +122,11 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.9",
+      "version": "1.1.10",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: Open lists the JSON files beside the plan. Create checklist copies a template under a new name. Overwrite job checklist uses its own palette. Set Template Folder keeps the templates separate. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: Open lists the JSON files beside the plan, and Refresh reloads that folder. Create checklist copies a template under a new name. Overwrite job checklist uses its own palette. Set Template Folder keeps the templates separate. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
       },

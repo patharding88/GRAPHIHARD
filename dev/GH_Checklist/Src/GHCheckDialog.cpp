@@ -124,6 +124,7 @@ GHCheckDialog::GHCheckDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
 	folderButton (GetReference (), FolderId),
+	refreshButton (GetReference (), RefreshId),
 	fileLabel (GetReference (), FileLabelId),
 	filePopup (GetReference (), FilePopupId),
 	stageLabel (GetReference (), StageLabelId),
@@ -413,6 +414,12 @@ void GHCheckDialog::Reload ()
 
 void GHCheckDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+	if (ev.GetSource () == &refreshButton) {
+		if (fileOpen_)
+			WriteJob ();
+		Reload ();
+		return;
+	}
 	if (ev.GetSource () != &folderButton)
 		return;
 	const std::wstring picked = GhPickFolder (L"Choose the folder that holds the checklists");
@@ -489,6 +496,7 @@ void GHCheckDialog::PanelResized (const DG::PanelResizeEvent& ev)
 	const short dy = ev.GetVerticalChange ();
 	BeginMoveResizeItems ();
 	statusText.Resize (dx, 0);
+	refreshButton.Move (dx, 0);
 	folderButton.Move (dx, 0);
 	filePopup.Resize (dx, 0);
 	stagePopup.Resize (dx, 0);

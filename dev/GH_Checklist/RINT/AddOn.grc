@@ -18,7 +18,7 @@ GraphiHard
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  620  "GH Checklist" {
-/* [  1] */	LeftText                   12    8  500   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  1] */	LeftText                   12    8  400   28   ExtraSmall vCenter | truncEnd Default ""
 /* [  2] */	Button                    532    8   96   24   LargePlain frame BevelEdge "Open"
 /* [  3] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Checklist"
 /* [  4] */	PopupControl               88   40  540   22   160  4
@@ -28,6 +28,7 @@ GraphiHard
 /* [  8] */	SingleSelList              12  116  616  240   LargePlain PartialItems VScroll 16
 /* [  9] */	LeftText                   12  364  616   16   SmallPlain vCenter | noTrunc Default "Notes"
 /* [ 10] */	MultiLineEdit              12  382  616  220   SmallPlain frame | update | absolute | editable VScroll
+/* [ 11] */	Button                    420    8  104   24   LargePlain frame BevelEdge "Refresh"
 }
 
 'GDLG' ID_CREATE_PALETTE Palette | topCaption | close  12  12  460  176  "Create checklist" {

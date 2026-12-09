@@ -39,11 +39,13 @@ class GHCheckDialog final : public DG::Palette,
 		HeaderId = 7,
 		ListId = 8,
 		NotesLabelId = 9,
-		NotesEditId = 10
+		NotesEditId = 10,
+		RefreshId = 11
 	};
 
 	DG::LeftText statusText;
 	DG::Button folderButton;
+	DG::Button refreshButton;
 	DG::LeftText fileLabel;
 	DG::PopUp filePopup;
 	DG::LeftText stageLabel;
