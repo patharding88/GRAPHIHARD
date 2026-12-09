@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -61,7 +61,7 @@
       "id": "ghplanningscheme",
       "name": "GH Planning Scheme",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "planningscheme",
       "min_version": 28,
       "max_version": 28,

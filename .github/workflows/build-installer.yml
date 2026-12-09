@@ -166,14 +166,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.15
-          name: GRAPHIHARD TOOLS 0.4.15
+          tag_name: v0.4.16
+          name: GRAPHIHARD TOOLS 0.4.16
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            GH Planning Scheme 1.1.1 loads the council links from the schedule, covering Brisbane, Moreton Bay, the Sunshine Coast, Ipswich, Somerset, Logan, Redland, the Gold Coast, Noosa and Gympie, with the QDC parts. Close ArchiCAD and press Update.
+            GH Planning Scheme 1.1.2 uses the full links from the planning scheme schedule, including the drawing and fact sheet addresses. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true

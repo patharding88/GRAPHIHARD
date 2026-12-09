@@ -141,7 +141,7 @@ void GHSchemeDialog::LoadFromDisk ()
 	std::string body = path.empty () ? std::string () : GhReadUtf8 (path);
 	const bool starter = path.find (L"GraphiHard\\planning-scheme.json") != std::wstring::npos
 		|| path.find (L"GH Planning Scheme\\planning-scheme.json") != std::wstring::npos;
-	if (starter && body.find ("Brisbane (BCC)") == std::string::npos && GhWriteUtf8 (path, DefaultSchemeJson ())) {
+	if (starter && body.find ("smarterwx.1100.com.au") == std::string::npos && GhWriteUtf8 (path, DefaultSchemeJson ())) {
 		body = DefaultSchemeJson ();
 		note = L"The council links are in " + path;
 	}
