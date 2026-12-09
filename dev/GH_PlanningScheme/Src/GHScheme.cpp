@@ -4,7 +4,8 @@
 namespace
 {
 
-const char kDefaultScheme[] = R"JSON(
+const char kDefaultScheme[] =
+R"JSON(
 {
   "categories": [
     {
@@ -273,6 +274,8 @@ const char kDefaultScheme[] = R"JSON(
               "title": "00 WEBSITE",
               "url": "https://www.sunshinecoast.qld.gov.au/"
             },
+)JSON"
+R"JSON(
             {
               "name": "Development.i Interactive Mapping",
               "title": "01 MAP. PD Online for the Sunshine Coast",
@@ -581,6 +584,8 @@ const char kDefaultScheme[] = R"JSON(
             {
               "name": "Storm Tide Map 2 of 2",
               "title": "02 PLAN",
+)JSON"
+R"JSON(
               "url": "https://www.redland.qld.gov.au/"
             },
             {
@@ -825,6 +830,7 @@ const char kDefaultScheme[] = R"JSON(
   ]
 }
 )JSON";
+
 
 } // namespace
 
