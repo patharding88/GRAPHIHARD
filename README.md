@@ -7,7 +7,7 @@ This repository is the GRAPHIHARD installer project. It holds the installer buil
 ## IMPORTANT All Users
 1. Close all ArchiCAD instances before running the installer
 2. Run the installer as administrator
-3. The browser and Windows Defender will flag that .EXE installer and make it difficult to install with warnings, because it is not a common installer and it is not signed by a certificate authority. When downloading select Keep > Keep anyway, when installing, More Info > Install anyway. (You should never do this if you don't know the source of the installer, the full source code is available here to run a check or build yourself and you can find me in the Graphisoft forums although I don't visit often I will get PM's to my email Pato99)
+3. The browser and Windows Defender will flag that .EXE installer and make it difficult to install with warnings, because it is not a common installer and it is not signed by a certificate authority. When downloading select Keep > Keep anyway, when installing, More Info > Install anyway. (You should never do this if you don't know the source of the installer, the full source code is available here to run a check or build yourself and you can find me in the Graphisoft forums [Pato99] although I don't visit often I will get PM's to my email)
 4. I'm open to feedback, ideas and donations (there is no donation portal yet)
 
 ## IMPORTANT GH AI Renderer users 
@@ -17,7 +17,7 @@ This repository is the GRAPHIHARD installer project. It holds the installer buil
 
 ## ⚠ Disclaimer — Read Before Installing
 
-**Use at your own risk.** The author is **not responsible** for any loss of data, work, or file corruption resulting from the use of these tools or objects. **Always back up your work and test before using in a live project.** Thise tools are in BETA testing and while useable, they are not yet full releases so there will be bugs, come back often to see if there are any updates or new plugins.
+**Use at your own risk.** The author is **not responsible** for any loss of data, work, or file corruption resulting from the use of these tools or objects. **Always back up your work and test before using in a live project.** Thise tools are in BETA testing and while useable, they are not yet full releases so there will be bugs, come back often to see if there are any updates or new plug-ins.
 
 If ArchiCAD misbehaves (freezes, crashes, or corrupts files) after installing these tools:
 
