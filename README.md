@@ -1,17 +1,23 @@
-# GRAPHIHARD TOOLS
+# GRAPHIHARD TOOLS BETA
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
 This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.0 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
-## IMPORTANT GH AI Renderer users. 
+## IMPORTANT All Users
+1. Close all ArchiCAD instances before running the installer
+2. Run the installer as administrator
+3. The browser and Windows Defender will flag that .EXE installer and make it difficult to install with warnings, because it is not a common installer and it is not signed by a certificate authority. When downloading select Keep > Keep anyway, when installing, More Info > Install anyway. (You should never do this if you don't know the source of the installer, the full source code is available here to run a check or build yourself and you can find me in the Graphisoft forums although I don't visit often I will get PM's to my email)
+4. I'm open to feedback, ideas and donations (there is no donation portal yet)
+
+## IMPORTANT GH AI Renderer users 
 1. When pasting in your OpenAI API secret there is a high chance of an extra space at the end of the string causing 401 error. Make sure 100% there is no space at the start or end of the key string
 2. For the image reference input, paste in the full path including the filename and extension. If you use Windows 11 'Copy file path', you must delete the quotation marks on both ends of the string (No quotations or spaces)
 3. Current API usage looks about 44 cents AUD per image and takes about 30-60 seconds to produce an image 09/Dec/26
 
 ## ⚠ Disclaimer — Read Before Installing
 
-**Use at your own risk.** The author is **not responsible** for any loss of data, work, or file corruption resulting from the use of these tools or objects. **Always back up your work and test before using in a live project.**
+**Use at your own risk.** The author is **not responsible** for any loss of data, work, or file corruption resulting from the use of these tools or objects. **Always back up your work and test before using in a live project.** Thise tools are in BETA testing and while useable, they are not yet full releases so there will be bugs, come back often to see if there are any updates or new plugins.
 
 If ArchiCAD misbehaves (freezes, crashes, or corrupts files) after installing these tools:
 
@@ -60,7 +66,7 @@ If you only want the objects, download those `.gsm` files from [`packages/`](pac
 
 ## Quick Start
 
-You do not have to build anything. There is an installer on the [Releases](../../releases) page, `GRAPHIHARD TOOLS.exe`, if you would rather download it and run it. Windows Defender may flag that file, because it is not a common installer and it is not signed by a certificate authority. The source code is here, so you can have it reviewed, including by an AI, and build it yourself from the steps further down.
+You do not have to build anything. There is an installer on the [Releases](../../releases) page, `GRAPHIHARD TOOLS.exe`, if you would rather download it and run it. The browser and Windows Defender will flag that file and make it difficult to install, because it is not a common installer and it is not signed by a certificate authority. The source code is here, so you can have it reviewed, including by an AI, and build it yourself from the steps further down.
 
 The installer also carries the example JSON files for the planning scheme, the code book, quick links, the checklist and the bench slab list. Use **Export examples**, or the **Examples** button on a tool, and choose the folder where you want to edit them.
 
