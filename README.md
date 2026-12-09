@@ -7,7 +7,7 @@ This repository is the GRAPHIHARD installer project. It holds the installer buil
 ## IMPORTANT All Users
 1. Close all ArchiCAD instances before running the installer
 2. Run the installer as administrator
-3. The browser and Windows Defender will flag that .EXE installer and make it difficult to install with warnings, because it is not a common installer and it is not signed by a certificate authority. When downloading select Keep > Keep anyway, when installing, More Info > Install anyway. (You should never do this if you don't know the source of the installer, the full source code is available here to run a check or build yourself and you can find me in the Graphisoft forums although I don't visit often I will get PM's to my email https://community.graphisoft.com/t5/user/viewprofilepage/user-id/14418)
+3. The browser and Windows Defender will flag that .EXE installer and make it difficult to install with warnings, because it is not a common installer and it is not signed by a certificate authority. When downloading select Keep > Keep anyway, when installing, More Info > Install anyway. (You should never do this if you don't know the source of the installer, the full source code is available here to run a check or build yourself and you can find me in the Graphisoft forums although I don't visit often I will get PM's to my email Pato99)
 4. I'm open to feedback, ideas and donations (there is no donation portal yet)
 
 ## IMPORTANT GH AI Renderer users 
