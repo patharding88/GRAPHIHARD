@@ -1,4 +1,5 @@
 #include "GHCheckDialog.hpp"
+#include "GHCheckSheets.hpp"
 #include "ResourceIds.hpp"
 #include "GhFiles.hpp"
 
@@ -67,7 +68,7 @@ std::string CurrentWhen ()
 	return GhWideToUtf8 (buf);
 }
 
-std::wstring PlanFolder ()
+std::wstring GhChecklistPlanFolder ()
 {
 	API_ProjectInfo info;
 	if (ACAPI_ProjectOperation_Project (&info) != NoError || info.untitled || info.projectPath == nullptr)
@@ -123,9 +124,8 @@ GHCheckDialog::GHCheckDialog () :
 	DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), PaletteGuid ()),
 	statusText (GetReference (), StatusId),
 	folderButton (GetReference (), FolderId),
-	saveButton (GetReference (), SaveId),
-	templateLabel (GetReference (), TemplateLabelId),
-	templatePopup (GetReference (), TemplatePopupId),
+	fileLabel (GetReference (), FileLabelId),
+	filePopup (GetReference (), FilePopupId),
 	stageLabel (GetReference (), StageLabelId),
 	stagePopup (GetReference (), StagePopupId),
 	headerText (GetReference (), HeaderId),
@@ -135,7 +135,7 @@ GHCheckDialog::GHCheckDialog () :
 {
 	Attach (*this);
 	AttachToAllItems (*this);
-	templatePopup.Attach (*this);
+	filePopup.Attach (*this);
 	stagePopup.Attach (*this);
 	notesEdit.Attach (*this);
 	BeginEventProcessing ();
@@ -194,105 +194,57 @@ void GHCheckDialog::PullNotes ()
 	list_.notes = UniToUtf8 (notesEdit.GetText ());
 }
 
-bool GHCheckDialog::JobLocked () const
+bool GHCheckDialog::FolderIsTemplates () const
 {
-	return jobSaved_ && !jobPath_.empty () && GhFileExists (jobPath_);
-}
-
-bool GHCheckDialog::IsTemplateFile (const std::wstring& path) const
-{
-	for (const std::wstring& file : templateFiles_) {
-		if (_wcsicmp (file.c_str (), path.c_str ()) == 0)
-			return true;
-	}
-	return false;
-}
-
-void GHCheckDialog::UpdateSaveButton ()
-{
-	if (JobLocked ()) {
-		saveButton.Disable ();
-		templatePopup.Disable ();
-	} else {
-		saveButton.Enable ();
-		templatePopup.Enable ();
-	}
-}
-
-short GHCheckDialog::TemplateToSave () const
-{
-	short selected = templatePopup.GetSelectedItem ();
-	if (selected < 1 && templatePopup.GetItemCount () > 0 && !templateFiles_.empty ())
-		selected = 1;
-	if (selected < 1 || static_cast<size_t> (selected) > templateFiles_.size ())
-		return 0;
-	return selected;
-}
-
-bool GHCheckDialog::LoadTemplateAt (short index)
-{
-	if (index < 1 || static_cast<size_t> (index) > templateFiles_.size ()) {
-		SetStatus (L"Choose a template before you save it to the job.", true);
+	const std::wstring templates = GhResolveFolder (L"GH Checklist", L"");
+	if (templates.empty () || checklistFolder_.empty ())
 		return false;
-	}
+	return _wcsicmp (templates.c_str (), checklistFolder_.c_str ()) == 0;
+}
+
+bool GHCheckDialog::LoadChecklistFile (const std::wstring& path)
+{
 	std::string error;
 	Checklist parsed;
-	if (!LoadChecklist (GhReadUtf8 (templateFiles_[static_cast<size_t> (index - 1)]), parsed, error)) {
+	if (!LoadChecklist (GhReadUtf8 (path), parsed, error)) {
 		SetStatus (GhUtf8ToWide (error), true);
+		fileOpen_ = false;
 		return false;
 	}
 	list_ = parsed;
+	jobPath_ = path;
+	fileOpen_ = true;
 	const bool was = applying_;
 	applying_ = true;
-	if (templatePopup.GetSelectedItem () != index)
-		templatePopup.SelectItem (index);
 	FillStages ();
 	if (stagePopup.GetItemCount () > 0)
 		stagePopup.SelectItem (1);
 	notesEdit.SetText (ToUni (list_.notes));
 	ShowStage ();
 	applying_ = was;
+	SetStatus (L"Notes and ticks are saved in the checklist file you have open.", false);
 	return true;
 }
 
-bool IsJobChecklistFile (const std::wstring& path);
-
-bool GHCheckDialog::WriteJob (bool create)
+bool GHCheckDialog::WriteJob ()
 {
 	PullNotes ();
-	if (jobPath_.empty ()) {
-		const std::wstring plan = PlanFolder ();
-		if (plan.empty ()) {
-			SetStatus (L"Save the PLN first. The job checklist is kept in the same folder as the plan.", true);
-			return false;
-		}
-		jobPath_ = plan + L"\\GH Checklist.json";
-	}
-	if (!create && !GhFileExists (jobPath_)) {
-		jobSaved_ = false;
-		replacing_ = false;
-		jobTemplate_.clear ();
-		UpdateSaveButton ();
-		SetStatus (L"GH Checklist.json was removed from the plan folder. Press Save to job when you want it written again.", true);
+	if (jobPath_.empty () || !fileOpen_)
+		return false;
+	if (!GhFileExists (jobPath_)) {
+		fileOpen_ = false;
+		SetStatus (L"That checklist file is no longer in the folder.", true);
 		return false;
 	}
-	if (list_.stages.empty ()) {
-		SetStatus (L"Choose a template before you save it to the job.", true);
-		return false;
-	}
-	if (!IsJobChecklistFile (jobPath_) || IsTemplateFile (jobPath_)) {
-		SetStatus (L"The checklist will not change a template file. Save to job writes GH Checklist.json beside the plan.", true);
+	if (FolderIsTemplates ()) {
+		SetStatus (L"This folder is the template folder. Open the folder beside the plan. Templates stay unchanged.", true);
 		return false;
 	}
 	if (!GhWriteUtf8 (jobPath_, SaveChecklist (list_))) {
-		SetStatus (L"Could not write GH Checklist.json beside the plan.", true);
+		SetStatus (L"Could not write the checklist file.", true);
 		return false;
 	}
-	jobSaved_ = true;
-	replacing_ = false;
-	jobTemplate_ = list_.templateName;
-	UpdateSaveButton ();
-	SetStatus (L"Notes and ticks are in GH Checklist.json beside the plan.", false);
+	SetStatus (L"Notes and ticks are saved in the checklist file you have open.", false);
 	return true;
 }
 
@@ -371,190 +323,114 @@ void GHCheckDialog::ShowStage ()
 	}
 }
 
-bool IsJobChecklistFile (const std::wstring& path)
-{
-	std::wstring name = FileStem (path);
-	for (wchar_t& c : name)
-		c = static_cast<wchar_t> (::towlower (c));
-	return name == L"gh checklist";
-}
-
-void GHCheckDialog::Reload ()
-{
-	applying_ = true;
-	templateFolder_ = GhResolveFolder (L"GH Checklist", L"");
-	const bool folderOk = GhFolderExists (templateFolder_);
-	templateFiles_.clear ();
-	if (folderOk) {
-		for (const std::wstring& file : GhListJson (templateFolder_)) {
-			if (!IsJobChecklistFile (file))
-				templateFiles_.push_back (file);
-		}
-	}
-
-	while (templatePopup.GetItemCount () > 0)
-		templatePopup.DeleteItem (templatePopup.GetItemCount ());
-	std::vector<std::string> labels;
-	for (const std::wstring& file : templateFiles_) {
-		Checklist parsed;
-		std::string error;
-		std::string label = GhWideToUtf8 (FileStem (file));
-		if (LoadChecklist (GhReadUtf8 (file), parsed, error) && !parsed.templateName.empty ())
-			label = parsed.templateName;
-		labels.push_back (label);
-		templatePopup.AppendItem ();
-		templatePopup.SetItemText (templatePopup.GetItemCount (), ToUni (label));
-	}
-
-	jobPath_.clear ();
-	jobSaved_ = false;
-	replacing_ = false;
-	jobTemplate_.clear ();
-	list_ = Checklist ();
-	const std::wstring plan = PlanFolder ();
-	if (!plan.empty ())
-		jobPath_ = plan + L"\\GH Checklist.json";
-
-	std::wstring note = L"Preview only. Press Save to job to write GH Checklist.json beside the plan.";
-	bool problem = templateFiles_.empty ();
-	bool loadedJob = false;
-	if (templateFiles_.empty ())
-		note = L"Checklist Settings chooses the folder that holds the templates.";
-	if (!jobPath_.empty () && GhFileExists (jobPath_)) {
-		std::string error;
-		if (LoadChecklist (GhReadUtf8 (jobPath_), list_, error)) {
-			jobSaved_ = true;
-			jobTemplate_ = list_.templateName;
-			loadedJob = true;
-			note = L"This job has a checklist beside the plan. The template list is closed.";
-			problem = false;
-		} else {
-			note = GhUtf8ToWide (error);
-			problem = true;
-		}
-	}
-
-	short match = 0;
-	if (!list_.templateName.empty ()) {
-		for (short i = 0; i < static_cast<short> (labels.size ()); ++i) {
-			if (labels[static_cast<size_t> (i)] == list_.templateName)
-				match = static_cast<short> (i + 1);
-		}
-		if (match == 0 && jobSaved_) {
-			templatePopup.AppendItem ();
-			match = templatePopup.GetItemCount ();
-			templatePopup.SetItemText (match, ToUni (list_.templateName));
-		}
-	}
-	if (match == 0 && !templateFiles_.empty ())
-		match = 1;
-	if (match > 0)
-		templatePopup.SelectItem (match);
-
-	const bool jobFilePresent = !jobPath_.empty () && GhFileExists (jobPath_);
-	if (loadedJob) {
-		FillStages ();
-		if (stagePopup.GetItemCount () > 0)
-			stagePopup.SelectItem (1);
-		notesEdit.SetText (ToUni (list_.notes));
-		ShowStage ();
-	} else if (!templateFiles_.empty () && !jobFilePresent) {
-		if (!LoadTemplateAt (match))
-			problem = true;
-		else
-			note = L"Preview only. Save to job copies it beside the plan and leaves the template file unchanged.";
-	} else {
-		FillStages ();
-		ShowStage ();
-	}
-	SetStatus (note, problem);
-	UpdateSaveButton ();
-	applying_ = false;
-}
-
-void GHCheckDialog::ChooseTemplateFolder ()
+void GhChooseTemplateFolder ()
 {
 	const std::wstring picked = GhPickFolder (L"Choose the folder that holds the checklist templates");
 	if (picked.empty ())
 		return;
 	GhRememberPath (L"GH Checklist", picked);
+	if (GHCreateDialog::HasInstance () && GHCreateDialog::GetInstance ().IsVisible ())
+		GHCreateDialog::GetInstance ().ShowPalette ();
+	if (GHOverwriteDialog::HasInstance () && GHOverwriteDialog::GetInstance ().IsVisible ())
+		GHOverwriteDialog::GetInstance ().ShowPalette ();
+}
+
+std::wstring GHCheckDialog::CurrentChecklistPath () const
+{
+	return fileOpen_ ? jobPath_ : std::wstring ();
+}
+
+void GHCheckDialog::AdoptChecklist (const std::wstring& path, bool show)
+{
+	jobPath_ = path;
+	checklistFolder_ = ParentFolder (path);
+	planFolder_ = GhChecklistPlanFolder ();
+	folderChosen_ = !planFolder_.empty () && _wcsicmp (checklistFolder_.c_str (), planFolder_.c_str ()) != 0;
+	if (show)
+		ShowPalette ();
 	Reload ();
+}
+
+void GHCheckDialog::Reload ()
+{
+	applying_ = true;
+	const std::wstring plan = GhChecklistPlanFolder ();
+	if (_wcsicmp (plan.c_str (), planFolder_.c_str ()) != 0) {
+		planFolder_ = plan;
+		folderChosen_ = false;
+		checklistFolder_.clear ();
+	}
+	if (!folderChosen_)
+		checklistFolder_ = planFolder_;
+
+	const std::wstring keep = jobPath_;
+	checklistFiles_.clear ();
+	while (filePopup.GetItemCount () > 0)
+		filePopup.DeleteItem (filePopup.GetItemCount ());
+	if (GhFolderExists (checklistFolder_))
+		checklistFiles_ = GhListJson (checklistFolder_);
+	for (const std::wstring& file : checklistFiles_) {
+		filePopup.AppendItem ();
+		filePopup.SetItemText (filePopup.GetItemCount (), ToUni (FileStem (file)));
+	}
+
+	short match = 0;
+	if (!keep.empty ()) {
+		for (short i = 0; i < static_cast<short> (checklistFiles_.size ()); ++i) {
+			if (_wcsicmp (checklistFiles_[static_cast<size_t> (i)].c_str (), keep.c_str ()) == 0)
+				match = static_cast<short> (i + 1);
+		}
+	}
+	if (match == 0 && !checklistFiles_.empty ())
+		match = 1;
+
+	list_ = Checklist ();
+	fileOpen_ = false;
+	jobPath_.clear ();
+	std::wstring note = L"Open chooses the checklist folder. It starts as the folder beside the plan.";
+	bool problem = checklistFolder_.empty ();
+	if (checklistFolder_.empty ())
+		note = L"Save the PLN first, or press Open and choose the checklist folder.";
+	else if (checklistFiles_.empty ())
+		note = L"No checklists in this folder. Create checklist adds one from a template.";
+	else if (FolderIsTemplates ()) {
+		note = L"This is the template folder. Open the folder beside the plan so the templates stay unchanged.";
+		problem = true;
+	}
+
+	if (match > 0)
+		filePopup.SelectItem (match);
+	applying_ = false;
+	if (match > 0 && !FolderIsTemplates ())
+		LoadChecklistFile (checklistFiles_[static_cast<size_t> (match - 1)]);
+	else {
+		FillStages ();
+		ShowStage ();
+		notesEdit.SetText (ToUni (std::string ()));
+		SetStatus (note, problem);
+	}
 }
 
 void GHCheckDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
-	if (ev.GetSource () == &folderButton) {
-		ChooseTemplateFolder ();
+	if (ev.GetSource () != &folderButton)
 		return;
-	}
-	if (ev.GetSource () != &saveButton)
-		return;
-	if (JobLocked ())
-		return;
-	const std::wstring plan = PlanFolder ();
-	if (plan.empty ()) {
-		SetStatus (L"Save the PLN first. The job checklist is kept in the same folder as the plan.", true);
-		return;
-	}
-	if (GhFileExists (plan + L"\\GH Checklist.json") && !jobSaved_) {
-		SetStatus (L"GH Checklist.json beside the plan could not be read. Rename it if you want a new one.", true);
-		return;
-	}
-	if (list_.stages.empty () && !LoadTemplateAt (TemplateToSave ()))
-		return;
-	jobPath_ = plan + L"\\GH Checklist.json";
-	if (IsTemplateFile (jobPath_)) {
-		SetStatus (L"The checklist will not change a template file.", true);
-		return;
-	}
-	WriteJob (true);
-}
-
-void GHCheckDialog::OverwriteJobChecklist ()
-{
-	if (!IsVisible ())
-		ShowPalette ();
-	const std::wstring plan = PlanFolder ();
-	if (plan.empty ()) {
-		SetStatus (L"Save the PLN first. The job checklist is kept in the same folder as the plan.", true);
-		return;
-	}
-	const std::wstring picked = GhPickJsonFile (L"Choose a template to copy onto this job. The template file is not changed.");
+	const std::wstring picked = GhPickFolder (L"Choose the folder that holds the checklists");
 	if (picked.empty ())
 		return;
-	if (IsJobChecklistFile (picked)) {
-		SetStatus (L"Choose a template file. GH Checklist.json beside the plan is the job copy.", true);
-		return;
-	}
-	std::string error;
-	Checklist parsed;
-	if (!LoadChecklist (GhReadUtf8 (picked), parsed, error)) {
-		SetStatus (GhUtf8ToWide (error), true);
-		return;
-	}
-	list_ = parsed;
-	applying_ = true;
-	FillStages ();
-	if (stagePopup.GetItemCount () > 0)
-		stagePopup.SelectItem (1);
-	notesEdit.SetText (ToUni (list_.notes));
-	ShowStage ();
-	applying_ = false;
-	jobPath_ = plan + L"\\GH Checklist.json";
-	replacing_ = false;
-	if (WriteJob (true))
-		SetStatus (L"The job checklist was replaced with that template. The template file was left unchanged.", false);
+	checklistFolder_ = picked;
+	folderChosen_ = true;
+	jobPath_.clear ();
+	fileOpen_ = false;
+	Reload ();
 }
 
 void GHCheckDialog::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 {
 	if (applying_)
 		return;
-	if (!JobLocked ()) {
-		jobSaved_ = false;
-		jobTemplate_.clear ();
-		UpdateSaveButton ();
-		SetStatus (L"Press Save to job before you tick a row. That writes GH Checklist.json beside the plan.", true);
+	if (!fileOpen_) {
+		SetStatus (L"Choose a checklist file in this folder first.", true);
 		return;
 	}
 	const int row = ev.GetListItem () - 1;
@@ -564,7 +440,7 @@ void GHCheckDialog::ListBoxClicked (const DG::ListBoxClickEvent& ev)
 	if (!ToggleItem (list_, ref.stage, ref.item, CurrentInitials (), CurrentWhen ()))
 		return;
 	ShowStage ();
-	WriteJob (false);
+	WriteJob ();
 }
 
 void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent& ev)
@@ -575,25 +451,13 @@ void GHCheckDialog::PopUpChanged (const DG::PopUpChangeEvent& ev)
 		ShowStage ();
 		return;
 	}
-	if (JobLocked ()) {
-		applying_ = true;
-		for (short i = 1; i <= templatePopup.GetItemCount (); ++i) {
-			if (UniToUtf8 (templatePopup.GetItemText (i)) == jobTemplate_) {
-				templatePopup.SelectItem (i);
-				break;
-			}
-		}
-		applying_ = false;
-		SetStatus (L"This job already has a checklist. The template list stays closed.", false);
+	const short selected = filePopup.GetSelectedItem ();
+	if (selected < 1 || static_cast<size_t> (selected) > checklistFiles_.size ())
 		return;
-	}
-	const short selected = templatePopup.GetSelectedItem ();
-	if (selected < 1 || static_cast<size_t> (selected) > templateFiles_.size ())
-		return;
-	if (!LoadTemplateAt (selected))
-		return;
-	replacing_ = false;
-	SetStatus (L"Preview only. Save to job copies it beside the plan and leaves the template file unchanged.", false);
+	const std::wstring next = checklistFiles_[static_cast<size_t> (selected - 1)];
+	if (fileOpen_ && _wcsicmp (next.c_str (), jobPath_.c_str ()) != 0)
+		WriteJob ();
+	LoadChecklistFile (next);
 }
 
 void GHCheckDialog::TextEditChanged (const DG::TextEditChangeEvent& ev)
@@ -601,14 +465,14 @@ void GHCheckDialog::TextEditChanged (const DG::TextEditChangeEvent& ev)
 	if (applying_ || ev.GetSource () != &notesEdit)
 		return;
 	PullNotes ();
-	if (JobLocked ())
-		WriteJob (false);
+	if (fileOpen_)
+		WriteJob ();
 }
 
 void GHCheckDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
 {
-	if (jobSaved_ && !replacing_)
-		WriteJob (false);
+	if (fileOpen_)
+		WriteJob ();
 	Hide ();
 	*accepted = true;
 }
@@ -626,8 +490,7 @@ void GHCheckDialog::PanelResized (const DG::PanelResizeEvent& ev)
 	BeginMoveResizeItems ();
 	statusText.Resize (dx, 0);
 	folderButton.Move (dx, 0);
-	saveButton.Move (dx, 0);
-	templatePopup.Resize (dx, 0);
+	filePopup.Resize (dx, 0);
 	stagePopup.Resize (dx, 0);
 	headerText.Resize (dx, 0);
 	itemList.Resize (dx, dy);

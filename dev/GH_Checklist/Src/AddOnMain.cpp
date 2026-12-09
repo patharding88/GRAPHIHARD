@@ -5,6 +5,7 @@
 #include "RS.hpp"
 #include "DGModule.hpp"
 #include "GHCheckDialog.hpp"
+#include "GHCheckSheets.hpp"
 
 static const GSResID AddOnInfoID = ID_ADDON_INFO;
 static const Int32 AddOnNameID = 1;
@@ -12,15 +13,9 @@ static const Int32 AddOnDescriptionID = 2;
 
 static const short AddOnMenuID = ID_ADDON_MENU;
 static const Int32 CmdShowChecklist = 1;
-static const Int32 CmdSettings = 2;
+static const Int32 CmdCreate = 2;
 static const Int32 CmdOverwrite = 3;
-
-static void EnsureChecklist ()
-{
-	if (!GHCheckDialog::HasInstance ())
-		GHCheckDialog::CreateInstance ();
-	GHCheckDialog::GetInstance ().ShowPalette ();
-}
+static const Int32 CmdTemplateFolder = 4;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
@@ -31,16 +26,24 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 		case CmdShowChecklist:
 			if (GHCheckDialog::HasInstance () && GHCheckDialog::GetInstance ().IsVisible ())
 				GHCheckDialog::GetInstance ().HidePalette ();
-			else
-				EnsureChecklist ();
+			else {
+				if (!GHCheckDialog::HasInstance ())
+					GHCheckDialog::CreateInstance ();
+				GHCheckDialog::GetInstance ().ShowPalette ();
+			}
 			break;
-		case CmdSettings:
-			EnsureChecklist ();
-			GHCheckDialog::GetInstance ().ChooseTemplateFolder ();
+		case CmdCreate:
+			if (!GHCreateDialog::HasInstance ())
+				GHCreateDialog::CreateInstance ();
+			GHCreateDialog::GetInstance ().ShowPalette ();
 			break;
 		case CmdOverwrite:
-			EnsureChecklist ();
-			GHCheckDialog::GetInstance ().OverwriteJobChecklist ();
+			if (!GHOverwriteDialog::HasInstance ())
+				GHOverwriteDialog::CreateInstance ();
+			GHOverwriteDialog::GetInstance ().ShowPalette ();
+			break;
+		case CmdTemplateFolder:
+			GhChooseTemplateFolder ();
 			break;
 		default:
 			break;
@@ -53,6 +56,8 @@ static GSErrCode NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/
 	switch (notifID) {
 		case APINotify_Quit:
 			GHCheckDialog::DestroyInstance ();
+			GHCreateDialog::DestroyInstance ();
+			GHOverwriteDialog::DestroyInstance ();
 			break;
 	}
 	return NoError;
@@ -93,6 +98,22 @@ GSErrCode Initialize (void)
 			API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
 			API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
 		GSGuid2APIGuid (GHCheckDialog::PaletteGuid ()));
+	if (palErr == NoError)
+		palErr = ACAPI_RegisterModelessWindow (
+			GHCreateDialog::PaletteRefId (),
+			GHCreateDialog::PaletteControlCallBack,
+			API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
+			GSGuid2APIGuid (GHCreateDialog::PaletteGuid ()));
+	if (palErr == NoError)
+		palErr = ACAPI_RegisterModelessWindow (
+			GHOverwriteDialog::PaletteRefId (),
+			GHOverwriteDialog::PaletteControlCallBack,
+			API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
+			GSGuid2APIGuid (GHOverwriteDialog::PaletteGuid ()));
 	if (palErr != NoError)
 		DBPrintf ("GH Checklist: Initialize() ACAPI_RegisterModelessWindow failed\n");
 
@@ -102,5 +123,7 @@ GSErrCode Initialize (void)
 GSErrCode FreeData (void)
 {
 	GHCheckDialog::DestroyInstance ();
+	GHCreateDialog::DestroyInstance ();
+	GHOverwriteDialog::DestroyInstance ();
 	return NoError;
 }

@@ -17,6 +17,9 @@
 #include <string>
 #include <vector>
 
+std::wstring GhChecklistPlanFolder ();
+void GhChooseTemplateFolder ();
+
 class GHCheckDialog final : public DG::Palette,
                             public DG::PanelObserver,
                             public DG::CompoundItemObserver,
@@ -29,22 +32,20 @@ class GHCheckDialog final : public DG::Palette,
 	{
 		StatusId = 1,
 		FolderId = 2,
-		SaveId = 3,
-		TemplateLabelId = 4,
-		TemplatePopupId = 5,
-		StageLabelId = 6,
-		StagePopupId = 7,
-		HeaderId = 8,
-		ListId = 9,
-		NotesLabelId = 10,
-		NotesEditId = 11
+		FileLabelId = 3,
+		FilePopupId = 4,
+		StageLabelId = 5,
+		StagePopupId = 6,
+		HeaderId = 7,
+		ListId = 8,
+		NotesLabelId = 9,
+		NotesEditId = 10
 	};
 
 	DG::LeftText statusText;
 	DG::Button folderButton;
-	DG::Button saveButton;
-	DG::LeftText templateLabel;
-	DG::PopUp templatePopup;
+	DG::LeftText fileLabel;
+	DG::PopUp filePopup;
 	DG::LeftText stageLabel;
 	DG::PopUp stagePopup;
 	DG::LeftText headerText;
@@ -59,14 +60,14 @@ class GHCheckDialog final : public DG::Palette,
 	};
 
 	Checklist list_;
-	std::vector<std::wstring> templateFiles_;
+	std::vector<std::wstring> checklistFiles_;
 	std::vector<RowRef> rowRefs_;
-	std::wstring templateFolder_;
+	std::wstring checklistFolder_;
+	std::wstring planFolder_;
 	std::wstring jobPath_;
-	std::string jobTemplate_;
+	bool folderChosen_ = false;
 	bool applying_ = false;
-	bool jobSaved_ = false;
-	bool replacing_ = false;
+	bool fileOpen_ = false;
 
 	static GS::Ref<GHCheckDialog> instance;
 	GHCheckDialog ();
@@ -75,12 +76,9 @@ class GHCheckDialog final : public DG::Palette,
 	void FillStages ();
 	void ShowStage ();
 	void PullNotes ();
-	void UpdateSaveButton ();
-	bool JobLocked () const;
-	bool IsTemplateFile (const std::wstring& path) const;
-	bool WriteJob (bool create);
-	short TemplateToSave () const;
-	bool LoadTemplateAt (short index);
+	bool LoadChecklistFile (const std::wstring& path);
+	bool WriteJob ();
+	bool FolderIsTemplates () const;
 	void SetStatus (const std::wstring& text, bool problem);
 	std::string CurrentInitials () const;
 
@@ -98,8 +96,8 @@ public:
 
 	void ShowPalette ();
 	void HidePalette ();
-	void ChooseTemplateFolder ();
-	void OverwriteJobChecklist ();
+	std::wstring CurrentChecklistPath () const;
+	void AdoptChecklist (const std::wstring& path, bool show);
 
 	virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
 	virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;

@@ -165,14 +165,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.12
-          name: GRAPHIHARD TOOLS 0.4.12
+          tag_name: v0.4.13
+          name: GRAPHIHARD TOOLS 0.4.13
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            GH Checklist 1.1.8 closes the template list and Save to job once GH Checklist.json is beside the plan. Ticks stay in that job file. The template files are left unchanged. Close ArchiCAD and press Update.
+            GH Checklist 1.1.9 splits the palettes. The checklist lists the JSON files beside the plan. Create checklist saves a template under a new name. Overwrite job checklist is its own palette and closes when it finishes. Set Template Folder replaces Checklist Settings. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true

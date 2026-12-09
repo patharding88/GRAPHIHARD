@@ -12,20 +12,45 @@ GraphiHard
 /* [   ] */		"GRAPHIHARD"
 /* [   ] */		"GH Checklist"
 /* [  1] */		"Show checklist^ES^EE^EI^ED^EW^E3^EL"
-/* [  2] */		"Checklist Settings^ES^EE^EI^ED^EW^E3^EL"
-/* [  3] */		"Overwrite job checklist with new template^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"Create checklist^ES^EE^EI^ED^EW^E3^EL"
+/* [  3] */		"Overwrite job checklist^ES^EE^EI^ED^EW^E3^EL"
+/* [  4] */		"Set Template Folder^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  620  "GH Checklist" {
-/* [  1] */	LeftText                   12    8  350   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    376    8   96   24   LargePlain frame BevelEdge "Open"
-/* [  3] */	Button                    476    8  152   24   LargePlain frame BevelEdge "Save to job"
-/* [  4] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Template"
-/* [  5] */	PopupControl               88   40  540   22   160  4
-/* [  6] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
-/* [  7] */	PopupControl               88   68  540   22   160  4
-/* [  8] */	LeftText                   12   98  616   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by     When"
-/* [  9] */	SingleSelList              12  116  616  240   LargePlain PartialItems VScroll 16
-/* [ 10] */	LeftText                   12  364  616   16   SmallPlain vCenter | noTrunc Default "Notes"
-/* [ 11] */	MultiLineEdit              12  382  616  220   SmallPlain frame | update | absolute | editable VScroll
+/* [  1] */	LeftText                   12    8  500   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    532    8   96   24   LargePlain frame BevelEdge "Open"
+/* [  3] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Checklist"
+/* [  4] */	PopupControl               88   40  540   22   160  4
+/* [  5] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
+/* [  6] */	PopupControl               88   68  540   22   160  4
+/* [  7] */	LeftText                   12   98  616   16   SmallPlain vCenter | noTrunc Default "Check     Item     Signed by     When"
+/* [  8] */	SingleSelList              12  116  616  240   LargePlain PartialItems VScroll 16
+/* [  9] */	LeftText                   12  364  616   16   SmallPlain vCenter | noTrunc Default "Notes"
+/* [ 10] */	MultiLineEdit              12  382  616  220   SmallPlain frame | update | absolute | editable VScroll
+}
+
+'GDLG' ID_CREATE_PALETTE Palette | topCaption | close  12  12  460  176  "Create checklist" {
+/* [  1] */	LeftText                   12    8  436   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	LeftText                   12   44   72   22   SmallPlain vCenter | noTrunc Default "Template"
+/* [  3] */	PopupControl               88   44  360   22   160  4
+/* [  4] */	LeftText                   12   74   72   22   SmallPlain vCenter | noTrunc Default "Name"
+/* [  5] */	TextEdit                   88   74  360   22   SmallPlain frame | update | absolute | editable 80
+/* [  6] */	Button                    296  108  152   24   LargePlain frame BevelEdge "Save to job"
+}
+
+'DLGH' ID_CREATE_PALETTE DLG_GHCreate {
+1  ""  StaticText_0
+2  ""  StaticText_1
+3  ""  PopupControl_0
+4  ""  StaticText_2
+5  ""  CreateChecklistName
+6  ""  Button_0
+}
+
+'GDLG' ID_OVERWRITE_PALETTE Palette | topCaption | close  12  12  460  140  "Overwrite checklist" {
+/* [  1] */	LeftText                   12    8  436   28   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	LeftText                   12   44   72   22   SmallPlain vCenter | noTrunc Default "Template"
+/* [  3] */	PopupControl               88   44  360   22   160  4
+/* [  4] */	Button                    296   80  152   24   LargePlain frame BevelEdge "Overwrite"
 }

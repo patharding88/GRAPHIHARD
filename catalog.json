@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.12",
+  "version": "0.4.13",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -122,11 +122,11 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.8",
+      "version": "1.1.9",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: the template list is only open before a job checklist exists. Save to job copies one template beside the PLN, then the list and Save to job close. Ticks stay in that job file. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: Open lists the JSON files beside the plan. Create checklist copies a template under a new name. Overwrite job checklist uses its own palette. Set Template Folder keeps the templates separate. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
       },
