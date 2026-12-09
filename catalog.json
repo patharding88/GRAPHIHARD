@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.14",
+  "version": "0.4.15",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -61,11 +61,11 @@
       "id": "ghplanningscheme",
       "name": "GH Planning Scheme",
       "kind": "apx",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": "planningscheme",
       "min_version": 28,
       "max_version": 28,
-      "description": "Planning scheme palette: categories, groups and clickable links from a JSON file, in the same shape as the XML Editor. Export the example and point Location at it once you have edited the file. v1 build targets ArchiCAD 28 only.",
+      "description": "Planning scheme palette: QDC, Queensland mapping and the council links for Brisbane, Moreton Bay, Sunshine Coast, Ipswich, Somerset, Logan, Redland, Gold Coast, Noosa and Gympie. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHPlanningScheme_28.apx"
       },

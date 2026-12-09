@@ -166,16 +166,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.14
-          name: GRAPHIHARD TOOLS 0.4.14
+          tag_name: v0.4.15
+          name: GRAPHIHARD TOOLS 0.4.15
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            Choose ArchiCAD folder and browse to the ArchiCAD folder, for example C:\Program Files\Graphisoft\Archicad 28. That is the folder that contains Archicad.exe. Add-Ons is not the folder to pick. Close ArchiCAD before installing.
-
-            GH Checklist 1.1.10 adds Refresh on the checklist palette, so the JSON files in the open folder can be reloaded.
+            GH Planning Scheme 1.1.1 loads the council links from the schedule, covering Brisbane, Moreton Bay, the Sunshine Coast, Ipswich, Somerset, Logan, Redland, the Gold Coast, Noosa and Gympie, with the QDC parts. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true

@@ -18,11 +18,13 @@ int main ()
 	std::vector<SchemeCategory> cats;
 	std::string error;
 	Expect (LoadScheme (DefaultSchemeJson (), cats, error), error.c_str ());
-	Expect (cats.size () == 2, "two categories");
+	Expect (cats.size () == 3, "three categories");
 	Expect (cats[0].name == "QDC", "QDC category");
 	Expect (!cats[0].groups.empty () && cats[0].groups[0].name == "Mandatory", "Mandatory group");
 	Expect (!cats[0].groups[0].items.empty () && cats[0].groups[0].items[0].name == "MP 1.1", "MP 1.1");
-	Expect (cats[0].groups[0].items[0].url.find ("queensland-development-code") != std::string::npos, "QDC link");
+	Expect (cats[0].groups[0].items[0].url.find ("queensland-housing-code") != std::string::npos, "QDC link");
+	Expect (cats[2].name == "Councils", "council category");
+	Expect (!cats[2].groups.empty () && cats[2].groups[0].name == "Brisbane (BCC)", "Brisbane group");
 	Expect (!LoadScheme ("[]", cats, error), "rejects an array");
 	if (fails) {
 		std::cerr << fails << " failed\n";
