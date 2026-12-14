@@ -251,6 +251,8 @@ GHYouTubeDialog::GHYouTubeDialog () :
     // and if it gets through anyway the palette comes back to the video.
     browser.onUrlWillChange += [this] (const DG::BrowserBase&, const DG::BrowserURLChangeArg& arg) -> bool
     {
+        if (quieting)
+            return true;
         const std::wstring url = GS::ToWString (arg.newURL);
         if (IsYouTubeFamily (url))
             return true;
@@ -261,7 +263,7 @@ GHYouTubeDialog::GHYouTubeDialog () :
     };
     browser.onUrlChanged += [this] (const DG::BrowserBase&, const DG::BrowserURLChangeArg& arg)
     {
-        if (restoring)
+        if (restoring || quieting)
             return;
         const std::wstring url = GS::ToWString (arg.newURL);
         std::wstring id;
@@ -289,11 +291,40 @@ GHYouTubeDialog::~GHYouTubeDialog ()
 
 void GHYouTubeDialog::ShowPalette ()
 {
+    const bool bringVideoBack = quieting || !playerShowing;
+    quieting = false;
     Show ();
+    if (!bringVideoBack)
+        return;
+    std::wstring id = currentVideoId.empty () ? ReadSavedId () : currentVideoId;
+    if (id.empty ())
+        id = kStarterId;
+    currentVideoId.clear ();
+    playerShowing = false;
+    ShowVideo (id);
+}
+
+void GHYouTubeDialog::StopPlayback ()
+{
+    quieting = true;
+    playerShowing = false;
+    browser.StopLoad ();
+    browser.ExecuteJS (GS::UniString (
+        L"(function(){"
+        L"var media=document.querySelectorAll('video,audio');"
+        L"for(var i=0;i<media.length;i++){try{media[i].pause();media[i].muted=true;media[i].volume=0;}catch(e){}}"
+        L"var player=document.getElementById('movie_player');"
+        L"if(player&&player.pauseVideo){try{player.pauseVideo();}catch(e){}}"
+        L"if(player&&player.mute){try{player.mute();}catch(e){}}"
+        L"})();"));
+    browser.LoadHTML (GS::UniString (L"<html><body style=\"margin:0;background:#111\"></body></html>"));
+    browser.LoadURL (GS::UniString (L"about:blank"));
 }
 
 void GHYouTubeDialog::HidePalette ()
 {
+    if (!quieting)
+        StopPlayback ();
     Hide ();
 }
 
@@ -337,9 +368,9 @@ void GHYouTubeDialog::ResetPlayer ()
 
 void GHYouTubeDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
 {
-    // Closing hides the palette; the instance survives and can be re-shown
-    // from the Options menu or the palette bar.
-    Hide ();
+    // Closing hides the palette. The page is cleared first so the video
+    // does not keep playing after the palette has gone.
+    HidePalette ();
     *accepted = true;
 }
 

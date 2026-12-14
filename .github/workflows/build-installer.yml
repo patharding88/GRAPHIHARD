@@ -166,14 +166,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.18
-          name: GRAPHIHARD TOOLS 0.4.18
+          tag_name: v0.4.19
+          name: GRAPHIHARD TOOLS 0.4.19
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            Quick Links, Checklist, Planning Scheme and Code Book each have an editor under the plugin menu, so a line can be changed and a new template can be saved beside the old one. YouTube opens the watch page, and Reset YouTube brings the first video back. Mod Manager lists other drawing and image files while Other files is held down, and it can save the selection or the marquee as a module. Close ArchiCAD and press Update.
+            YouTube stops when the palette is closed. Mod Manager lists files with MOD, CAD, 3D, IMG and PDF switches, and Save selection and Save marquee ask for the name and folder. Quick Links uses QL File Location for the JSON file. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true

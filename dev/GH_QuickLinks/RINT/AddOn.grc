@@ -6,13 +6,13 @@ GraphiHard
 #include "ResourceIds.hpp"
 'STR#' ID_ADDON_INFO "Add-on Name and Description" {
 /* [  1] */		"GH Quick Links"
-/* [  2] */		"Quick links palette: small buttons in five columns, loaded from a JSON file. Choose the file from Quick Links Settings. ArchiCAD 28."
+/* [  2] */		"Quick links palette: small buttons in five columns, loaded from a JSON file. Choose the file from QL File Location. ArchiCAD 28."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [   ] */		"GH Quick Links"
 /* [  1] */		"Show quick links^ES^EE^EI^ED^EW^E3^EL"
-/* [  2] */		"Quick Links Settings^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"QL File Location^ES^EE^EI^ED^EW^E3^EL"
 /* [  3] */		"Edit quick links^ES^EE^EI^ED^EW^E3^EL"
 }
 

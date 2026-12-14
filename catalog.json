@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.18",
+  "version": "0.4.19",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -106,11 +106,11 @@
       "id": "ghquicklinks",
       "name": "GH Quick Links",
       "kind": "apx",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "icon": "quicklinks",
       "min_version": 28,
       "max_version": 28,
-      "description": "Quick links palette: small buttons in five columns from a JSON file. Show quick links, Quick Links Settings and Edit quick links sit in the GH Quick Links menu. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
+      "description": "Quick links palette: small buttons in five columns from a JSON file. Show quick links, QL File Location and Edit quick links sit in the GH Quick Links menu. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHQuickLinks_28.apx"
       },
@@ -155,11 +155,11 @@
       "id": "ghyoutube",
       "name": "GH YouTube",
       "kind": "apx",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "icon": "youtube",
       "min_version": 28,
       "max_version": 28,
-      "description": "YouTube palette: the watch page fills the palette and stays on that video. A link out to a YouTube app or another website is refused, and Reset YouTube in the GRAPHIHARD menu opens the first video again. v1 build targets ArchiCAD 28 only.",
+      "description": "YouTube palette: the watch page fills the palette and stays on that video. Closing the palette stops the sound. A link out to a YouTube app or another website is refused, and Reset YouTube in the GRAPHIHARD menu opens the first video again. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHYouTube_28.apx"
       }
@@ -168,11 +168,11 @@
       "id": "ghmodmanager",
       "name": "GH Mod Manager",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "mods",
       "min_version": 28,
       "max_version": 28,
-      "description": "Folder palette for modules and other files. MOD files are always listed, and Other files also keeps DWG, DXF, PDF, FBX, OBJ, JPG and PNG in the list. Place drops a module, an Xref or a figure, and Save selection or Save marquee writes a new module in the current folder. v1 build targets ArchiCAD 28 only.",
+      "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. CAD is DXF and DWG, 3D is FBX, OBJ, STL, SketchUp and Rhino, and IMG is JPG and PNG. Place drops a module, an Xref or a figure. Save selection and Save marquee ask for the module name and folder. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHModManager_28.apx"
       }

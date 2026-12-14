@@ -23,10 +23,9 @@
 
 // --- Class declaration: GHModManagerDialog -------------------------------------
 
-/// Folder browser for pick and place. .mod files are always listed.
-/// Other files (DWG, DXF, PDF, FBX, OBJ, JPG, PNG) appear while the
-/// Other files button is held down. A selection or a marquee can be
-/// written out as a .mod into the current folder.
+/// Folder browser for pick and place. MOD, CAD, 3D, IMG and PDF
+/// stay down to choose which files are listed. A selection or a
+/// marquee is saved as a .mod through a save prompt.
 class GHModManagerDialog final : public DG::Palette,
                                  public DG::PanelObserver,
                                  public DG::ButtonItemObserver,
@@ -45,33 +44,48 @@ class GHModManagerDialog final : public DG::Palette,
         BtnAddId      = 8,
         BtnRefreshId  = 9,
         StatusId      = 10,
-        BtnOtherId    = 11,
+        BtnModId      = 11,
         BtnSaveSelId  = 12,
         BtnSaveMarqueeId = 13,
-        SaveNameEditId = 14,
-        SaveAsLabelId = 15
+        BtnCadId      = 14,
+        BtnModelId    = 15,
+        BtnImgId      = 16,
+        BtnPdfId      = 17
     };
 
+public:
+    enum TypeBits : unsigned
+    {
+        TypeMod   = 1u,
+        TypeCad   = 2u,
+        TypeModel = 4u,
+        TypeImg   = 8u,
+        TypePdf   = 16u
+    };
+
+private:
     DG::LeftText      folderLabel;
     DG::LeftText      dirsLabel;
     DG::LeftText      modsLabel;
-    DG::LeftText      saveAsLabel;
     DG::LeftText      statusText;
     DG::TextEdit      folderEdit;
-    DG::TextEdit      saveNameEdit;
     DG::Button        btnBrowse;
     DG::Button        btnAdd;
     DG::Button        btnRefresh;
     DG::Button        btnSaveSel;
     DG::Button        btnSaveMarquee;
-    DG::PushCheck     btnOther;
+    DG::PushCheck     btnMod;
+    DG::PushCheck     btnCad;
+    DG::PushCheck     btnModel;
+    DG::PushCheck     btnImg;
+    DG::PushCheck     btnPdf;
     DG::SingleSelListBox  dirsList;
     DG::SingleSelListBox  modsList;
 
     std::wstring      m_currentFolder;               // absolute, no trailing backslash
     std::vector<std::wstring>  m_dirs;                // subfolder names (".." first when possible)
     std::vector<std::wstring>  m_files;               // file names, with the extension
-    bool              m_showOther = false;           // Other files button held down
+    unsigned          m_types = TypeMod;             // which file buttons are held down
     bool              m_rebuilding = false;          // guard for list event re-entrancy
 
     static GS::Ref<GHModManagerDialog> instance;
@@ -90,8 +104,9 @@ class GHModManagerDialog final : public DG::Palette,
     void PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind);
     void PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png);
     void SaveModuleFile (bool marquee);
-    bool LoadShowOther () const;
-    void SaveShowOther (bool on) const;
+    unsigned LoadTypes () const;
+    void SaveTypes (unsigned types) const;
+    void ApplyTypeButtons ();
     GS::UniString LastFolderPath (void) const;
     void SaveLastFolder (const std::wstring& folder) const;
 

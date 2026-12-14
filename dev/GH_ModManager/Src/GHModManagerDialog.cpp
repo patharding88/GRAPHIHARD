@@ -3,6 +3,7 @@
 #include "BM.hpp"
 
 #include <windows.h>
+#include <commdlg.h>
 #include <wincodec.h>
 #include <string>
 #include <cctype>
@@ -11,6 +12,7 @@
 
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "comdlg32.lib")
 
 namespace
 {
@@ -81,21 +83,24 @@ std::wstring FileExtension (const std::wstring& name)
     return ext;
 }
 
-bool IsExtraFile (const std::wstring& ext)
+unsigned TypeBitForExtension (const std::wstring& ext)
 {
-    const wchar_t* extras[] = {
-        L".dwg", L".dxf", L".pdf", L".fbx", L".obj", L".jpg", L".png"
-    };
-    for (const wchar_t* extra : extras) {
-        if (ext == extra)
-            return true;
-    }
-    return false;
+    if (ext == L".mod")
+        return GHModManagerDialog::TypeMod;
+    if (ext == L".dwg" || ext == L".dxf")
+        return GHModManagerDialog::TypeCad;
+    if (ext == L".fbx" || ext == L".obj" || ext == L".stl" || ext == L".skp" || ext == L".3dm")
+        return GHModManagerDialog::TypeModel;
+    if (ext == L".jpg" || ext == L".jpeg" || ext == L".png")
+        return GHModManagerDialog::TypeImg;
+    if (ext == L".pdf")
+        return GHModManagerDialog::TypePdf;
+    return 0;
 }
 
-// Fill dirs/files. MOD files are always kept. The other types are kept only
-// while Other files is held down. Names keep their extension.
-bool FindFolderEntries (const std::wstring& folder, bool showOther,
+// Fill dirs/files. A file is kept when its type button is held down.
+// Names keep their extension.
+bool FindFolderEntries (const std::wstring& folder, unsigned types,
                         std::vector<std::wstring>& dirs, std::vector<std::wstring>& files)
 {
     dirs.clear ();
@@ -120,8 +125,8 @@ bool FindFolderEntries (const std::wstring& folder, bool showOther,
             dirs.push_back (name);
             continue;
         }
-        const std::wstring ext = FileExtension (name);
-        if (ext == L".mod" || (showOther && IsExtraFile (ext)))
+        const unsigned bit = TypeBitForExtension (FileExtension (name));
+        if (bit != 0 && (types & bit) != 0)
             files.push_back (name);
     } while (::FindNextFileW (h, &fd));
     ::FindClose (h);
@@ -301,32 +306,37 @@ GHModManagerDialog::GHModManagerDialog () :
     folderLabel (GetReference (), FolderLabelId),
     dirsLabel (GetReference (), DirsLabelId),
     modsLabel (GetReference (), ModsLabelId),
-    saveAsLabel (GetReference (), SaveAsLabelId),
     statusText (GetReference (), StatusId),
     folderEdit (GetReference (), FolderEditId),
-    saveNameEdit (GetReference (), SaveNameEditId),
     btnBrowse (GetReference (), BtnBrowseId),
     btnAdd (GetReference (), BtnAddId),
     btnRefresh (GetReference (), BtnRefreshId),
     btnSaveSel (GetReference (), BtnSaveSelId),
     btnSaveMarquee (GetReference (), BtnSaveMarqueeId),
-    btnOther (GetReference (), BtnOtherId),
+    btnMod (GetReference (), BtnModId),
+    btnCad (GetReference (), BtnCadId),
+    btnModel (GetReference (), BtnModelId),
+    btnImg (GetReference (), BtnImgId),
+    btnPdf (GetReference (), BtnPdfId),
     dirsList (GetReference (), DirsListId),
     modsList (GetReference (), ModsListId),
     m_currentFolder (L""),
     m_dirs (),
     m_files (),
-    m_showOther (false),
+    m_types (TypeMod),
     m_rebuilding (false)
 {
     Attach (*this);
     AttachToAllItems (*this);
-    btnOther.Attach (*this);
+    btnMod.Attach (*this);
+    btnCad.Attach (*this);
+    btnModel.Attach (*this);
+    btnImg.Attach (*this);
+    btnPdf.Attach (*this);
     BeginEventProcessing ();
 
-    m_showOther = LoadShowOther ();
-    btnOther.SetState (m_showOther);
-    saveNameEdit.SetText (U (L"New module"));
+    m_types = LoadTypes ();
+    ApplyTypeButtons ();
 
     // Single full-width text column per list. Tab fields must be
     // defined explicitly - they are 1-based and text is written to
@@ -459,7 +469,7 @@ void GHModManagerDialog::ReloadLists ()
     m_rebuilding = true;
 
     std::vector<std::wstring> dirs, files;
-    bool ok = FindFolderEntries (m_currentFolder, m_showOther, dirs, files);
+    bool ok = FindFolderEntries (m_currentFolder, m_types, dirs, files);
 
     if (ok) {
         if (!IsRootFolder (m_currentFolder))
@@ -490,11 +500,9 @@ void GHModManagerDialog::ReloadLists ()
 
     if (ok) {
         int dirCount = (int) m_dirs.size () - (IsRootFolder (m_currentFolder) ? 0 : 1);
-        GS::UniString line = IntToStr (dirCount) + U (L" subfolders, ") + IntToStr ((int) m_files.size ()) + U (L" files");
-        if (m_showOther)
-            line += U (L". Other files is on: DWG, DXF, PDF, FBX, OBJ, JPG and PNG.");
-        else
-            line += U (L". MOD only. Press Other files to keep the rest in the list.");
+        GS::UniString line = IntToStr (dirCount) + U (L" subfolders, ") + IntToStr ((int) m_files.size ()) + U (L" files.");
+        if (m_types == 0)
+            line += U (L" Press MOD, CAD, 3D, IMG or PDF to list those files.");
         SetStatus (line);
     } else {
         SetStatus (U (L"Could not read this folder."));
@@ -689,12 +697,14 @@ void GHModManagerDialog::PlaceCurrent ()
         PlaceHotlink (filePath, FileStem (fileName), APIHotlink_Module);
     else if (ext == L".dwg" || ext == L".dxf")
         PlaceHotlink (filePath, FileStem (fileName), APIHotlink_XRef);
-    else if (ext == L".jpg")
+    else if (ext == L".jpg" || ext == L".jpeg")
         PlacePicture (filePath, fileName, false);
     else if (ext == L".png")
         PlacePicture (filePath, fileName, true);
+    else if (ext == L".pdf")
+        SetStatus (U (L"Drag the PDF onto the plan."));
     else
-        SetStatus (U (L"PDF, FBX and OBJ stay in the list so you can find them. Drag a PDF onto the plan, and bring an FBX or OBJ in through Archicad."));
+        SetStatus (U (L"Bring the 3D file in through Archicad. FBX, OBJ, STL, SketchUp and Rhino sit in the list so they can be found."));
 }
 
 void DisposeMarquee (API_SelectionInfo& info)
@@ -705,11 +715,6 @@ void DisposeMarquee (API_SelectionInfo& info)
 
 void GHModManagerDialog::SaveModuleFile (bool marquee)
 {
-    if (m_currentFolder.empty ()) {
-        SetStatus (U (L"Choose a folder first. The MOD is saved there."));
-        return;
-    }
-
     API_SelectionInfo info {};
     GS::Array<API_Neig> neigs;
     GSErrCode err = ACAPI_Selection_Get (&info, &neigs, true, true, API_InsidePartially);
@@ -758,36 +763,32 @@ void GHModManagerDialog::SaveModuleFile (bool marquee)
         return;
     }
 
-    std::wstring name = ToWide (saveNameEdit.GetText ());
-    while (!name.empty () && (name.back () == L' ' || name.back () == L'.'))
-        name.pop_back ();
-    if (name.empty ())
-        name = marquee ? L"Marquee" : L"Selection";
-    for (wchar_t& c : name) {
-        if (c == L'\\' || c == L'/' || c == L':' || c == L'*' || c == L'?' || c == L'"' || c == L'<' || c == L'>' || c == L'|')
-            c = L'-';
-    }
-    if (FileExtension (name) != L".mod")
-        name += L".mod";
+    wchar_t chosen [MAX_PATH] = L"New module.mod";
+    OPENFILENAMEW ofn {};
+    ofn.lStructSize = sizeof (ofn);
+    ofn.lpstrFilter = L"Archicad module (*.mod)\0*.mod\0";
+    ofn.lpstrFile = chosen;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrInitialDir = m_currentFolder.empty () ? nullptr : m_currentFolder.c_str ();
+    ofn.lpstrTitle = marquee ? L"Save marquee as a module" : L"Save selection as a module";
+    ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    ofn.lpstrDefExt = L"mod";
+    if (!::GetSaveFileNameW (&ofn))
+        return;
 
-    std::wstring path = m_currentFolder + L"\\" + name;
-    int suffix = 2;
-    std::wstring stem = FileStem (name);
-    while (::GetFileAttributesW (path.c_str ()) != INVALID_FILE_ATTRIBUTES && suffix < 100) {
-        name = stem + L" " + std::to_wstring (suffix) + L".mod";
-        path = m_currentFolder + L"\\" + name;
-        ++suffix;
-    }
-
+    std::wstring path = chosen;
     IO::Location location (ToUni (path));
     err = ACAPI_ProjectOperation_SaveAsModuleFile (&location, &heads);
     if (err != NoError) {
         SetStatus (U (L"Could not write the MOD. The plan window needs to be a floor plan, section or detail, with elements that can go in a module."));
         return;
     }
-    saveNameEdit.SetText (ToUni (FileStem (name)));
-    ReloadLists ();
-    SetStatus (ToUni (std::wstring (L"Saved ") + name + L" in this folder."));
+    const size_t slash = path.find_last_of (L"\\/");
+    const std::wstring folder = slash == std::wstring::npos ? std::wstring () : path.substr (0, slash);
+    const std::wstring name = slash == std::wstring::npos ? path : path.substr (slash + 1);
+    if (!folder.empty () && _wcsicmp (folder.c_str (), m_currentFolder.c_str ()) == 0)
+        ReloadLists ();
+    SetStatus (ToUni (std::wstring (L"Saved ") + name + L"."));
 }
 
 GS::UniString GHModManagerDialog::LastFolderPath (void) const
@@ -857,33 +858,69 @@ void GHModManagerDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
     }
 }
 
+void GHModManagerDialog::ApplyTypeButtons ()
+{
+    btnMod.SetState ((m_types & TypeMod) != 0);
+    btnCad.SetState ((m_types & TypeCad) != 0);
+    btnModel.SetState ((m_types & TypeModel) != 0);
+    btnImg.SetState ((m_types & TypeImg) != 0);
+    btnPdf.SetState ((m_types & TypePdf) != 0);
+}
+
 void GHModManagerDialog::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 {
-    if (ev.GetSource () != &btnOther)
+    const DG::Item* src = ev.GetSource ();
+    if (src != &btnMod && src != &btnCad && src != &btnModel && src != &btnImg && src != &btnPdf)
         return;
-    m_showOther = btnOther.IsChecked ();
-    SaveShowOther (m_showOther);
+    unsigned types = 0;
+    if (btnMod.IsChecked ()) types |= TypeMod;
+    if (btnCad.IsChecked ()) types |= TypeCad;
+    if (btnModel.IsChecked ()) types |= TypeModel;
+    if (btnImg.IsChecked ()) types |= TypeImg;
+    if (btnPdf.IsChecked ()) types |= TypePdf;
+    m_types = types;
+    SaveTypes (m_types);
     ReloadLists ();
 }
 
-bool GHModManagerDialog::LoadShowOther () const
+unsigned GHModManagerDialog::LoadTypes () const
 {
     wchar_t appData [MAX_PATH] {};
     if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
-        return false;
+        return TypeMod;
     std::wstring file = appData;
-    file += L"\\GRAPHISOFT\\GH Mod Manager\\show-other.txt";
+    file += L"\\GRAPHISOFT\\GH Mod Manager\\show-types.txt";
     HANDLE h = ::CreateFileW (file.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h != INVALID_HANDLE_VALUE) {
+        char buf [8] {};
+        DWORD n = 0;
+        ::ReadFile (h, buf, 5, &n, nullptr);
+        ::CloseHandle (h);
+        if (n >= 5) {
+            unsigned types = 0;
+            if (buf[0] == '1') types |= TypeMod;
+            if (buf[1] == '1') types |= TypeCad;
+            if (buf[2] == '1') types |= TypeModel;
+            if (buf[3] == '1') types |= TypeImg;
+            if (buf[4] == '1') types |= TypePdf;
+            return types;
+        }
+    }
+    file = appData;
+    file += L"\\GRAPHISOFT\\GH Mod Manager\\show-other.txt";
+    h = ::CreateFileW (file.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (h == INVALID_HANDLE_VALUE)
-        return false;
+        return TypeMod;
     char ch = 0;
     DWORD n = 0;
     ::ReadFile (h, &ch, 1, &n, nullptr);
     ::CloseHandle (h);
-    return n == 1 && ch == '1';
+    if (n == 1 && ch == '1')
+        return TypeMod | TypeCad | TypeModel | TypeImg | TypePdf;
+    return TypeMod;
 }
 
-void GHModManagerDialog::SaveShowOther (bool on) const
+void GHModManagerDialog::SaveTypes (unsigned types) const
 {
     wchar_t appData [MAX_PATH] {};
     if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
@@ -891,12 +928,18 @@ void GHModManagerDialog::SaveShowOther (bool on) const
     std::wstring dir = appData;
     dir += L"\\GRAPHISOFT\\GH Mod Manager";
     ::CreateDirectoryW (dir.c_str (), nullptr);
-    std::wstring file = dir + L"\\show-other.txt";
+    std::wstring file = dir + L"\\show-types.txt";
     HANDLE h = ::CreateFileW (file.c_str (), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
     if (h == INVALID_HANDLE_VALUE)
         return;
-    char ch = on ? '1' : '0';
+    char buf [5] = {
+        (types & TypeMod) ? '1' : '0',
+        (types & TypeCad) ? '1' : '0',
+        (types & TypeModel) ? '1' : '0',
+        (types & TypeImg) ? '1' : '0',
+        (types & TypePdf) ? '1' : '0'
+    };
     DWORD written = 0;
-    ::WriteFile (h, &ch, 1, &written, nullptr);
+    ::WriteFile (h, buf, 5, &written, nullptr);
     ::CloseHandle (h);
 }

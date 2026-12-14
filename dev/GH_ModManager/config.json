@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.1",
+    "version": "1.1.2",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Folder palette for modules and other files. Place drops a module, an Xref or a figure, and Save selection or Save marquee writes a new module."
+    "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. Save selection and Save marquee ask for the module name and folder."
 }

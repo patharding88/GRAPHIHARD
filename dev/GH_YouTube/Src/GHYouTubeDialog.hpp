@@ -33,9 +33,11 @@ private:
     std::wstring currentVideoId;
     bool restoring = false;
     bool playerShowing = false;
+    bool quieting = false;
 
     void LoadCurrentVideo ();
     void ShowVideo (const std::wstring& videoId);
+    void StopPlayback ();
 
 public:
     ~GHYouTubeDialog () override;
