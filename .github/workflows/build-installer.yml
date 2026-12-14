@@ -58,18 +58,22 @@ jobs:
       - name: Rebuild every add-on for ArchiCAD 27, 28, 29 and 30
         shell: pwsh
         run: |
-          function Use-VcToolset([string]$vcvarsVer) {
+          function Use-Vc143 {
             $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
-            $install = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            if (-not $install) { throw "Visual Studio C++ tools were not found" }
+            $install = & $vswhere -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1
+            if (-not $install) { throw "Visual Studio 2022 C++ tools were not found" }
+            $tools = Join-Path $install "VC\Tools\MSVC"
+            $picked = Get-ChildItem $tools -Directory | Where-Object {
+              $_.Name -match '^14\.(\d+)\.' -and [int]$Matches[1] -ge 30 -and [int]$Matches[1] -lt 50
+            } | Sort-Object Name -Descending | Select-Object -First 1
+            if (-not $picked) { throw "No VC++ 14.30 to 14.49 toolset under $tools" }
             $bat = Join-Path $install "VC\Auxiliary\Build\vcvars64.bat"
-            if (-not (Test-Path $bat)) { throw "vcvars64.bat was not found" }
-            Write-Host "Switching compiler to VC toolset $vcvarsVer"
-            $vars = cmd /c "`"$bat`" -vcvars_ver=$vcvarsVer >nul && set"
-            if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed for $vcvarsVer" }
+            Write-Host "Switching compiler to $($picked.Name)"
+            $vars = cmd /c "`"$bat`" -vcvars_ver=$($picked.Name) && set"
+            if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed for $($picked.Name)" }
             foreach ($line in $vars) {
-              if ($line -match '^(.*?)=(.*)$') {
-                Set-Item -Path "Env:$($matches[1])" -Value $matches[2]
+              if ($line -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+                Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
               }
             }
           }
@@ -99,7 +103,7 @@ jobs:
           $usingV143 = $false
           foreach ($kit in $kits) {
             if ($kit.Ver -ge 29 -and -not $usingV143) {
-              Use-VcToolset "14.3"
+              Use-Vc143
               $usingV143 = $true
             }
             $root = "devkit$($kit.Ver)"
