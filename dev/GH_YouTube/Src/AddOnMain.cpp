@@ -11,14 +11,15 @@ static const Int32 AddOnNameID = 1;
 static const Int32 AddOnDescriptionID = 2;
 
 static const short AddOnMenuID = ID_ADDON_MENU;
-static const Int32 AddOnCommandID = 1;
+static const Int32 CmdPlayer = 1;
+static const Int32 CmdReset = 2;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
     switch (menuParams->menuItemRef.menuResID) {
         case AddOnMenuID:
             switch (menuParams->menuItemRef.itemIndex) {
-                case AddOnCommandID:
+                case CmdPlayer:
                     if (GHYouTubeDialog::HasInstance ()) {
                         if (GHYouTubeDialog::GetInstance ().IsVisible ())
                             GHYouTubeDialog::GetInstance ().HidePalette ();
@@ -28,6 +29,9 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                         GHYouTubeDialog::CreateInstance ();
                         GHYouTubeDialog::GetInstance ().ShowPalette ();
                     }
+                    break;
+                case CmdReset:
+                    GHYouTubeDialog::ResetPlayer ();
                     break;
             }
             break;
