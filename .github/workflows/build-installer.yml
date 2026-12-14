@@ -21,7 +21,7 @@ on:
 jobs:
   windows:
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: 150
     permissions:
       contents: write
     steps:
@@ -31,8 +31,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Rebuild every ArchiCAD 28 add-on, even when an older .apx is already
-      # in packages/, so the installer does not keep shipping a stale tool.
+      # Rebuild every add-on for ArchiCAD 27, 28, 29 and 30. An add-on built
+      # for one of those versions will not load in the others.
       - name: Install the MSVC v142 toolset
         shell: powershell
         run: |
@@ -55,57 +55,71 @@ jobs:
           vsversion: "2019"
           toolset: "14.29"
 
-      - name: Download the ArchiCAD 28 DevKit
+      - name: Rebuild every add-on for ArchiCAD 27, 28, 29 and 30
         shell: pwsh
         run: |
-          $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/28.4001/API.Development.Kit.WIN.28.4001.zip"
-          Invoke-WebRequest -Uri $url -OutFile devkit.zip
-          Expand-Archive -Path devkit.zip -DestinationPath devkit
-          if (-not (Test-Path "devkit\Support\Lib\ACAP_STAT.lib")) {
-            throw "DevKit did not unpack to devkit\Support"
-          }
-
-      - name: Rebuild every ArchiCAD 28 add-on
-        shell: pwsh
-        run: |
-          $support = (Resolve-Path "devkit\Support").Path
-          $python = (Get-Command python).Source
-          $addons = @(
-            @{ Src = "dev/GH_Calculator"; Build = "build/ghcalc"; Apx = "GHCalculator.apx"; Out = "packages/GHCalculator_28.apx" },
-            @{ Src = "dev/GH_Formula"; Build = "build/ghformula"; Apx = "GHFormula.apx"; Out = "packages/GHFormula_28.apx" },
-            @{ Src = "dev/GH_Trigonometry"; Build = "build/ghtrig"; Apx = "GHTrigonometry.apx"; Out = "packages/GHTrigonometry_28.apx" },
-            @{ Src = "dev/GH_Benchy"; Build = "build/ghbench"; Apx = "GHBenchy.apx"; Out = "packages/GHBenchy_28.apx" },
-            @{ Src = "dev/GH_PlanningScheme"; Build = "build/ghscheme"; Apx = "GHPlanningScheme.apx"; Out = "packages/GHPlanningScheme_28.apx" },
-            @{ Src = "dev/GH_CodeBook"; Build = "build/ghcode"; Apx = "GHCodeBook.apx"; Out = "packages/GHCodeBook_28.apx" },
-            @{ Src = "dev/GH_Mapping"; Build = "build/ghmap"; Apx = "GHMapping.apx"; Out = "packages/GHMapping_28.apx" },
-            @{ Src = "dev/GH_QuickLinks"; Build = "build/ghlinks"; Apx = "GHQuickLinks.apx"; Out = "packages/GHQuickLinks_28.apx" },
-            @{ Src = "dev/GH_Checklist"; Build = "build/ghcheck"; Apx = "GHChecklist.apx"; Out = "packages/GHChecklist_28.apx" },
-            @{ Src = "dev/GH_AudioManager"; Build = "build/ghaudio"; Apx = "GHAudioManager.apx"; Out = "packages/GHAudioManager_28.apx" },
-            @{ Src = "dev/GH_YouTube"; Build = "build/ghyoutube"; Apx = "GHYouTube.apx"; Out = "packages/GHYouTube_28.apx" },
-            @{ Src = "dev/GH_ModManager"; Build = "build/ghmod"; Apx = "GHModManager.apx"; Out = "packages/GHModManager_28.apx" },
-            @{ Src = "dev/GH_XmlEditor"; Build = "build/ghxml"; Apx = "GHXmlEditor.apx"; Out = "packages/GHXmlEditor_28.apx" },
-            @{ Src = "dev/GH_AI_Render"; Build = "build/ghairender"; Apx = "GHAIRender.apx"; Out = "packages/GHAIRender_28.apx" }
+          $kits = @(
+            @{ Ver = 27; Tag = "27.6003"; Zip = "API.Development.Kit.WIN.27.6003.zip" },
+            @{ Ver = 28; Tag = "28.4001"; Zip = "API.Development.Kit.WIN.28.4001.zip" },
+            @{ Ver = 29; Tag = "29.3100"; Zip = "API.Development.Kit.WIN.29.3100.zip" },
+            @{ Ver = 30; Tag = "30.3000"; Zip = "API.Development.Kit.WIN.30.3000.zip" }
           )
-          foreach ($addon in $addons) {
-            Write-Host "---- $($addon.Src) ----"
-            cmake -S $addon.Src -B $addon.Build -G Ninja `
-              -DCMAKE_BUILD_TYPE=Release `
-              -DCMAKE_C_COMPILER=cl `
-              -DCMAKE_CXX_COMPILER=cl `
-              -DAC_VERSION=28 `
-              "-DAC_API_DEVKIT_DIR=$support" `
-              -DAC_WIN_LANGCHARSET=040904b0 `
-              -DAC_WIN_LANGUAGEID=1033 `
-              -DAC_WIN_CHARSETID=1200 `
-              "-DPython3_EXECUTABLE=$python"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cmake --build $addon.Build
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $apx = Get-ChildItem -Recurse $addon.Build -Filter $addon.Apx | Select-Object -First 1
-            if (-not $apx) { throw "$($addon.Apx) was not produced" }
-            New-Item -ItemType Directory -Force -Path (Split-Path $addon.Out) | Out-Null
-            Copy-Item $apx.FullName $addon.Out
-            Get-Item $addon.Out | Format-List FullName, Length
+          $addons = @(
+            @{ Src = "dev/GH_Calculator"; Apx = "GHCalculator.apx"; Stem = "GHCalculator" },
+            @{ Src = "dev/GH_Formula"; Apx = "GHFormula.apx"; Stem = "GHFormula" },
+            @{ Src = "dev/GH_Trigonometry"; Apx = "GHTrigonometry.apx"; Stem = "GHTrigonometry" },
+            @{ Src = "dev/GH_Benchy"; Apx = "GHBenchy.apx"; Stem = "GHBenchy" },
+            @{ Src = "dev/GH_PlanningScheme"; Apx = "GHPlanningScheme.apx"; Stem = "GHPlanningScheme" },
+            @{ Src = "dev/GH_CodeBook"; Apx = "GHCodeBook.apx"; Stem = "GHCodeBook" },
+            @{ Src = "dev/GH_Mapping"; Apx = "GHMapping.apx"; Stem = "GHMapping" },
+            @{ Src = "dev/GH_QuickLinks"; Apx = "GHQuickLinks.apx"; Stem = "GHQuickLinks" },
+            @{ Src = "dev/GH_Checklist"; Apx = "GHChecklist.apx"; Stem = "GHChecklist" },
+            @{ Src = "dev/GH_AudioManager"; Apx = "GHAudioManager.apx"; Stem = "GHAudioManager" },
+            @{ Src = "dev/GH_YouTube"; Apx = "GHYouTube.apx"; Stem = "GHYouTube" },
+            @{ Src = "dev/GH_ModManager"; Apx = "GHModManager.apx"; Stem = "GHModManager" },
+            @{ Src = "dev/GH_XmlEditor"; Apx = "GHXmlEditor.apx"; Stem = "GHXmlEditor" },
+            @{ Src = "dev/GH_AI_Render"; Apx = "GHAIRender.apx"; Stem = "GHAIRender" }
+          )
+          $python = (Get-Command python).Source
+          foreach ($kit in $kits) {
+            $root = "devkit$($kit.Ver)"
+            $zip = "$root.zip"
+            $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/$($kit.Tag)/$($kit.Zip)"
+            Write-Host "---- DevKit $($kit.Tag) ----"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath $root
+            $libs = @(Get-ChildItem -Path $root -Recurse -Filter ACAP_STAT.lib)
+            $lib = $libs | Where-Object { $_.FullName -match '\\Lib\\ACAP_STAT.lib$' } | Select-Object -First 1
+            if (-not $lib) {
+              $lib = $libs | Where-Object { $_.FullName -match '\\Lib\\Win\\ACAP_STAT.lib$' } | Select-Object -First 1
+            }
+            if (-not $lib) { throw "DevKit $($kit.Tag) did not contain ACAP_STAT.lib" }
+            $support = $lib.Directory.FullName
+            if ($support -match '\\Lib\\Win$') { $support = $lib.Directory.Parent.Parent.FullName }
+            elseif ($support -match '\\Lib$') { $support = $lib.Directory.Parent.FullName }
+            foreach ($addon in $addons) {
+              $build = "build/$($addon.Stem)-$($kit.Ver)"
+              $out = "packages/$($addon.Stem)_$($kit.Ver).apx"
+              Write-Host "---- $($addon.Src) ArchiCAD $($kit.Ver) ----"
+              cmake -S $addon.Src -B $build -G Ninja `
+                -DCMAKE_BUILD_TYPE=Release `
+                -DCMAKE_C_COMPILER=cl `
+                -DCMAKE_CXX_COMPILER=cl `
+                "-DAC_VERSION=$($kit.Ver)" `
+                "-DAC_API_DEVKIT_DIR=$support" `
+                -DAC_WIN_LANGCHARSET=040904b0 `
+                -DAC_WIN_LANGUAGEID=1033 `
+                -DAC_WIN_CHARSETID=1200 `
+                "-DPython3_EXECUTABLE=$python"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cmake --build $build
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $apx = Get-ChildItem -Recurse $build -Filter $addon.Apx | Select-Object -First 1
+              if (-not $apx) { throw "$($addon.Apx) was not produced for ArchiCAD $($kit.Ver)" }
+              New-Item -ItemType Directory -Force -Path packages | Out-Null
+              Copy-Item $apx.FullName $out
+              Get-Item $out | Format-List FullName, Length
+            }
           }
 
       - name: Check the catalog files are present
@@ -166,14 +180,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.19
-          name: GRAPHIHARD TOOLS 0.4.19
+          tag_name: v0.4.20
+          name: GRAPHIHARD TOOLS 0.4.20
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
-            Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
+            Offline Windows installer for the GRAPHIHARD ArchiCAD 27, 28, 29 and 30 tools.
 
-            YouTube stops when the palette is closed. Mod Manager lists files with MOD, CAD, 3D, IMG and PDF switches, and Save selection and Save marquee ask for the name and folder. Quick Links uses QL File Location for the JSON file. Close ArchiCAD and press Update.
+            The tools install into ArchiCAD 27, 28, 29 and 30. Each version gets an add-on built for that ArchiCAD. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true
@@ -181,4 +195,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/patharding88/GRAPHIHARD -f description="One ArchiCAD 28 project: the GRAPHIHARD installer, the tool add-ons and the GDL objects. Trigonometry, bench, planning scheme, NCC code book, mapping, quick links and a job checklist."
+          gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/patharding88/GRAPHIHARD -f description="One ArchiCAD project: the GRAPHIHARD installer, the tool add-ons and the GDL objects for ArchiCAD 27, 28, 29 and 30."

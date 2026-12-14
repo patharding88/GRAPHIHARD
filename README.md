@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.19 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.20 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -223,7 +223,7 @@ Use the installer's **Uninstall** button per tool, or **Uninstall All**. This re
 
 | Issue | Fix |
 |-------|-----|
-| "No ArchiCAD installation detected" | Ensure ArchiCAD 28 is installed under `C:\Program Files\GRAPHISOFT\` |
+| "No ArchiCAD installation detected" | Ensure ArchiCAD 27, 28, 29 or 30 is installed under `C:\Program Files\GRAPHISOFT\` |
 | "File locked" during install | Close ArchiCAD and retry |
 | Add-on not appearing after install | Restart ArchiCAD |
 | Object not in Object tool | Import it via File > Libraries and Objects > Open Object (see instructions above) |
