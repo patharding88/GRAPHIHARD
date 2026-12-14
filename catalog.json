@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.16",
+  "version": "0.4.17",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -155,11 +155,11 @@
       "id": "ghyoutube",
       "name": "GH YouTube",
       "kind": "apx",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": "youtube",
       "min_version": 28,
       "max_version": 28,
-      "description": "In-palette YouTube player: paste any YouTube link (watch, youtu.be, shorts, live or playlist) and Play renders the video inside a dockable ArchiCAD palette using ArchiCAD's built-in browser - no extra runtimes. A Web button opens the link in your default browser. v1 build targets ArchiCAD 28 only.",
+      "description": "YouTube palette: the video fills the palette and stays on that video. A link out to a YouTube app or another website is refused, and Reset YouTube in the GRAPHIHARD menu brings the player back. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHYouTube_28.apx"
       }

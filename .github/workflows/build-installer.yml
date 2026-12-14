@@ -166,14 +166,14 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.16
-          name: GRAPHIHARD TOOLS 0.4.16
+          tag_name: v0.4.17
+          name: GRAPHIHARD TOOLS 0.4.17
           make_latest: true
           files: dist/GRAPHIHARD TOOLS.exe
           body: |
             Offline Windows installer for the GRAPHIHARD ArchiCAD 28 tools.
 
-            GH Planning Scheme 1.1.2 uses the full links from the planning scheme schedule, including the drawing and fact sheet addresses. Close ArchiCAD and press Update.
+            GH YouTube 1.1.1 keeps the video in the palette. The player runs from a local page, and a link out to an app or another website is turned back to the video. YouTube player and Reset YouTube sit together under GRAPHIHARD, then GH YouTube. Close ArchiCAD and press Update.
 
       - name: Update the repository description
         continue-on-error: true
