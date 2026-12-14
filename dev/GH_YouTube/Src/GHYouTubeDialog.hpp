@@ -30,7 +30,12 @@ private:
 
     GHYouTubeDialog ();
 
+    std::wstring currentVideoId;
+    bool restoring = false;
+    bool playerShowing = false;
+
     void LoadCurrentVideo ();
+    void ShowVideo (const std::wstring& videoId);
 
 public:
     ~GHYouTubeDialog () override;
@@ -47,6 +52,8 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    // Clears the remembered page and opens the player on the starter video.
+    static void ResetPlayer ();
 
     // --- Panel observers ------------------------------------------------------
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;

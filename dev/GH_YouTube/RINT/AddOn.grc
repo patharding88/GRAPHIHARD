@@ -10,7 +10,9 @@ GraphiHard
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
-/* [  1] */		"GH YouTube^ES^EE^EI^ED^EW^E3^EL"
+/* [   ] */		"GH YouTube"
+/* [  1] */		"YouTube player^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"Reset YouTube^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  420  "GH YouTube" {
