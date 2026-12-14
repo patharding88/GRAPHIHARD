@@ -10,11 +10,31 @@ GraphiHard
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
-/* [  1] */		"GH Planning Scheme^ES^EE^EI^ED^EW^E3^EL"
+/* [   ] */		"GH Planning Scheme"
+/* [  1] */		"Show planning scheme^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"Edit planning scheme^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  520  "GH Planning Scheme" {
 /* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
 /* [  2] */	Button                    308    8  100   24   LargePlain frame BevelEdge "Location"
 /* [  3] */	SingleSelList              12   44  396  464   LargePlain PartialItems VScroll 16
+}
+
+'GDLG' ID_EDIT_PALETTE Palette |grow | topCaption | close  12  12  480  440  "Edit planning scheme" {
+/* [  1] */	LeftText                   12    8  290   22   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    308    6   50   24   LargePlain frame BevelEdge "New"
+/* [  3] */	Button                    362    6   52   24   LargePlain frame BevelEdge "Open"
+/* [  4] */	Button                    418    6   50   24   LargePlain frame BevelEdge "Save"
+/* [  5] */	SingleSelList              12   36  456  190   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                   12  234   70   20   SmallPlain vCenter | noTrunc Default "Name"
+/* [  7] */	TextEdit                   86  232  382   22   SmallPlain frame | update | absolute | editable 160
+/* [  8] */	LeftText                   12  260   70   20   SmallPlain vCenter | noTrunc Default "Title"
+/* [  9] */	TextEdit                   86  258  382   22   SmallPlain frame | update | absolute | editable 160
+/* [ 10] */	LeftText                   12  286   70   20   SmallPlain vCenter | noTrunc Default "Address"
+/* [ 11] */	TextEdit                   86  284  382   22   SmallPlain frame | update | absolute | editable 512
+/* [ 12] */	Button                     12  316   90   24   LargePlain frame BevelEdge "Add"
+/* [ 13] */	Button                    108  316  110   24   LargePlain frame BevelEdge "Add under"
+/* [ 14] */	Button                    224  316   80   24   LargePlain frame BevelEdge "Delete"
+/* [ 15] */	LeftText                   12  348  456   80   ExtraSmall vCenter | truncEnd Default ""
 }

@@ -114,3 +114,36 @@ bool LoadCodeBook (const std::string& json, std::vector<CodeVolume>& out, std::s
 	}
 	return true;
 }
+
+std::string SaveCodeBook (const std::vector<CodeVolume>& volumes)
+{
+	GhValue root;
+	root.kind = GhValue::Object;
+	GhValue list;
+	list.kind = GhValue::Array;
+	for (const CodeVolume& volume : volumes) {
+		GhValue row;
+		row.kind = GhValue::Object;
+		GhValue name; name.kind = GhValue::String; name.s = volume.name;
+		GhValue url; url.kind = GhValue::String; url.s = volume.url;
+		row.o.emplace_back ("name", name);
+		row.o.emplace_back ("url", url);
+		GhValue parts;
+		parts.kind = GhValue::Array;
+		for (const CodePart& part : volume.parts) {
+			GhValue p;
+			p.kind = GhValue::Object;
+			GhValue code; code.kind = GhValue::String; code.s = part.code;
+			GhValue title; title.kind = GhValue::String; title.s = part.title;
+			GhValue purl; purl.kind = GhValue::String; purl.s = part.url;
+			p.o.emplace_back ("code", code);
+			p.o.emplace_back ("title", title);
+			p.o.emplace_back ("url", purl);
+			parts.a.push_back (p);
+		}
+		row.o.emplace_back ("parts", parts);
+		list.a.push_back (row);
+	}
+	root.o.emplace_back ("volumes", list);
+	return GhWrite (root);
+}

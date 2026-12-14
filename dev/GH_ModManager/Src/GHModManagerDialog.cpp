@@ -1,10 +1,16 @@
 #include "GHModManagerDialog.hpp"
 
+#include "BM.hpp"
+
 #include <windows.h>
+#include <wincodec.h>
 #include <string>
 #include <cctype>
 #include <wchar.h>
 #include <algorithm>
+
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ole32.lib")
 
 namespace
 {
@@ -64,13 +70,36 @@ void CopyUnicode (const std::wstring& s, GS::uchar_t* dst, size_t cap)
 
 // ------------------------------------------------------------------ folder scanning
 
-// Fill dirs/mods arrays with the folder contents (dirs sorted, mods = names
-// without the .mod extension, sorted). Returns false when the folder cannot
-// be read.
-bool FindFolderEntries (const std::wstring& folder, std::vector<std::wstring>& dirs, std::vector<std::wstring>& mods)
+std::wstring FileExtension (const std::wstring& name)
+{
+    size_t dot = name.find_last_of (L'.');
+    if (dot == std::wstring::npos || dot + 1 >= name.size ())
+        return std::wstring ();
+    std::wstring ext = name.substr (dot);
+    for (wchar_t& c : ext)
+        c = (wchar_t) towlower (c);
+    return ext;
+}
+
+bool IsExtraFile (const std::wstring& ext)
+{
+    const wchar_t* extras[] = {
+        L".dwg", L".dxf", L".pdf", L".fbx", L".obj", L".jpg", L".png"
+    };
+    for (const wchar_t* extra : extras) {
+        if (ext == extra)
+            return true;
+    }
+    return false;
+}
+
+// Fill dirs/files. MOD files are always kept. The other types are kept only
+// while Other files is held down. Names keep their extension.
+bool FindFolderEntries (const std::wstring& folder, bool showOther,
+                        std::vector<std::wstring>& dirs, std::vector<std::wstring>& files)
 {
     dirs.clear ();
-    mods.clear ();
+    files.clear ();
 
     std::wstring pattern = folder;
     if (pattern.empty () || pattern.back () != L'\\')
@@ -89,23 +118,87 @@ bool FindFolderEntries (const std::wstring& folder, std::vector<std::wstring>& d
         bool isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
         if (isDir) {
             dirs.push_back (name);
-        } else if (name.size () > 4) {
-            std::wstring ext = name.substr (name.size () - 4);
-            std::transform (ext.begin (), ext.end (), ext.begin (),
-                            [] (wchar_t c) { return (wchar_t) ::tolower ((unsigned char) c); });
-            if (ext == L".mod")
-                mods.push_back (name.substr (0, name.size () - 4));
+            continue;
         }
+        const std::wstring ext = FileExtension (name);
+        if (ext == L".mod" || (showOther && IsExtraFile (ext)))
+            files.push_back (name);
     } while (::FindNextFileW (h, &fd));
     ::FindClose (h);
 
     std::sort (dirs.begin (), dirs.end (), [] (const std::wstring& a, const std::wstring& b) {
         return _wcsicmp (a.c_str (), b.c_str ()) < 0;
     });
-    std::sort (mods.begin (), mods.end (), [] (const std::wstring& a, const std::wstring& b) {
+    std::sort (files.begin (), files.end (), [] (const std::wstring& a, const std::wstring& b) {
         return _wcsicmp (a.c_str (), b.c_str ()) < 0;
     });
     return true;
+}
+
+bool ImagePixelSize (const std::wstring& path, unsigned& width, unsigned& height)
+{
+    IWICImagingFactory* factory = nullptr;
+    HRESULT hr = ::CoCreateInstance (CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                     IID_PPV_ARGS (&factory));
+    if (FAILED (hr) || factory == nullptr)
+        return false;
+    IWICBitmapDecoder* decoder = nullptr;
+    hr = factory->CreateDecoderFromFilename (path.c_str (), nullptr, GENERIC_READ,
+                                              WICDecodeMetadataCacheOnLoad, &decoder);
+    bool ok = false;
+    if (SUCCEEDED (hr) && decoder != nullptr) {
+        IWICBitmapFrameDecode* frame = nullptr;
+        if (SUCCEEDED (decoder->GetFrame (0, &frame)) && frame != nullptr) {
+            UINT w = 0, h = 0;
+            if (SUCCEEDED (frame->GetSize (&w, &h)) && w > 0 && h > 0) {
+                width = w;
+                height = h;
+                ok = true;
+            }
+            frame->Release ();
+        }
+        decoder->Release ();
+    }
+    factory->Release ();
+    return ok;
+}
+
+bool ReadWholeFile (const std::wstring& path, GSHandle& out, USize& nBytes)
+{
+    out = nullptr;
+    nBytes = 0;
+    HANDLE h = ::CreateFileW (path.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    LARGE_INTEGER size {};
+    if (!::GetFileSizeEx (h, &size) || size.QuadPart <= 0 || size.QuadPart > 64ll * 1024 * 1024) {
+        ::CloseHandle (h);
+        return false;
+    }
+    nBytes = (USize) size.QuadPart;
+    out = BMAllocateHandle (nBytes, ALLOCATE_CLEAR, 0);
+    if (out == nullptr) {
+        ::CloseHandle (h);
+        return false;
+    }
+    DWORD read = 0;
+    BOOL ok = ::ReadFile (h, *out, (DWORD) nBytes, &read, nullptr);
+    ::CloseHandle (h);
+    if (!ok || read != nBytes) {
+        BMKillHandle (&out);
+        nBytes = 0;
+        return false;
+    }
+    return true;
+}
+
+std::wstring FileStem (const std::wstring& name)
+{
+    size_t dot = name.find_last_of (L'.');
+    if (dot == std::wstring::npos)
+        return name;
+    return name.substr (0, dot);
 }
 
 // ------------------------------------------------------- path helpers (wstring)
@@ -208,21 +301,32 @@ GHModManagerDialog::GHModManagerDialog () :
     folderLabel (GetReference (), FolderLabelId),
     dirsLabel (GetReference (), DirsLabelId),
     modsLabel (GetReference (), ModsLabelId),
+    saveAsLabel (GetReference (), SaveAsLabelId),
     statusText (GetReference (), StatusId),
     folderEdit (GetReference (), FolderEditId),
+    saveNameEdit (GetReference (), SaveNameEditId),
     btnBrowse (GetReference (), BtnBrowseId),
     btnAdd (GetReference (), BtnAddId),
     btnRefresh (GetReference (), BtnRefreshId),
+    btnSaveSel (GetReference (), BtnSaveSelId),
+    btnSaveMarquee (GetReference (), BtnSaveMarqueeId),
+    btnOther (GetReference (), BtnOtherId),
     dirsList (GetReference (), DirsListId),
     modsList (GetReference (), ModsListId),
     m_currentFolder (L""),
     m_dirs (),
-    m_mods (),
+    m_files (),
+    m_showOther (false),
     m_rebuilding (false)
 {
     Attach (*this);
     AttachToAllItems (*this);
+    btnOther.Attach (*this);
     BeginEventProcessing ();
+
+    m_showOther = LoadShowOther ();
+    btnOther.SetState (m_showOther);
+    saveNameEdit.SetText (U (L"New module"));
 
     // Single full-width text column per list. Tab fields must be
     // defined explicitly - they are 1-based and text is written to
@@ -234,10 +338,10 @@ GHModManagerDialog::GHModManagerDialog () :
         OnDirsSelectionChanged ();
     };
 
-    // Double-clicking a .mod places it - favourites palette behaviour.
+    // Double-clicking a file places it.
     modsList.onMouseDoubleClick += [this] (const DG::ListBox&, const DG::ListBoxItemMouseEventArg& ev) {
         if (ev.pressedItem != 0)
-            AddToPlan ();
+            PlaceCurrent ();
     };
 
     OpenInitialFolder ();
@@ -317,7 +421,7 @@ bool GHModManagerDialog::BrowseFolderDialog ()
 {
     BROWSEINFOW bi {};
     bi.hwndOwner = ::GetForegroundWindow ();
-    bi.lpszTitle = L"Choose the folder that contains your .mod files";
+    bi.lpszTitle = L"Choose the folder to browse";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_EDITBOX;
 
     LPITEMIDLIST pidl = SHBrowseForFolderW (&bi);
@@ -343,7 +447,7 @@ void GHModManagerDialog::NavigateTo (const GS::UniString& folder)
     }
     m_currentFolder = norm;
     m_dirs.clear ();
-    m_mods.clear ();
+    m_files.clear ();
     folderEdit.SetText (ToUni (norm));
     folderEdit.Invalidate ();
     ReloadLists ();
@@ -354,17 +458,17 @@ void GHModManagerDialog::ReloadLists ()
 {
     m_rebuilding = true;
 
-    std::vector<std::wstring> dirs, mods;
-    bool ok = FindFolderEntries (m_currentFolder, dirs, mods);
+    std::vector<std::wstring> dirs, files;
+    bool ok = FindFolderEntries (m_currentFolder, m_showOther, dirs, files);
 
     if (ok) {
         if (!IsRootFolder (m_currentFolder))
             m_dirs.push_back (kDotDot);
         m_dirs.insert (m_dirs.end (), dirs.begin (), dirs.end ());
-        m_mods = std::move (mods);
+        m_files = std::move (files);
     } else {
         m_dirs.clear ();
-        m_mods.clear ();
+        m_files.clear ();
     }
 
     // Rebuild the subfolder list.
@@ -375,19 +479,23 @@ void GHModManagerDialog::ReloadLists ()
         dirsList.SetTabItemText ((short) dirsList.GetItemCount (), 1, ToUni (d));
     }
 
-    // Rebuild the .mod list.
     while (modsList.GetItemCount () > 0)
         modsList.DeleteItem ((short) modsList.GetItemCount ());
-    for (const auto& m : m_mods) {
+    for (const auto& file : m_files) {
         modsList.AppendItem ();
-        modsList.SetTabItemText ((short) modsList.GetItemCount (), 1, ToUni (m));
+        modsList.SetTabItemText ((short) modsList.GetItemCount (), 1, ToUni (file));
     }
 
     m_rebuilding = false;
 
     if (ok) {
         int dirCount = (int) m_dirs.size () - (IsRootFolder (m_currentFolder) ? 0 : 1);
-        SetStatus (IntToStr (dirCount) + U (L" subfolder(s), ") + IntToStr ((int) m_mods.size ()) + U (L" .mod file(s)"));
+        GS::UniString line = IntToStr (dirCount) + U (L" subfolders, ") + IntToStr ((int) m_files.size ()) + U (L" files");
+        if (m_showOther)
+            line += U (L". Other files is on: DWG, DXF, PDF, FBX, OBJ, JPG and PNG.");
+        else
+            line += U (L". MOD only. Press Other files to keep the rest in the list.");
+        SetStatus (line);
     } else {
         SetStatus (U (L"Could not read this folder."));
     }
@@ -434,19 +542,15 @@ void GHModManagerDialog::OnDirsSelectionChanged ()
         NavigateTo (ToUni (target));
 }
 
-// Register the .mod file as a hotlink node and return its Guid. A .mod is an
-// ArchiCAD hotlink/module file (a simplified .pln container), not a GDL
-// object, so it is inserted through the Hotlink API - the same operation
-// ArchiCAD performs when the file is dragged into the plan.
-bool GHModManagerDialog::CreateHotlinkNodeForMod (const std::wstring& modPath, const std::wstring& displayName, API_Guid& outGuid)
+bool GHModManagerDialog::CreateHotlinkNode (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind, API_Guid& outGuid)
 {
     API_HotlinkNode node {};
-    node.type = APIHotlink_Module;
+    node.type = kind;
     node.storyRangeType = APIHotlink_AllStories;
     node.refFloorInd = 0;
     node.ownerId = 0;
     node.sourceType = APIHotlink_LocalFile;
-    node.sourceLocation = new IO::Location (ToUni (modPath));
+    node.sourceLocation = new IO::Location (ToUni (filePath));
     CopyUnicode (displayName, node.name, sizeof (node.name));
 
     GSErrCode err = ACAPI_Hotlink_CreateHotlinkNode (&node);
@@ -456,81 +560,234 @@ bool GHModManagerDialog::CreateHotlinkNodeForMod (const std::wstring& modPath, c
     return true;
 }
 
-void GHModManagerDialog::AddToPlan ()
+bool AskPoint (const wchar_t* prompt, API_Coord3D& pos, GS::UniString& fail)
 {
-    short sel = modsList.GetSelectedItem ();
-    if (sel <= 0 || (UIndex) sel > m_mods.size ()) {
-        SetStatus (U (L"Select a .mod file first (or double-click it)."));
-        return;
-    }
-    const std::wstring modName = m_mods[sel - 1];
-    const std::wstring modPath = m_currentFolder + L"\\" + modName + L".mod";
-
-    // Verify the file still exists (it may have been removed since the list was shown).
-    if (::GetFileAttributesW (modPath.c_str ()) == INVALID_FILE_ATTRIBUTES) {
-        std::wstring msg = L"'";
-        msg += modName;
-        msg += L"' no longer exists in this folder. Press Refresh.";
-        SetStatus (ToUni (msg));
-        return;
-    }
-
-    std::wstring placing = L"Click the plan to place '";
-    placing += modName;
-    placing += L"' ...";
-    SetStatus (ToUni (placing));
-
     API_GetPointType pointInfo {};
-    CopyAscii (L"Click the plan to place the mod", pointInfo.prompt, sizeof (pointInfo.prompt));
+    CopyAscii (prompt, pointInfo.prompt, sizeof (pointInfo.prompt));
     pointInfo.changeFilter = false;
     pointInfo.changePlane = false;
     GSErrCode err = ACAPI_UserInput_GetPoint (&pointInfo);
     if (err == APIERR_CANCEL) {
-        SetStatus (U (L"Placement cancelled."));
-        return;
+        fail = U (L"Placement cancelled.");
+        return false;
     }
     if (err != NoError) {
-        std::wstring msg = L"Could not get the cursor point (error ";
-        msg += std::to_wstring ((int) err);
-        msg += L").";
-        SetStatus (ToUni (msg));
+        fail = U (L"Could not get the cursor point.");
+        return false;
+    }
+    pos = pointInfo.pos;
+    return true;
+}
+
+void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind)
+{
+    const bool xref = kind == APIHotlink_XRef;
+    SetStatus (ToUni (std::wstring (L"Click the plan to place '") + displayName + L"'."));
+
+    API_Coord3D pos {};
+    GS::UniString fail;
+    if (!AskPoint (xref ? L"Click the plan to place the drawing" : L"Click the plan to place the mod", pos, fail)) {
+        SetStatus (fail);
         return;
     }
 
-    // Build the hotlink element up-front (head + type + placement). The node
-    // and the element are both created inside one undoable command so that
-    // Undo removes both (node creation is non-undoable on its own).
     API_Element element {};
     element.header.type = API_HotlinkID;
     element.header.layer = APIApplicationLayerAttributeIndex;
-    element.hotlink.type = APIHotlink_Module;
-    // Pure translation to the cursor point (2D plan placement).
+    element.hotlink.type = kind;
     API_Tranmat& tm = element.hotlink.transformation;
-    tm.tmx[0]  = 1.0;  tm.tmx[1]  = 0.0;  tm.tmx[2]  = 0.0;  tm.tmx[3]  = pointInfo.pos.x;
-    tm.tmx[4]  = 0.0;  tm.tmx[5]  = 1.0;  tm.tmx[6]  = 0.0;  tm.tmx[7]  = pointInfo.pos.y;
-    tm.tmx[8]  = 0.0;  tm.tmx[9]  = 0.0;  tm.tmx[10] = 1.0;  tm.tmx[11] = pointInfo.pos.z;
+    tm.tmx[0]  = 1.0;  tm.tmx[1]  = 0.0;  tm.tmx[2]  = 0.0;  tm.tmx[3]  = pos.x;
+    tm.tmx[4]  = 0.0;  tm.tmx[5]  = 1.0;  tm.tmx[6]  = 0.0;  tm.tmx[7]  = pos.y;
+    tm.tmx[8]  = 0.0;  tm.tmx[9]  = 0.0;  tm.tmx[10] = 1.0;  tm.tmx[11] = pos.z;
 
-    GSErrCode cerr = ACAPI_CallUndoableCommand (U (L"GH Mod Manager - Place mod as hotlink module"), [&] () -> GSErrCode {
+    const wchar_t* undo = xref ? L"GH Mod Manager - Place drawing" : L"GH Mod Manager - Place mod";
+    GSErrCode cerr = ACAPI_CallUndoableCommand (U (undo), [&] () -> GSErrCode {
         API_Guid nodeGuid = APINULLGuid;
-        if (!CreateHotlinkNodeForMod (modPath, modName, nodeGuid))
+        if (!CreateHotlinkNode (filePath, displayName, kind, nodeGuid))
             return APIERR_GENERAL;
         element.hotlink.hotlinkNodeGuid = nodeGuid;
         return ACAPI_Element_Create (&element, nullptr);
     });
 
     if (cerr == NoError) {
-        std::wstring msg = L"Placed '";
-        msg += modName;
-        msg += L"' as a hotlink module.";
-        SetStatus (ToUni (msg));
+        SetStatus (ToUni (std::wstring (L"Placed '") + displayName + (xref ? L"' as a drawing." : L"' as a hotlink.")));
     } else {
-        std::wstring msg = L"Could not place '";
-        msg += modName;
-        msg += L"' as a hotlink module (error ";
-        msg += std::to_wstring ((int) cerr);
-        msg += L").";
-        SetStatus (ToUni (msg));
+        SetStatus (ToUni (std::wstring (L"Could not place '") + displayName + L"'."));
     }
+}
+
+void GHModManagerDialog::PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png)
+{
+    SetStatus (ToUni (std::wstring (L"Click the plan to place '") + fileName + L"'."));
+
+    API_Coord3D pos {};
+    GS::UniString fail;
+    if (!AskPoint (L"Click the plan to place the image", pos, fail)) {
+        SetStatus (fail);
+        return;
+    }
+
+    unsigned width = 400, height = 300;
+    ImagePixelSize (filePath, width, height);
+    if (width > 16000)
+        width = 16000;
+    if (height > 16000)
+        height = 16000;
+
+    GSHandle bytes = nullptr;
+    USize nBytes = 0;
+    if (!ReadWholeFile (filePath, bytes, nBytes)) {
+        SetStatus (U (L"Could not read that image. It needs to be under 64 MB."));
+        return;
+    }
+
+    API_Element element {};
+    element.header.type = API_PictureID;
+    ACAPI_Element_GetDefaults (&element, nullptr);
+    element.picture.usePixelSize = true;
+    element.picture.mirrored = false;
+    element.picture.destBox.xMin = pos.x;
+    element.picture.destBox.yMin = pos.y;
+    element.picture.pixelSizeX = (short) width;
+    element.picture.pixelSizeY = (short) height;
+    element.picture.rotAngle = 0.0;
+    element.picture.anchorPoint = APIAnc_LB;
+    element.picture.storageFormat = png ? APIPictForm_PNG : APIPictForm_JPEG;
+    element.picture.transparent = false;
+    CopyUnicode (FileStem (fileName), element.picture.pictName, API_UniLongNameLen);
+
+    API_ElementMemo memo {};
+    memo.pictHdl = bytes;
+
+    GSErrCode cerr = ACAPI_CallUndoableCommand (U (L"GH Mod Manager - Place image"), [&] () -> GSErrCode {
+        return ACAPI_Element_Create (&element, &memo);
+    });
+    ACAPI_DisposeElemMemoHdls (&memo);
+
+    if (cerr == NoError)
+        SetStatus (ToUni (std::wstring (L"Placed '") + fileName + L"' as a figure."));
+    else
+        SetStatus (ToUni (std::wstring (L"Could not place '") + fileName + L"' as a figure."));
+}
+
+void GHModManagerDialog::PlaceCurrent ()
+{
+    short sel = modsList.GetSelectedItem ();
+    if (sel <= 0 || (UIndex) sel > m_files.size ()) {
+        SetStatus (U (L"Select a file first, or double-click it."));
+        return;
+    }
+    const std::wstring fileName = m_files[sel - 1];
+    const std::wstring filePath = m_currentFolder + L"\\" + fileName;
+    if (::GetFileAttributesW (filePath.c_str ()) == INVALID_FILE_ATTRIBUTES) {
+        SetStatus (ToUni (std::wstring (L"'") + fileName + L"' is no longer in this folder. Press Refresh."));
+        return;
+    }
+
+    const std::wstring ext = FileExtension (fileName);
+    if (ext == L".mod")
+        PlaceHotlink (filePath, FileStem (fileName), APIHotlink_Module);
+    else if (ext == L".dwg" || ext == L".dxf")
+        PlaceHotlink (filePath, FileStem (fileName), APIHotlink_XRef);
+    else if (ext == L".jpg")
+        PlacePicture (filePath, fileName, false);
+    else if (ext == L".png")
+        PlacePicture (filePath, fileName, true);
+    else
+        SetStatus (U (L"PDF, FBX and OBJ stay in the list so you can find them. Drag a PDF onto the plan, and bring an FBX or OBJ in through Archicad."));
+}
+
+void DisposeMarquee (API_SelectionInfo& info)
+{
+    if (info.marquee.coords != nullptr)
+        BMKillHandle (reinterpret_cast<GSHandle*> (&info.marquee.coords));
+}
+
+void GHModManagerDialog::SaveModuleFile (bool marquee)
+{
+    if (m_currentFolder.empty ()) {
+        SetStatus (U (L"Choose a folder first. The MOD is saved there."));
+        return;
+    }
+
+    API_SelectionInfo info {};
+    GS::Array<API_Neig> neigs;
+    GSErrCode err = ACAPI_Selection_Get (&info, &neigs, true, true, API_InsidePartially);
+    const bool isMarquee = info.typeID == API_MarqueePoly || info.typeID == API_MarqueeHorBox || info.typeID == API_MarqueeRotBox;
+    const bool isElems = info.typeID == API_SelElems;
+
+    if (marquee && !isMarquee) {
+        DisposeMarquee (info);
+        SetStatus (U (L"Draw a marquee on the plan first, then press Save marquee."));
+        return;
+    }
+    if (!marquee && !isElems) {
+        DisposeMarquee (info);
+        SetStatus (U (L"Select the elements first, then press Save selection. A marquee uses Save marquee."));
+        return;
+    }
+    if (err != NoError && err != APIERR_NOSEL) {
+        DisposeMarquee (info);
+        SetStatus (U (L"Could not read the selection."));
+        return;
+    }
+
+    GS::Array<API_Elem_Head> heads;
+    std::vector<API_Guid> seen;
+    for (UIndex i = 0; i < neigs.GetSize (); ++i) {
+        const API_Guid guid = neigs[i].guid;
+        bool already = false;
+        for (const API_Guid& known : seen) {
+            if (known == guid) {
+                already = true;
+                break;
+            }
+        }
+        if (already || guid == APINULLGuid)
+            continue;
+        seen.push_back (guid);
+        API_Elem_Head head {};
+        head.guid = guid;
+        ACAPI_Element_NeigIDToElemType (neigs[i].neigID, head.type);
+        heads.Push (head);
+    }
+    DisposeMarquee (info);
+
+    if (heads.IsEmpty ()) {
+        SetStatus (marquee ? U (L"Nothing inside the marquee to save.") : U (L"Nothing selected to save."));
+        return;
+    }
+
+    std::wstring name = ToWide (saveNameEdit.GetText ());
+    while (!name.empty () && (name.back () == L' ' || name.back () == L'.'))
+        name.pop_back ();
+    if (name.empty ())
+        name = marquee ? L"Marquee" : L"Selection";
+    for (wchar_t& c : name) {
+        if (c == L'\\' || c == L'/' || c == L':' || c == L'*' || c == L'?' || c == L'"' || c == L'<' || c == L'>' || c == L'|')
+            c = L'-';
+    }
+    if (FileExtension (name) != L".mod")
+        name += L".mod";
+
+    std::wstring path = m_currentFolder + L"\\" + name;
+    int suffix = 2;
+    std::wstring stem = FileStem (name);
+    while (::GetFileAttributesW (path.c_str ()) != INVALID_FILE_ATTRIBUTES && suffix < 100) {
+        name = stem + L" " + std::to_wstring (suffix) + L".mod";
+        path = m_currentFolder + L"\\" + name;
+        ++suffix;
+    }
+
+    IO::Location location (ToUni (path));
+    err = ACAPI_ProjectOperation_SaveAsModuleFile (&location, &heads);
+    if (err != NoError) {
+        SetStatus (U (L"Could not write the MOD. The plan window needs to be a floor plan, section or detail, with elements that can go in a module."));
+        return;
+    }
+    saveNameEdit.SetText (ToUni (FileStem (name)));
+    ReloadLists ();
+    SetStatus (ToUni (std::wstring (L"Saved ") + name + L" in this folder."));
 }
 
 GS::UniString GHModManagerDialog::LastFolderPath (void) const
@@ -592,6 +849,54 @@ void GHModManagerDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
         else
             ReloadLists ();
     } else if (src == &btnAdd) {
-        AddToPlan ();
+        PlaceCurrent ();
+    } else if (src == &btnSaveSel) {
+        SaveModuleFile (false);
+    } else if (src == &btnSaveMarquee) {
+        SaveModuleFile (true);
     }
+}
+
+void GHModManagerDialog::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
+{
+    if (ev.GetSource () != &btnOther)
+        return;
+    m_showOther = btnOther.IsChecked ();
+    SaveShowOther (m_showOther);
+    ReloadLists ();
+}
+
+bool GHModManagerDialog::LoadShowOther () const
+{
+    wchar_t appData [MAX_PATH] {};
+    if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
+        return false;
+    std::wstring file = appData;
+    file += L"\\GRAPHISOFT\\GH Mod Manager\\show-other.txt";
+    HANDLE h = ::CreateFileW (file.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    char ch = 0;
+    DWORD n = 0;
+    ::ReadFile (h, &ch, 1, &n, nullptr);
+    ::CloseHandle (h);
+    return n == 1 && ch == '1';
+}
+
+void GHModManagerDialog::SaveShowOther (bool on) const
+{
+    wchar_t appData [MAX_PATH] {};
+    if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
+        return;
+    std::wstring dir = appData;
+    dir += L"\\GRAPHISOFT\\GH Mod Manager";
+    ::CreateDirectoryW (dir.c_str (), nullptr);
+    std::wstring file = dir + L"\\show-other.txt";
+    HANDLE h = ::CreateFileW (file.c_str (), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    char ch = on ? '1' : '0';
+    DWORD written = 0;
+    ::WriteFile (h, &ch, 1, &written, nullptr);
+    ::CloseHandle (h);
 }

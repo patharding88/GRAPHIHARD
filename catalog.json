@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.17",
+  "version": "0.4.18",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -61,11 +61,11 @@
       "id": "ghplanningscheme",
       "name": "GH Planning Scheme",
       "kind": "apx",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "icon": "planningscheme",
       "min_version": 28,
       "max_version": 28,
-      "description": "Planning scheme palette: QDC, Queensland mapping and the council links for Brisbane, Moreton Bay, Sunshine Coast, Ipswich, Somerset, Logan, Redland, Gold Coast, Noosa and Gympie. v1 build targets ArchiCAD 28 only.",
+      "description": "Planning scheme palette: QDC, Queensland mapping and the council links for Brisbane, Moreton Bay, Sunshine Coast, Ipswich, Somerset, Logan, Redland, Gold Coast, Noosa and Gympie. Edit planning scheme changes the categories, groups and links, or saves a new file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHPlanningScheme_28.apx"
       },
@@ -77,11 +77,11 @@
       "id": "ghcodebook",
       "name": "GH Code Book",
       "kind": "apx",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": "codebook",
       "min_version": 28,
       "max_version": 28,
-      "description": "Code book palette: NCC 2022 volumes and parts in order, each with a link to the ABCB page. Export the example and point Location at it once you have edited the file. v1 build targets ArchiCAD 28 only.",
+      "description": "Code book palette: NCC 2022 volumes and parts in order, each with a link to the ABCB page. Edit code book changes a volume or a part, or saves a new file. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHCodeBook_28.apx"
       },
@@ -106,11 +106,11 @@
       "id": "ghquicklinks",
       "name": "GH Quick Links",
       "kind": "apx",
-      "version": "1.1.5",
+      "version": "1.1.6",
       "icon": "quicklinks",
       "min_version": 28,
       "max_version": 28,
-      "description": "Quick links palette: small buttons in five columns from a JSON file. Show quick links and Quick Links Settings sit in the GH Quick Links menu. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
+      "description": "Quick links palette: small buttons in five columns from a JSON file. Show quick links, Quick Links Settings and Edit quick links sit in the GH Quick Links menu. The face is a letter or an emoji and the name shows when you hover. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHQuickLinks_28.apx"
       },
@@ -122,11 +122,11 @@
       "id": "ghchecklist",
       "name": "GH Checklist",
       "kind": "apx",
-      "version": "1.1.10",
+      "version": "1.1.11",
       "icon": "checklist",
       "min_version": 28,
       "max_version": 28,
-      "description": "Checklist palette: Open lists the JSON files beside the plan, and Refresh reloads that folder. Create checklist copies a template under a new name. Overwrite job checklist uses its own palette. Set Template Folder keeps the templates separate. v1 build targets ArchiCAD 28 only.",
+      "description": "Checklist palette: Open lists the JSON files beside the plan, and Refresh reloads that folder. Create checklist copies a template under a new name. Edit checklist changes the stages and items in a template. Set Template Folder keeps the templates separate. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHChecklist_28.apx"
       },
@@ -155,11 +155,11 @@
       "id": "ghyoutube",
       "name": "GH YouTube",
       "kind": "apx",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "icon": "youtube",
       "min_version": 28,
       "max_version": 28,
-      "description": "YouTube palette: the video fills the palette and stays on that video. A link out to a YouTube app or another website is refused, and Reset YouTube in the GRAPHIHARD menu brings the player back. v1 build targets ArchiCAD 28 only.",
+      "description": "YouTube palette: the watch page fills the palette and stays on that video. A link out to a YouTube app or another website is refused, and Reset YouTube in the GRAPHIHARD menu opens the first video again. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHYouTube_28.apx"
       }
@@ -168,11 +168,11 @@
       "id": "ghmodmanager",
       "name": "GH Mod Manager",
       "kind": "apx",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": "mods",
       "min_version": 28,
       "max_version": 28,
-      "description": "Attributes/favourites-style palette for .mod files: type or browse to any absolute folder and its subfolders and .mod files are listed; double-click a .mod (or Add to Plan) to place the matching ArchiCAD object at the 2D cursor in the active plan view. If the object is not in an active library, the sibling <name>.gsm next to the .mod is registered automatically. v1 build targets ArchiCAD 28 only.",
+      "description": "Folder palette for modules and other files. MOD files are always listed, and Other files also keeps DWG, DXF, PDF, FBX, OBJ, JPG and PNG in the list. Place drops a module, an Xref or a figure, and Save selection or Save marquee writes a new module in the current folder. v1 build targets ArchiCAD 28 only.",
       "files": {
         "ac28": "packages/GHModManager_28.apx"
       }

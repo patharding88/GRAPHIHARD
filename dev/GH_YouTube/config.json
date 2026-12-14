@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.0",
+    "version": "1.1.2",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "YouTube palette: paste a YouTube link and press Play to watch it inside a resizable, dockable ArchiCAD palette, using ArchiCAD's built-in browser control. v1 build targets ArchiCAD 28 only."
+    "description": "YouTube palette: the watch page fills the palette. Reset YouTube opens the first video again."
 }

@@ -6,24 +6,29 @@ GraphiHard
 #include "ResourceIds.hpp"
 'STR#' ID_ADDON_INFO "Add-on Name and Description" {
 /* [  1] */		"GH Mod Manager"
-/* [  2] */		"A dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to insert the file as an ArchiCAD hotlink module at the 2D cursor in the active plan view (the same operation ArchiCAD performs when you drag a .mod into the plan)."
+/* [  2] */		"A dockable folder palette. MOD files are always listed. Press Other files and it stays down to also list DWG, DXF, PDF, FBX, OBJ, JPG and PNG. Place drops a MOD or DWG or DXF as a hotlink, and a JPG or PNG as a figure. Save selection and Save marquee write a MOD into the current folder."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Mod Manager^ES^EE^EI^ED^EW^E3^EL"
 }
 
-'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  456  "GH Mod Manager" {
-/* [  1] */	LeftText                    12   12  316   20   LargePlain vCenter Default "Mod folder:"
-/* [  2] */	TextEdit                    12   36  286   26   LargePlain frame | update | absolute | editable 512
-/* [  3] */	Button                     302   36   26   26   LargePlain frame BevelEdge "..."
-/* [  4] */	LeftText                    12   70  316   20   LargePlain vCenter Default "Subfolders:"
-/* [  5] */	SingleSelList               12   94  316   88   LargePlain PartialItems VScroll 16
-/* [  6] */	LeftText                    12  190  316   20   LargePlain vCenter Default ".mod files in folder:"
-/* [  7] */	SingleSelList               12  214  316  132   LargePlain PartialItems VScroll 16
-/* [  8] */	Button                     12  356  150   30   LargePlain frame BevelEdge "Add to Plan"
-/* [  9] */	Button                    168  356  100   30   LargePlain frame BevelEdge "Refresh"
-/* [ 10] */	LeftText                    12  396  316   48   ExtraSmall vTop | noTrunc Default ""
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  510  "GH Mod Manager" {
+/* [  1] */	LeftText                    12    8  316   18   LargePlain vCenter Default "Folder:"
+/* [  2] */	TextEdit                    12   28  286   24   LargePlain frame | update | absolute | editable 512
+/* [  3] */	Button                     302   28   26   24   LargePlain frame BevelEdge "..."
+/* [  4] */	LeftText                    12   90  316   18   LargePlain vCenter Default "Subfolders:"
+/* [  5] */	SingleSelList               12  108  316   78   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                    12  192  316   18   LargePlain vCenter Default "Files:"
+/* [  7] */	SingleSelList               12  210  316  118   LargePlain PartialItems VScroll 16
+/* [  8] */	Button                      12  334  150   26   LargePlain frame BevelEdge "Place"
+/* [  9] */	Button                     168  334  160   26   LargePlain frame BevelEdge "Refresh"
+/* [ 10] */	LeftText                    12  428  316   70   ExtraSmall vTop | noTrunc Default ""
+/* [ 11] */	PushCheck                   12   58  316   26   LargePlain frame BevelEdge "Other files"
+/* [ 12] */	Button                      12  394  150   26   LargePlain frame BevelEdge "Save selection"
+/* [ 13] */	Button                     168  394  160   26   LargePlain frame BevelEdge "Save marquee"
+/* [ 14] */	TextEdit                    78  364  250   24   LargePlain frame | update | absolute | editable 128
+/* [ 15] */	LeftText                    12  366   62   20   LargePlain vCenter Default "Save as:"
 }
 
 'DLGH' ID_PALETTE DLG_GHModManager {
@@ -32,9 +37,14 @@ GraphiHard
 3  ""  Button_Browse
 4  ""  Text_DirsLabel
 5  ""  List_Dirs
-6  ""  Text_ModsLabel
-7  ""  List_Mods
-8  ""  Button_AddToPlan
+6  ""  Text_FilesLabel
+7  ""  List_Files
+8  ""  Button_Place
 9  ""  Button_Refresh
 10  ""  Text_Status
+11  ""  PushCheck_OtherFiles
+12  ""  Button_SaveSelection
+13  ""  Button_SaveMarquee
+14  ""  TextEdit_SaveName
+15  ""  Text_SaveAs
 }

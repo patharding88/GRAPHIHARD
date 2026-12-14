@@ -18,4 +18,5 @@ struct CodeVolume
 };
 
 bool LoadCodeBook (const std::string& json, std::vector<CodeVolume>& out, std::string& error);
+std::string SaveCodeBook (const std::vector<CodeVolume>& volumes);
 const char* DefaultCodeBookJson ();

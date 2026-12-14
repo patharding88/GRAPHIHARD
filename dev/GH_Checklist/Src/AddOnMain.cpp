@@ -5,6 +5,7 @@
 #include "RS.hpp"
 #include "DGModule.hpp"
 #include "GHCheckDialog.hpp"
+#include "GHCheckEdit.hpp"
 #include "GHCheckSheets.hpp"
 
 static const GSResID AddOnInfoID = ID_ADDON_INFO;
@@ -16,6 +17,7 @@ static const Int32 CmdShowChecklist = 1;
 static const Int32 CmdCreate = 2;
 static const Int32 CmdOverwrite = 3;
 static const Int32 CmdTemplateFolder = 4;
+static const Int32 CmdEdit = 5;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
@@ -45,6 +47,15 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 		case CmdTemplateFolder:
 			GhChooseTemplateFolder ();
 			break;
+		case CmdEdit:
+			if (GHCheckEdit::HasInstance () && GHCheckEdit::GetInstance ().IsVisible ())
+				GHCheckEdit::GetInstance ().HidePalette ();
+			else {
+				if (!GHCheckEdit::HasInstance ())
+					GHCheckEdit::CreateInstance ();
+				GHCheckEdit::GetInstance ().ShowPalette ();
+			}
+			break;
 		default:
 			break;
 	}
@@ -58,6 +69,7 @@ static GSErrCode NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/
 			GHCheckDialog::DestroyInstance ();
 			GHCreateDialog::DestroyInstance ();
 			GHOverwriteDialog::DestroyInstance ();
+			GHCheckEdit::DestroyInstance ();
 			break;
 	}
 	return NoError;
@@ -114,6 +126,14 @@ GSErrCode Initialize (void)
 				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
 				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
 			GSGuid2APIGuid (GHOverwriteDialog::PaletteGuid ()));
+	if (palErr == NoError)
+		palErr = ACAPI_RegisterModelessWindow (
+			GHCheckEdit::PaletteRefId (),
+			GHCheckEdit::PaletteControlCallBack,
+			API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
+			GSGuid2APIGuid (GHCheckEdit::PaletteGuid ()));
 	if (palErr != NoError)
 		DBPrintf ("GH Checklist: Initialize() ACAPI_RegisterModelessWindow failed\n");
 
@@ -125,5 +145,6 @@ GSErrCode FreeData (void)
 	GHCheckDialog::DestroyInstance ();
 	GHCreateDialog::DestroyInstance ();
 	GHOverwriteDialog::DestroyInstance ();
+	GHCheckEdit::DestroyInstance ();
 	return NoError;
 }

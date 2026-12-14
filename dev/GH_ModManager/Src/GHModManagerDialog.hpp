@@ -6,6 +6,7 @@
 #include "DG.h"
 #include "DGItem.hpp"
 #include "DGButton.hpp"
+#include "DGCheckItem.hpp"
 #include "DGEditControl.hpp"
 #include "DGListBox.hpp"
 #include "DGStaticItem.hpp"
@@ -22,14 +23,14 @@
 
 // --- Class declaration: GHModManagerDialog -------------------------------------
 
-/// GH Mod Manager palette (attributes/favourites style):
-/// lists the subfolders and .mod files of an absolute folder path, and
-/// inserts the selected .mod as an ArchiCAD hotlink module at the 2D
-/// cursor in the active plan view (the same operation ArchiCAD performs
-/// when a .mod file is dragged into the plan).
+/// Folder browser for pick and place. .mod files are always listed.
+/// Other files (DWG, DXF, PDF, FBX, OBJ, JPG, PNG) appear while the
+/// Other files button is held down. A selection or a marquee can be
+/// written out as a .mod into the current folder.
 class GHModManagerDialog final : public DG::Palette,
                                  public DG::PanelObserver,
                                  public DG::ButtonItemObserver,
+                                 public DG::CheckItemObserver,
                                  public DG::CompoundItemObserver
 {
     enum ItemIds
@@ -43,23 +44,34 @@ class GHModManagerDialog final : public DG::Palette,
         ModsListId    = 7,
         BtnAddId      = 8,
         BtnRefreshId  = 9,
-        StatusId      = 10
+        StatusId      = 10,
+        BtnOtherId    = 11,
+        BtnSaveSelId  = 12,
+        BtnSaveMarqueeId = 13,
+        SaveNameEditId = 14,
+        SaveAsLabelId = 15
     };
 
     DG::LeftText      folderLabel;
     DG::LeftText      dirsLabel;
     DG::LeftText      modsLabel;
+    DG::LeftText      saveAsLabel;
     DG::LeftText      statusText;
     DG::TextEdit      folderEdit;
+    DG::TextEdit      saveNameEdit;
     DG::Button        btnBrowse;
     DG::Button        btnAdd;
     DG::Button        btnRefresh;
+    DG::Button        btnSaveSel;
+    DG::Button        btnSaveMarquee;
+    DG::PushCheck     btnOther;
     DG::SingleSelListBox  dirsList;
     DG::SingleSelListBox  modsList;
 
     std::wstring      m_currentFolder;               // absolute, no trailing backslash
     std::vector<std::wstring>  m_dirs;                // subfolder names (".." first when possible)
-    std::vector<std::wstring>  m_mods;                // .mod file names without extension
+    std::vector<std::wstring>  m_files;               // file names, with the extension
+    bool              m_showOther = false;           // Other files button held down
     bool              m_rebuilding = false;          // guard for list event re-entrancy
 
     static GS::Ref<GHModManagerDialog> instance;
@@ -73,8 +85,13 @@ class GHModManagerDialog final : public DG::Palette,
     void ReloadLists ();
     void SetupListTabFields ();
     void OnDirsSelectionChanged ();
-    bool CreateHotlinkNodeForMod (const std::wstring& modPath, const std::wstring& displayName, API_Guid& outGuid);
-    void AddToPlan ();
+    bool CreateHotlinkNode (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind, API_Guid& outGuid);
+    void PlaceCurrent ();
+    void PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind);
+    void PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png);
+    void SaveModuleFile (bool marquee);
+    bool LoadShowOther () const;
+    void SaveShowOther (bool on) const;
     GS::UniString LastFolderPath (void) const;
     void SaveLastFolder (const std::wstring& folder) const;
 
@@ -95,6 +112,7 @@ public:
     void HidePalette ();
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
+    virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent&) override;
     virtual void PanelResized (const DG::PanelResizeEvent&) override;

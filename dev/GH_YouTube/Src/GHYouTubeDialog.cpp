@@ -1,5 +1,3 @@
-#include <cstring>
-
 #include "GHYouTubeDialog.hpp"
 
 #include "DGModule.hpp"
@@ -11,8 +9,6 @@
 #include <windows.h>
 #include <fstream>
 #include <string>
-
-#pragma comment(lib, "ws2_32.lib")
 
 static const GS::Guid gGHYouTubePaletteGuid ("9A4C2E7B-5D1F-4B6A-8E3C-2F7D9A0B4C5E");
 
@@ -40,15 +36,6 @@ std::wstring SavedUrlPath ()
     ::CreateDirectoryW ((appData + L"\\GRAPHISOFT").c_str (), nullptr);
     ::CreateDirectoryW ((appData + L"\\GRAPHISOFT\\GH YouTube").c_str (), nullptr);
     return appData + L"\\GRAPHISOFT\\GH YouTube\\last-url.txt";
-}
-
-std::wstring PlayerHtmlPath ()
-{
-    const std::wstring urlPath = SavedUrlPath ();
-    const size_t slash = urlPath.find_last_of (L'\\');
-    if (slash == std::wstring::npos)
-        return std::wstring ();
-    return urlPath.substr (0, slash) + L"\\player.html";
 }
 
 bool TakeVideoId (const std::wstring& url, size_t pos, std::wstring& id)
@@ -97,22 +84,30 @@ bool ExtractVideoId (const std::wstring& url, std::wstring& id)
     return false;
 }
 
-bool IsEmbedUrl (const std::wstring& url)
+// The watch page, its pictures and the consent wall. Archicad's browser
+// leaves a local page (127.0.0.1 or a file) as a blank white palette, so the
+// player has to be a normal YouTube address.
+bool IsYouTubeFamily (const std::wstring& url)
 {
     std::wstring lower = url;
     for (wchar_t& c : lower)
         c = (wchar_t) towlower (c);
-    return lower.find (L"youtube.com/embed/") != std::wstring::npos ||
-           lower.find (L"youtube-nocookie.com/embed/") != std::wstring::npos;
+    const wchar_t* marks[] = {
+        L"youtube.com", L"youtu.be", L"youtube-nocookie.com",
+        L"ytimg.com", L"ggpht.com", L"googlevideo.com",
+        L"gstatic.com", L"googleapis.com", L"googleusercontent.com",
+        L"accounts.google.com"
+    };
+    for (const wchar_t* mark : marks) {
+        if (lower.find (mark) != std::wstring::npos)
+            return true;
+    }
+    return false;
 }
 
-bool IsPlayerPage (const std::wstring& url)
+std::wstring WatchUrl (const std::wstring& videoId)
 {
-    std::wstring lower = url;
-    for (wchar_t& c : lower)
-        c = (wchar_t) towlower (c);
-    return lower.find (L"127.0.0.1") != std::wstring::npos ||
-           lower.find (L"player.html") != std::wstring::npos;
+    return L"https://www.youtube.com/watch?v=" + videoId;
 }
 
 GS::UniString ReadSavedUrl ();
@@ -139,161 +134,6 @@ std::wstring ReadSavedId ()
     if (ExtractVideoId (text, id))
         return id;
     return std::wstring ();
-}
-
-std::wstring FileUrl (const std::wstring& path)
-{
-    std::wstring url = L"file:///";
-    for (wchar_t c : path) {
-        if (c == L'\\')
-            url.push_back (L'/');
-        else if (c == L' ')
-            url += L"%20";
-        else
-            url.push_back (c);
-    }
-    return url;
-}
-
-// YouTube drops the picture a few seconds in when the embed has no web
-// address of its own (a file page, or the embed as the whole palette).
-// A page on 127.0.0.1 gives the iframe a normal referrer. The thread stays
-// parked for the life of Archicad.
-static CRITICAL_SECTION gIdCs;
-static bool gIdCsReady = false;
-static char gServedId[12] = "jNQXAC9IVRw";
-static SOCKET gListenSock = INVALID_SOCKET;
-static volatile LONG gServerPort = 0;
-
-void EnsureIdLock ()
-{
-    if (gIdCsReady)
-        return;
-    InitializeCriticalSection (&gIdCs);
-    gIdCsReady = true;
-}
-
-void SetServedId (const std::wstring& id)
-{
-    if (id.size () != 11)
-        return;
-    EnsureIdLock ();
-    char narrow[12];
-    for (int i = 0; i < 11; ++i)
-        narrow[i] = (char) id[(size_t) i];
-    narrow[11] = 0;
-    EnterCriticalSection (&gIdCs);
-    memcpy (gServedId, narrow, 12);
-    LeaveCriticalSection (&gIdCs);
-}
-
-std::string HtmlForServedId ()
-{
-    char id[12];
-    EnterCriticalSection (&gIdCs);
-    memcpy (id, gServedId, 12);
-    LeaveCriticalSection (&gIdCs);
-    return std::string (
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
-        "<meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">"
-        "<style>html,body{margin:0;height:100%;background:#000}"
-        "iframe{border:0;width:100%;height:100%}</style></head><body>"
-        "<iframe src=\"https://www.youtube-nocookie.com/embed/") +
-        id +
-        "?autoplay=1&rel=0&modestbranding=1&playsinline=1\" "
-        "referrerpolicy=\"strict-origin-when-cross-origin\" "
-        "allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" "
-        "allowfullscreen></iframe></body></html>";
-}
-
-DWORD WINAPI PlayerServerThread (LPVOID)
-{
-    for (;;) {
-        SOCKET client = accept (gListenSock, nullptr, nullptr);
-        if (client == INVALID_SOCKET)
-            continue;
-        char req[512];
-        recv (client, req, sizeof (req) - 1, 0);
-        const std::string html = HtmlForServedId ();
-        const std::string resp =
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: text/html; charset=utf-8\r\n"
-            "Cache-Control: no-store\r\n"
-            "Connection: close\r\n"
-            "Content-Length: " + std::to_string (html.size ()) + "\r\n\r\n" +
-            html;
-        send (client, resp.data (), (int) resp.size (), 0);
-        closesocket (client);
-    }
-}
-
-int EnsurePlayerServer ()
-{
-    if (gServerPort != 0)
-        return (int) gServerPort;
-    EnsureIdLock ();
-    WSADATA wsa;
-    if (WSAStartup (MAKEWORD (2, 2), &wsa) != 0)
-        return 0;
-    SOCKET sock = socket (AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (sock == INVALID_SOCKET)
-        return 0;
-    sockaddr_in addr = {};
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl (INADDR_LOOPBACK);
-    addr.sin_port = 0;
-    if (bind (sock, (sockaddr*) &addr, sizeof (addr)) != 0) {
-        closesocket (sock);
-        return 0;
-    }
-    int len = sizeof (addr);
-    if (getsockname (sock, (sockaddr*) &addr, &len) != 0 || listen (sock, 4) != 0) {
-        closesocket (sock);
-        return 0;
-    }
-    gListenSock = sock;
-    gServerPort = (LONG) ntohs (addr.sin_port);
-    HANDLE thread = CreateThread (nullptr, 0, PlayerServerThread, nullptr, 0, nullptr);
-    if (thread == nullptr) {
-        closesocket (sock);
-        gListenSock = INVALID_SOCKET;
-        gServerPort = 0;
-        return 0;
-    }
-    CloseHandle (thread);
-    return (int) gServerPort;
-}
-
-bool WritePlayerHtml (const std::wstring& videoId)
-{
-    const std::wstring path = PlayerHtmlPath ();
-    if (path.empty () || videoId.size () != 11)
-        return false;
-    // A local page with the embed inside an iframe. Loading the embed as
-    // the whole page makes YouTube report a player error after a few
-    // seconds, and links in that page (apps, accounts, other sites) replace
-    // the palette. The iframe keeps playback on YouTube and the top page
-    // stays ours, so those links can be refused.
-    std::string idNarrow;
-    idNarrow.reserve (videoId.size ());
-    for (wchar_t c : videoId)
-        idNarrow.push_back ((char) c);
-    const std::string html =
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
-        "<meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">"
-        "<style>html,body{margin:0;height:100%;background:#000}"
-        "iframe{border:0;width:100%;height:100%}</style></head><body>"
-        "<iframe src=\"https://www.youtube-nocookie.com/embed/" +
-        idNarrow +
-        "?autoplay=1&rel=0&modestbranding=1&playsinline=1\" "
-        "referrerpolicy=\"strict-origin-when-cross-origin\" "
-        "allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" "
-        "allowfullscreen></iframe></body></html>";
-    std::ofstream out (path.c_str (), std::ios::binary | std::ios::trunc);
-    if (!out)
-        return false;
-    out << html;
-    return out.good ();
 }
 
 GS::UniString ReadSavedUrl ()
@@ -407,13 +247,12 @@ GHYouTubeDialog::GHYouTubeDialog () :
     Attach (*this);
     BeginEventProcessing ();
 
-    // Related videos stay inside the embed. A link that would replace the
-    // whole palette (a YouTube app, an account page, some other site) is
-    // refused. A normal watch link is turned back into the player.
+    // Stay on YouTube. A link that leaves for some other website is refused,
+    // and if it gets through anyway the palette comes back to the video.
     browser.onUrlWillChange += [this] (const DG::BrowserBase&, const DG::BrowserURLChangeArg& arg) -> bool
     {
         const std::wstring url = GS::ToWString (arg.newURL);
-        if (IsPlayerPage (url) || IsEmbedUrl (url))
+        if (IsYouTubeFamily (url))
             return true;
         std::wstring id;
         if (ExtractVideoId (url, id))
@@ -425,23 +264,17 @@ GHYouTubeDialog::GHYouTubeDialog () :
         if (restoring)
             return;
         const std::wstring url = GS::ToWString (arg.newURL);
-        if (IsPlayerPage (url))
-            return;
         std::wstring id;
-        if (IsEmbedUrl (url) && ExtractVideoId (url, id)) {
-            currentVideoId = id;
-            WriteSavedId (id);
-            SetServedId (id);
+        if (IsYouTubeFamily (url)) {
+            if (ExtractVideoId (url, id)) {
+                currentVideoId = id;
+                playerShowing = true;
+                WriteSavedId (id);
+            }
             return;
         }
-        // Same video already on screen would otherwise be ignored, which is
-        // how a stray website stayed put. Drop the "already showing" flag so
-        // the player is loaded again.
         playerShowing = false;
-        if (ExtractVideoId (url, id))
-            ShowVideo (id);
-        else
-            ShowVideo (currentVideoId.empty () ? std::wstring (kStarterId) : currentVideoId);
+        ShowVideo (currentVideoId.empty () ? std::wstring (kStarterId) : currentVideoId);
     };
 
     LoadCurrentVideo ();
@@ -475,18 +308,8 @@ void GHYouTubeDialog::ShowVideo (const std::wstring& videoId)
     currentVideoId = videoId;
     playerShowing = true;
     WriteSavedId (videoId);
-    SetServedId (videoId);
-    std::wstring page;
-    const int port = EnsurePlayerServer ();
-    if (port != 0) {
-        page = L"http://127.0.0.1:" + std::to_wstring (port) + L"/player.html?v=" + videoId;
-    } else {
-        if (!WritePlayerHtml (videoId))
-            return;
-        page = FileUrl (PlayerHtmlPath ());
-    }
     restoring = true;
-    browser.LoadURL (GS::UniString (page.c_str ()));
+    browser.LoadURL (GS::UniString (WatchUrl (videoId).c_str ()));
     restoring = false;
 }
 

@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.17 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.18 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licences.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -28,14 +28,14 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Formula** | Floating scientific calculator with expression input and live results | |
 | **GH Trigonometry** | Slope converter for degrees/minutes/seconds, decimal degrees, angle, percentage and rise:run, plus a height and length calculator | |
 | **GH Benchy** | Site bench palette, plus a slab list from JSON: bench RL plus the slab height, then alfresco, backblade and pool levels | |
-| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move | |
-| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page | |
+| **GH Planning Scheme** | Collapsible list of planning links from a JSON file, with Location so the file can move, and an editor for the categories, groups and links | |
+| **GH Code Book** | NCC volumes and parts in order, each opening the ABCB page, with an editor for the volumes and parts | |
 | **GH Mapping** | Google Maps, Nearmap and Queensland Globe, each on its own tab | |
-| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face | |
-| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your initials and your full username | |
+| **GH Quick Links** | Small five-column buttons from a JSON file, a letter or emoji on the face, with an editor for the list | |
+| **GH Checklist** | Open an example, save it beside the PLN, then tick rows. Edit checklist changes the stages and items in a template | |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD | |
-| **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser | |
-| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects | |
+| **GH YouTube** | Watch a YouTube page inside ArchiCAD, with Reset YouTube under the GRAPHIHARD menu | |
+| **GH Mod Manager** | Browse a folder, place a module, drawing or picture, and save the selection or the marquee as a module | |
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields | |
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API | <img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />
 

@@ -23,4 +23,5 @@ struct SchemeCategory
 };
 
 bool LoadScheme (const std::string& json, std::vector<SchemeCategory>& out, std::string& error);
+std::string SaveScheme (const std::vector<SchemeCategory>& categories);
 const char* DefaultSchemeJson ();

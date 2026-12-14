@@ -5,6 +5,7 @@
 #include "RS.hpp"
 #include "DGModule.hpp"
 #include "GHCodeDialog.hpp"
+#include "GHCodeEdit.hpp"
 
 static const GSResID AddOnInfoID = ID_ADDON_INFO;
 static const Int32 AddOnNameID = 1;
@@ -12,6 +13,7 @@ static const Int32 AddOnDescriptionID = 2;
 
 static const short AddOnMenuID = ID_ADDON_MENU;
 static const Int32 AddOnCommandID = 1;
+static const Int32 CmdEdit = 2;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
@@ -29,6 +31,15 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 						GHCodeDialog::GetInstance ().ShowPalette ();
 					}
 					break;
+				case CmdEdit:
+					if (GHCodeEdit::HasInstance () && GHCodeEdit::GetInstance ().IsVisible ())
+						GHCodeEdit::GetInstance ().HidePalette ();
+					else {
+						if (!GHCodeEdit::HasInstance ())
+							GHCodeEdit::CreateInstance ();
+						GHCodeEdit::GetInstance ().ShowPalette ();
+					}
+					break;
 			}
 			break;
 	}
@@ -40,6 +51,7 @@ static GSErrCode NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/
 	switch (notifID) {
 		case APINotify_Quit:
 			GHCodeDialog::DestroyInstance ();
+			GHCodeEdit::DestroyInstance ();
 			break;
 	}
 	return NoError;
@@ -78,6 +90,14 @@ GSErrCode Initialize (void)
 			API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
 			API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
 		GSGuid2APIGuid (GHCodeDialog::PaletteGuid ()));
+	if (palErr == NoError)
+		palErr = ACAPI_RegisterModelessWindow (
+			GHCodeEdit::PaletteRefId (),
+			GHCodeEdit::PaletteControlCallBack,
+			API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
+			GSGuid2APIGuid (GHCodeEdit::PaletteGuid ()));
 	if (palErr != NoError)
 		DBPrintf ("GH Code Book: Initialize() ACAPI_RegisterModelessWindow failed\n");
 
@@ -87,5 +107,6 @@ GSErrCode Initialize (void)
 GSErrCode FreeData (void)
 {
 	GHCodeDialog::DestroyInstance ();
+	GHCodeEdit::DestroyInstance ();
 	return NoError;
 }

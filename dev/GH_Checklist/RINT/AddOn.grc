@@ -15,6 +15,7 @@ GraphiHard
 /* [  2] */		"Create checklist^ES^EE^EI^ED^EW^E3^EL"
 /* [  3] */		"Overwrite job checklist^ES^EE^EI^ED^EW^E3^EL"
 /* [  4] */		"Set Template Folder^ES^EE^EI^ED^EW^E3^EL"
+/* [  5] */		"Edit checklist^ES^EE^EI^ED^EW^E3^EL"
 }
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  620  "GH Checklist" {
@@ -54,4 +55,26 @@ GraphiHard
 /* [  2] */	LeftText                   12   44   72   22   SmallPlain vCenter | noTrunc Default "Template"
 /* [  3] */	PopupControl               88   44  360   22   160  4
 /* [  4] */	Button                    296   80  152   24   LargePlain frame BevelEdge "Overwrite"
+}
+
+'GDLG' ID_EDIT_PALETTE Palette |grow | topCaption | close  12  12  480  520  "Edit checklist" {
+/* [  1] */	LeftText                   12    8  290   22   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    308    6   50   24   LargePlain frame BevelEdge "New"
+/* [  3] */	Button                    362    6   52   24   LargePlain frame BevelEdge "Open"
+/* [  4] */	Button                    418    6   50   24   LargePlain frame BevelEdge "Save"
+/* [  5] */	SingleSelList              12   36  456  170   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                   12  214   70   20   SmallPlain vCenter | noTrunc Default "Stage"
+/* [  7] */	TextEdit                   86  212  382   22   SmallPlain frame | update | absolute | editable 160
+/* [  8] */	LeftText                   12  240   70   20   SmallPlain vCenter | noTrunc Default "Show when"
+/* [  9] */	TextEdit                   86  238  382   22   SmallPlain frame | update | absolute | editable 80
+/* [ 10] */	LeftText                   12  266   70   20   SmallPlain vCenter | noTrunc Default "Hide when"
+/* [ 11] */	TextEdit                   86  264  382   22   SmallPlain frame | update | absolute | editable 80
+/* [ 12] */	Button                     12  294   90   24   LargePlain frame BevelEdge "Add"
+/* [ 13] */	Button                    108  294  110   24   LargePlain frame BevelEdge "Add under"
+/* [ 14] */	Button                    224  294   80   24   LargePlain frame BevelEdge "Delete"
+/* [ 15] */	LeftText                   12  326  456   36   ExtraSmall vCenter | truncEnd Default ""
+/* [ 16] */	LeftText                   12  368   70   20   SmallPlain vCenter | noTrunc Default "Template"
+/* [ 17] */	TextEdit                   86  366  382   22   SmallPlain frame | update | absolute | editable 80
+/* [ 18] */	LeftText                   12  394   70   20   SmallPlain vCenter | noTrunc Default "Notes"
+/* [ 19] */	MultiLineEdit              86  394  382   110   SmallPlain frame | update | absolute | editable VScroll
 }

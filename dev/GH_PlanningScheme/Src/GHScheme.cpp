@@ -889,3 +889,44 @@ bool LoadScheme (const std::string& json, std::vector<SchemeCategory>& out, std:
 	}
 	return true;
 }
+
+std::string SaveScheme (const std::vector<SchemeCategory>& categories)
+{
+	GhValue root;
+	root.kind = GhValue::Object;
+	GhValue list;
+	list.kind = GhValue::Array;
+	for (const SchemeCategory& category : categories) {
+		GhValue row;
+		row.kind = GhValue::Object;
+		GhValue name; name.kind = GhValue::String; name.s = category.name;
+		row.o.emplace_back ("name", name);
+		GhValue groups;
+		groups.kind = GhValue::Array;
+		for (const SchemeGroup& group : category.groups) {
+			GhValue g;
+			g.kind = GhValue::Object;
+			GhValue gname; gname.kind = GhValue::String; gname.s = group.name;
+			g.o.emplace_back ("name", gname);
+			GhValue items;
+			items.kind = GhValue::Array;
+			for (const SchemeLink& link : group.items) {
+				GhValue item;
+				item.kind = GhValue::Object;
+				GhValue iname; iname.kind = GhValue::String; iname.s = link.name;
+				GhValue title; title.kind = GhValue::String; title.s = link.title;
+				GhValue url; url.kind = GhValue::String; url.s = link.url;
+				item.o.emplace_back ("name", iname);
+				item.o.emplace_back ("title", title);
+				item.o.emplace_back ("url", url);
+				items.a.push_back (item);
+			}
+			g.o.emplace_back ("items", items);
+			groups.a.push_back (g);
+		}
+		row.o.emplace_back ("groups", groups);
+		list.a.push_back (row);
+	}
+	root.o.emplace_back ("categories", list);
+	return GhWrite (root);
+}

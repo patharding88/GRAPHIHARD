@@ -11,5 +11,6 @@ struct QuickButton
 };
 
 bool LoadQuickLinks (const std::string& json, std::vector<QuickButton>& out, std::string& error);
+std::string SaveQuickLinks (const std::vector<QuickButton>& buttons);
 std::string ButtonFace (const QuickButton& button);
 const char* DefaultQuickLinksJson ();

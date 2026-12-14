@@ -5,6 +5,7 @@
 #include "RS.hpp"
 #include "DGModule.hpp"
 #include "GHLinkDialog.hpp"
+#include "GHLinkEdit.hpp"
 
 static const GSResID AddOnInfoID = ID_ADDON_INFO;
 static const Int32 AddOnNameID = 1;
@@ -13,6 +14,7 @@ static const Int32 AddOnDescriptionID = 2;
 static const short AddOnMenuID = ID_ADDON_MENU;
 static const Int32 CmdShowLinks = 1;
 static const Int32 CmdSettings = 2;
+static const Int32 CmdEdit = 3;
 
 static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 {
@@ -37,6 +39,15 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 			GHLinkDialog::GetInstance ().ShowPalette ();
 			GHLinkDialog::GetInstance ().ChooseLinksFile ();
 			break;
+		case CmdEdit:
+			if (GHLinkEdit::HasInstance () && GHLinkEdit::GetInstance ().IsVisible ())
+				GHLinkEdit::GetInstance ().HidePalette ();
+			else {
+				if (!GHLinkEdit::HasInstance ())
+					GHLinkEdit::CreateInstance ();
+				GHLinkEdit::GetInstance ().ShowPalette ();
+			}
+			break;
 		default:
 			break;
 	}
@@ -48,6 +59,7 @@ static GSErrCode NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/
 	switch (notifID) {
 		case APINotify_Quit:
 			GHLinkDialog::DestroyInstance ();
+			GHLinkEdit::DestroyInstance ();
 			break;
 	}
 	return NoError;
@@ -88,6 +100,14 @@ GSErrCode Initialize (void)
 			API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
 			API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
 		GSGuid2APIGuid (GHLinkDialog::PaletteGuid ()));
+	if (palErr == NoError)
+		palErr = ACAPI_RegisterModelessWindow (
+			GHLinkEdit::PaletteRefId (),
+			GHLinkEdit::PaletteControlCallBack,
+			API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+				API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+				API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D,
+			GSGuid2APIGuid (GHLinkEdit::PaletteGuid ()));
 	if (palErr != NoError)
 		DBPrintf ("GH Quick Links: Initialize() ACAPI_RegisterModelessWindow failed\n");
 
@@ -97,5 +117,6 @@ GSErrCode Initialize (void)
 GSErrCode FreeData (void)
 {
 	GHLinkDialog::DestroyInstance ();
+	GHLinkEdit::DestroyInstance ();
 	return NoError;
 }

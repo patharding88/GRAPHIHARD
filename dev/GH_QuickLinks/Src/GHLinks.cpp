@@ -81,3 +81,24 @@ bool LoadQuickLinks (const std::string& json, std::vector<QuickButton>& out, std
 	}
 	return true;
 }
+
+std::string SaveQuickLinks (const std::vector<QuickButton>& buttons)
+{
+	GhValue root;
+	root.kind = GhValue::Object;
+	GhValue list;
+	list.kind = GhValue::Array;
+	for (const QuickButton& button : buttons) {
+		GhValue row;
+		row.kind = GhValue::Object;
+		GhValue mark; mark.kind = GhValue::String; mark.s = button.mark;
+		GhValue name; name.kind = GhValue::String; name.s = button.name;
+		GhValue url; url.kind = GhValue::String; url.s = button.url;
+		row.o.emplace_back ("mark", mark);
+		row.o.emplace_back ("name", name);
+		row.o.emplace_back ("url", url);
+		list.a.push_back (row);
+	}
+	root.o.emplace_back ("buttons", list);
+	return GhWrite (root);
+}
