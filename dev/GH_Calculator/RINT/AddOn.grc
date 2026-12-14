@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Calculator
 GraphiHard
@@ -15,26 +21,26 @@ GraphiHard
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  284  304  "GH Calculator" {
 /* [  1] */	RightText                    12   12  260   20   SmallPlain vCenter | noTrunc Default ""
 /* [  2] */	RightText                    12   36  260   36   LargePlain vCenter | noTrunc Default "0"
-/* [  3] */	Button                       12   80   56   36   LargePlain frame BevelEdge "C"
-/* [  4] */	Button                       76   80   56   36   LargePlain frame BevelEdge "<-"
-/* [  5] */	Button                       140   80   56   36   LargePlain frame BevelEdge "%"
-/* [  6] */	Button                       204   80   56   36   LargePlain frame BevelEdge "/"
-/* [  7] */	Button                       12  124   56   36   LargePlain frame BevelEdge "7"
-/* [  8] */	Button                       76  124   56   36   LargePlain frame BevelEdge "8"
-/* [  9] */	Button                       140  124   56   36   LargePlain frame BevelEdge "9"
-/* [ 10] */	Button                       204  124   56   36   LargePlain frame BevelEdge "*"
-/* [ 11] */	Button                       12  168   56   36   LargePlain frame BevelEdge "4"
-/* [ 12] */	Button                       76  168   56   36   LargePlain frame BevelEdge "5"
-/* [ 13] */	Button                       140  168   56   36   LargePlain frame BevelEdge "6"
-/* [ 14] */	Button                       204  168   56   36   LargePlain frame BevelEdge "-"
-/* [ 15] */	Button                       12  212   56   36   LargePlain frame BevelEdge "1"
-/* [ 16] */	Button                       76  212   56   36   LargePlain frame BevelEdge "2"
-/* [ 17] */	Button                       140  212   56   36   LargePlain frame BevelEdge "3"
-/* [ 18] */	Button                       204  212   56   36   LargePlain frame BevelEdge "+"
-/* [ 19] */	Button                       12  256   56   36   LargePlain frame BevelEdge "Copy"
-/* [ 20] */	Button                       76  256   56   36   LargePlain frame BevelEdge "0"
-/* [ 21] */	Button                       140  256   56   36   LargePlain frame BevelEdge "."
-/* [ 22] */	Button                       204  256   56   36   LargePlain frame BevelEdge "="
+/* [  3] */	Button                       12   80   56   36   LargePlain frame GH_EDGE "C"
+/* [  4] */	Button                       76   80   56   36   LargePlain frame GH_EDGE "<-"
+/* [  5] */	Button                       140   80   56   36   LargePlain frame GH_EDGE "%"
+/* [  6] */	Button                       204   80   56   36   LargePlain frame GH_EDGE "/"
+/* [  7] */	Button                       12  124   56   36   LargePlain frame GH_EDGE "7"
+/* [  8] */	Button                       76  124   56   36   LargePlain frame GH_EDGE "8"
+/* [  9] */	Button                       140  124   56   36   LargePlain frame GH_EDGE "9"
+/* [ 10] */	Button                       204  124   56   36   LargePlain frame GH_EDGE "*"
+/* [ 11] */	Button                       12  168   56   36   LargePlain frame GH_EDGE "4"
+/* [ 12] */	Button                       76  168   56   36   LargePlain frame GH_EDGE "5"
+/* [ 13] */	Button                       140  168   56   36   LargePlain frame GH_EDGE "6"
+/* [ 14] */	Button                       204  168   56   36   LargePlain frame GH_EDGE "-"
+/* [ 15] */	Button                       12  212   56   36   LargePlain frame GH_EDGE "1"
+/* [ 16] */	Button                       76  212   56   36   LargePlain frame GH_EDGE "2"
+/* [ 17] */	Button                       140  212   56   36   LargePlain frame GH_EDGE "3"
+/* [ 18] */	Button                       204  212   56   36   LargePlain frame GH_EDGE "+"
+/* [ 19] */	Button                       12  256   56   36   LargePlain frame GH_EDGE "Copy"
+/* [ 20] */	Button                       76  256   56   36   LargePlain frame GH_EDGE "0"
+/* [ 21] */	Button                       140  256   56   36   LargePlain frame GH_EDGE "."
+/* [ 22] */	Button                       204  256   56   36   LargePlain frame GH_EDGE "="
 }
 'DLGH' ID_PALETTE DLG_GHCalc {
 1  ""  RightText_0

@@ -1039,8 +1039,11 @@ namespace GHAIRender
 		}
 		wchar_t jp [MAX_PATH + 32];
 		jsonPathStack (c, jp, (int) (sizeof jp / 2));
-		HANDLE h = CreateFileW (jp, GENERIC_WRITE, 0, nullptr,
-		                        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		// Declared without an initialiser so the goto fail above stays
+		// legal under C++20. ArchiCAD 29 and 30 compile as C++20.
+		HANDLE h;
+		h = CreateFileW (jp, GENERIC_WRITE, 0, nullptr,
+		                 CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 		if (h == INVALID_HANDLE_VALUE)
 		{
 			if (err && errCap > 0)
@@ -1058,9 +1061,12 @@ namespace GHAIRender
 		// recovers the .bak if the file is half-overwritten).
 		// Use the append cursor, not strlen. An embedded NUL used to make
 		// strlen and WriteFile agree on 17 bytes and report success.
-		const DWORD want = (DWORD) p;
-		DWORD wr = 0;
-		BOOL ok = WriteFile (h, g_cfgSaveBuf, want, &wr, nullptr);
+		DWORD want;
+		DWORD wr;
+		BOOL ok;
+		want = (DWORD) p;
+		wr = 0;
+		ok = WriteFile (h, g_cfgSaveBuf, want, &wr, nullptr);
 		CloseHandle (h);
 		if (!ok || wr != want)
 		{

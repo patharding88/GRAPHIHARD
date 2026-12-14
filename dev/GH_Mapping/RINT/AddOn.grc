@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Mapping
 GraphiHard
@@ -15,8 +21,8 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  720  640  "GH Mapping" {
 /* [  1] */	LeftText                    8    6  704   16   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                      8   26  232   24   LargePlain frame BevelEdge "Google Maps"
-/* [  3] */	Button                    244   26  232   24   LargePlain frame BevelEdge "Nearmap"
-/* [  4] */	Button                    480   26  232   24   LargePlain frame BevelEdge "Queensland Globe"
+/* [  2] */	Button                      8   26  232   24   LargePlain frame GH_EDGE "Google Maps"
+/* [  3] */	Button                    244   26  232   24   LargePlain frame GH_EDGE "Nearmap"
+/* [  4] */	Button                    480   26  232   24   LargePlain frame GH_EDGE "Queensland Globe"
 /* [  5] */	Browser                     8   56  704  568
 }

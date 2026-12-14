@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Formula
 GraphiHard
@@ -18,8 +24,8 @@ GraphiHard
 /* [  2] */	TextEdit                   12   44  296   52   LargePlain frame | update | absolute | editable 256
 /* [  3] */	LeftText                  12  112  296   24   LargePlain vCenter | noTrunc Default "Result"
 /* [  4] */	RightText                 12  144  296   40   LargePlain vCenter | noTrunc Default ""
-/* [  5] */	Button                    12  200  140   36   LargePlain frame BevelEdge "Copy"
-/* [  6] */	Button                   168  200  140   36   LargePlain frame BevelEdge "="
+/* [  5] */	Button                    12  200  140   36   LargePlain frame GH_EDGE "Copy"
+/* [  6] */	Button                   168  200  140   36   LargePlain frame GH_EDGE "="
 }
 
 'DLGH' ID_PALETTE DLG_GHFormula {

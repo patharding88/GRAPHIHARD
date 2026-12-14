@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Checklist
 GraphiHard
@@ -20,7 +26,7 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  640  620  "GH Checklist" {
 /* [  1] */	LeftText                   12    8  400   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    532    8   96   24   LargePlain frame BevelEdge "Open"
+/* [  2] */	Button                    532    8   96   24   LargePlain frame GH_EDGE "Open"
 /* [  3] */	LeftText                   12   40   72   22   SmallPlain vCenter | noTrunc Default "Checklist"
 /* [  4] */	PopupControl               88   40  540   22   160  4
 /* [  5] */	LeftText                   12   68   72   22   SmallPlain vCenter | noTrunc Default "Stage"
@@ -29,7 +35,7 @@ GraphiHard
 /* [  8] */	SingleSelList              12  116  616  240   LargePlain PartialItems VScroll 16
 /* [  9] */	LeftText                   12  364  616   16   SmallPlain vCenter | noTrunc Default "Notes"
 /* [ 10] */	MultiLineEdit              12  382  616  220   SmallPlain frame | update | absolute | editable VScroll
-/* [ 11] */	Button                    420    8  104   24   LargePlain frame BevelEdge "Refresh"
+/* [ 11] */	Button                    420    8  104   24   LargePlain frame GH_EDGE "Refresh"
 }
 
 'GDLG' ID_CREATE_PALETTE Palette | topCaption | close  12  12  460  176  "Create checklist" {
@@ -38,7 +44,7 @@ GraphiHard
 /* [  3] */	PopupControl               88   44  360   22   160  4
 /* [  4] */	LeftText                   12   74   72   22   SmallPlain vCenter | noTrunc Default "Name"
 /* [  5] */	TextEdit                   88   74  360   22   SmallPlain frame | update | absolute | editable 80
-/* [  6] */	Button                    296  108  152   24   LargePlain frame BevelEdge "Save to job"
+/* [  6] */	Button                    296  108  152   24   LargePlain frame GH_EDGE "Save to job"
 }
 
 'DLGH' ID_CREATE_PALETTE DLG_GHCreate {
@@ -54,14 +60,14 @@ GraphiHard
 /* [  1] */	LeftText                   12    8  436   28   ExtraSmall vCenter | truncEnd Default ""
 /* [  2] */	LeftText                   12   44   72   22   SmallPlain vCenter | noTrunc Default "Template"
 /* [  3] */	PopupControl               88   44  360   22   160  4
-/* [  4] */	Button                    296   80  152   24   LargePlain frame BevelEdge "Overwrite"
+/* [  4] */	Button                    296   80  152   24   LargePlain frame GH_EDGE "Overwrite"
 }
 
 'GDLG' ID_EDIT_PALETTE Palette |grow | topCaption | close  12  12  480  520  "Edit checklist" {
 /* [  1] */	LeftText                   12    8  290   22   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    308    6   50   24   LargePlain frame BevelEdge "New"
-/* [  3] */	Button                    362    6   52   24   LargePlain frame BevelEdge "Open"
-/* [  4] */	Button                    418    6   50   24   LargePlain frame BevelEdge "Save"
+/* [  2] */	Button                    308    6   50   24   LargePlain frame GH_EDGE "New"
+/* [  3] */	Button                    362    6   52   24   LargePlain frame GH_EDGE "Open"
+/* [  4] */	Button                    418    6   50   24   LargePlain frame GH_EDGE "Save"
 /* [  5] */	SingleSelList              12   36  456  170   LargePlain PartialItems VScroll 16
 /* [  6] */	LeftText                   12  214   70   20   SmallPlain vCenter | noTrunc Default "Stage"
 /* [  7] */	TextEdit                   86  212  382   22   SmallPlain frame | update | absolute | editable 160
@@ -69,9 +75,9 @@ GraphiHard
 /* [  9] */	TextEdit                   86  238  382   22   SmallPlain frame | update | absolute | editable 80
 /* [ 10] */	LeftText                   12  266   70   20   SmallPlain vCenter | noTrunc Default "Hide when"
 /* [ 11] */	TextEdit                   86  264  382   22   SmallPlain frame | update | absolute | editable 80
-/* [ 12] */	Button                     12  294   90   24   LargePlain frame BevelEdge "Add"
-/* [ 13] */	Button                    108  294  110   24   LargePlain frame BevelEdge "Add under"
-/* [ 14] */	Button                    224  294   80   24   LargePlain frame BevelEdge "Delete"
+/* [ 12] */	Button                     12  294   90   24   LargePlain frame GH_EDGE "Add"
+/* [ 13] */	Button                    108  294  110   24   LargePlain frame GH_EDGE "Add under"
+/* [ 14] */	Button                    224  294   80   24   LargePlain frame GH_EDGE "Delete"
 /* [ 15] */	LeftText                   12  326  456   36   ExtraSmall vCenter | truncEnd Default ""
 /* [ 16] */	LeftText                   12  368   70   20   SmallPlain vCenter | noTrunc Default "Template"
 /* [ 17] */	TextEdit                   86  366  382   22   SmallPlain frame | update | absolute | editable 80

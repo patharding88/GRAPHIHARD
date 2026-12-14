@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Code Book
 GraphiHard
@@ -17,15 +23,15 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  520  "GH Code Book" {
 /* [  1] */	LeftText                   12    8  290   28   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    308    8  100   24   LargePlain frame BevelEdge "Location"
+/* [  2] */	Button                    308    8  100   24   LargePlain frame GH_EDGE "Location"
 /* [  3] */	SingleSelList              12   44  396  464   LargePlain PartialItems VScroll 16
 }
 
 'GDLG' ID_EDIT_PALETTE Palette |grow | topCaption | close  12  12  480  440  "Edit code book" {
 /* [  1] */	LeftText                   12    8  290   22   ExtraSmall vCenter | truncEnd Default ""
-/* [  2] */	Button                    308    6   50   24   LargePlain frame BevelEdge "New"
-/* [  3] */	Button                    362    6   52   24   LargePlain frame BevelEdge "Open"
-/* [  4] */	Button                    418    6   50   24   LargePlain frame BevelEdge "Save"
+/* [  2] */	Button                    308    6   50   24   LargePlain frame GH_EDGE "New"
+/* [  3] */	Button                    362    6   52   24   LargePlain frame GH_EDGE "Open"
+/* [  4] */	Button                    418    6   50   24   LargePlain frame GH_EDGE "Save"
 /* [  5] */	SingleSelList              12   36  456  190   LargePlain PartialItems VScroll 16
 /* [  6] */	LeftText                   12  234   70   20   SmallPlain vCenter | noTrunc Default "Name"
 /* [  7] */	TextEdit                   86  232  382   22   SmallPlain frame | update | absolute | editable 120
@@ -33,8 +39,8 @@ GraphiHard
 /* [  9] */	TextEdit                   86  258  382   22   SmallPlain frame | update | absolute | editable 160
 /* [ 10] */	LeftText                   12  286   70   20   SmallPlain vCenter | noTrunc Default "Address"
 /* [ 11] */	TextEdit                   86  284  382   22   SmallPlain frame | update | absolute | editable 512
-/* [ 12] */	Button                     12  316   90   24   LargePlain frame BevelEdge "Add"
-/* [ 13] */	Button                    108  316  110   24   LargePlain frame BevelEdge "Add under"
-/* [ 14] */	Button                    224  316   80   24   LargePlain frame BevelEdge "Delete"
+/* [ 12] */	Button                     12  316   90   24   LargePlain frame GH_EDGE "Add"
+/* [ 13] */	Button                    108  316  110   24   LargePlain frame GH_EDGE "Add under"
+/* [ 14] */	Button                    224  316   80   24   LargePlain frame GH_EDGE "Delete"
 /* [ 15] */	LeftText                   12  348  456   80   ExtraSmall vCenter | truncEnd Default ""
 }

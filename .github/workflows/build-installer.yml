@@ -58,6 +58,21 @@ jobs:
       - name: Rebuild every add-on for ArchiCAD 27, 28, 29 and 30
         shell: pwsh
         run: |
+          function Use-VcToolset([string]$vcvarsVer) {
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+            $install = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            if (-not $install) { throw "Visual Studio C++ tools were not found" }
+            $bat = Join-Path $install "VC\Auxiliary\Build\vcvars64.bat"
+            if (-not (Test-Path $bat)) { throw "vcvars64.bat was not found" }
+            Write-Host "Switching compiler to VC toolset $vcvarsVer"
+            $vars = cmd /c "`"$bat`" -vcvars_ver=$vcvarsVer >nul && set"
+            if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed for $vcvarsVer" }
+            foreach ($line in $vars) {
+              if ($line -match '^(.*?)=(.*)$') {
+                Set-Item -Path "Env:$($matches[1])" -Value $matches[2]
+              }
+            }
+          }
           $kits = @(
             @{ Ver = 27; Tag = "27.6003"; Zip = "API.Development.Kit.WIN.27.6003.zip" },
             @{ Ver = 28; Tag = "28.4001"; Zip = "API.Development.Kit.WIN.28.4001.zip" },
@@ -81,7 +96,12 @@ jobs:
             @{ Src = "dev/GH_AI_Render"; Apx = "GHAIRender.apx"; Stem = "GHAIRender" }
           )
           $python = (Get-Command python).Source
+          $usingV143 = $false
           foreach ($kit in $kits) {
+            if ($kit.Ver -ge 29 -and -not $usingV143) {
+              Use-VcToolset "14.3"
+              $usingV143 = $true
+            }
             $root = "devkit$($kit.Ver)"
             $zip = "$root.zip"
             $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/$($kit.Tag)/$($kit.Zip)"

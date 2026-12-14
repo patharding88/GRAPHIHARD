@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Trigonometry
 GraphiHard
@@ -40,7 +46,7 @@ GraphiHard
 /* [ 24] */	LeftText                   12  392  120   24   SmallPlain vCenter | noTrunc Default "Slope length"
 /* [ 25] */	TextEdit                  140  392  248   24   SmallPlain frame | update | absolute | editable 64
 /* [ 26] */	LeftText                   12  422  376   18   SmallPlain vCenter | noTrunc Default ""
-/* [ 27] */	Button                     12  444  376   36   LargePlain frame BevelEdge "Copy"
+/* [ 27] */	Button                     12  444  376   36   LargePlain frame GH_EDGE "Copy"
 }
 
 'DLGH' ID_PALETTE DLG_GHTrig {

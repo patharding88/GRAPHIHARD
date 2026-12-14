@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Benchy
 GraphiHard
@@ -16,7 +22,7 @@ GraphiHard
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  260  "GH Benchy" {
 /* [  1] */	LeftText                   12    8  270   16   SmallPlain vCenter | noTrunc Default "Slab type"
 /* [  2] */	PopupControl               12   34  396   22   160  4
-/* [  3] */	Button                    300    6  108   22   LargePlain frame BevelEdge "Slabs"
+/* [  3] */	Button                    300    6  108   22   LargePlain frame GH_EDGE "Slabs"
 /* [  4] */	LeftText                   12   66  190   16   SmallPlain vCenter | noTrunc Default "Bench RL"
 /* [  5] */	TextEdit                   12   82  190   24   SmallPlain frame | update | absolute | editable 32
 /* [  6] */	LeftText                  214   66  190   16   SmallPlain vCenter | noTrunc Default "Alfresco length (m)"
@@ -25,7 +31,7 @@ GraphiHard
 /* [  9] */	LeftText                   12  132  396   16   SmallPlain vCenter | noTrunc Default ""
 /* [ 10] */	LeftText                   12  150  396   16   SmallPlain vCenter | noTrunc Default ""
 /* [ 11] */	LeftText                   12  168  396   16   SmallPlain vCenter | noTrunc Default ""
-/* [ 12] */	Button                     12  198  396   36   LargePlain frame BevelEdge "Copy"
+/* [ 12] */	Button                     12  198  396   36   LargePlain frame GH_EDGE "Copy"
 }
 
 'DLGH' ID_PALETTE DLG_GHBench {

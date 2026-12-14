@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Audio Manager
 GraphiHard
@@ -15,11 +21,11 @@ GraphiHard
 
 'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  282   88  "GH Audio Manager" {
 /* [  1] */	LeftText                   12   12  258   24   LargePlain vCenter Default "No media playing"
-/* [  2] */	Button                     12   44   50   32   LargePlain frame BevelEdge "|<"
-/* [  3] */	Button                     64   44   50   32   LargePlain frame BevelEdge "<<"
-/* [  4] */	Button                    116   44   50   32   LargePlain frame BevelEdge ">"
-/* [  5] */	Button                    168   44   50   32   LargePlain frame BevelEdge ">>"
-/* [  6] */	Button                    220   44   50   32   LargePlain frame BevelEdge ">|"
+/* [  2] */	Button                     12   44   50   32   LargePlain frame GH_EDGE "|<"
+/* [  3] */	Button                     64   44   50   32   LargePlain frame GH_EDGE "<<"
+/* [  4] */	Button                    116   44   50   32   LargePlain frame GH_EDGE ">"
+/* [  5] */	Button                    168   44   50   32   LargePlain frame GH_EDGE ">>"
+/* [  6] */	Button                    220   44   50   32   LargePlain frame GH_EDGE ">|"
 }
 
 'DLGH' ID_PALETTE DLG_GHAudioManager {

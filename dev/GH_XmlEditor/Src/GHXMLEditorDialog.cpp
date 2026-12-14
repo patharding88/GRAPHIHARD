@@ -664,6 +664,7 @@ void GHXMLEditorDialog::DoImport (void)
             if (name.empty ())
                 name = "Imported field";
 
+#pragma warning(suppress: 4996)
             if (ACAPI_AutoText_CreateAnAutoText (&ag, name.c_str ()) != NoError)
             {
                 ++failed;
@@ -750,6 +751,7 @@ void GHXMLEditorDialog::DoAddField (void)
     const API_Guid ag = GSGuid2APIGuid (guid);
 
     std::string asciiName = WToUtf8 (wname);
+#pragma warning(suppress: 4996)
     if (ACAPI_AutoText_CreateAnAutoText (&ag, asciiName.c_str ()) != NoError)
     {
         ::MessageBoxW (::GetForegroundWindow (), L"Could not create the custom field.", L"GH XML Editor", MB_OK | MB_ICONERROR);
@@ -814,6 +816,7 @@ void GHXMLEditorDialog::DoRemoveField (void)
     if (::MessageBoxW (::GetForegroundWindow (), msg.c_str (), L"GH XML Editor", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
         return;
 
+#pragma warning(suppress: 4996)
     if (ACAPI_AutoText_DeleteAnAutoText (ToAscii (e.dbKey).c_str ()) != NoError)
     {
         ::MessageBoxW (::GetForegroundWindow (), L"Could not remove the field.", L"GH XML Editor", MB_OK | MB_ICONERROR);
