@@ -732,9 +732,31 @@ struct ModStorey
     std::wstring name;
 };
 
+// Archicad 27 can place a hotlink, but the story list and
+// ACAPI_Hotlink_GetHotlinkStoryInfo arrived in 28.
+void ReleaseHotlinkStories (API_HotlinkNode& node)
+{
+#if defined (ServerMainVers_2800)
+    if (node.storyInfo != nullptr)
+        BMKillHandle (reinterpret_cast<GSHandle*> (&node.storyInfo));
+#else
+    (void) node;
+#endif
+}
+
+void ReadHotlinkStories (API_HotlinkNode& node)
+{
+#if defined (ServerMainVers_2800)
+    ACAPI_Hotlink_GetHotlinkStoryInfo (&node);
+#else
+    (void) node;
+#endif
+}
+
 std::vector<ModStorey> ReadStoreys (const API_HotlinkNode& node)
 {
     std::vector<ModStorey> storeys;
+#if defined (ServerMainVers_2800)
     if (node.storyInfo == nullptr)
         return storeys;
     const Int32 bytes = BMhGetSize (reinterpret_cast<GSHandle> (node.storyInfo));
@@ -750,6 +772,9 @@ std::vector<ModStorey> ReadStoreys (const API_HotlinkNode& node)
             name = L"Storey " + std::to_wstring (stories[i].index);
         storeys.push_back ({ stories[i].index, name });
     }
+#else
+    (void) node;
+#endif
     return storeys;
 }
 
@@ -948,8 +973,7 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
         API_HotlinkNode& node;
         ~StoryGuard ()
         {
-            if (node.storyInfo != nullptr)
-                BMKillHandle (reinterpret_cast<GSHandle*> (&node.storyInfo));
+            ReleaseHotlinkStories (node);
         }
     } guard { node };
 
@@ -963,7 +987,7 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
 
     std::vector<ModStorey> storeys;
     if (!xref)
-        ACAPI_Hotlink_GetHotlinkStoryInfo (&node);
+        ReadHotlinkStories (node);
     storeys = ReadStoreys (node);
 
     StoreyChoice storey;
