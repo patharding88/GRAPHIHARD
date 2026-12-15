@@ -68,6 +68,13 @@ jobs:
             } | Sort-Object Name -Descending | Select-Object -First 1
             if (-not $picked) { throw "No VC++ 14.30 to 14.49 toolset under $tools" }
             $bat = Join-Path $install "VC\Auxiliary\Build\vcvars64.bat"
+            foreach ($name in @(
+              'VSINSTALLDIR','VCINSTALLDIR','VCToolsInstallDir','VCToolsVersion','VCToolsRedistDir',
+              'VSCMD_VER','VisualStudioVersion','WindowsSdkDir','WindowsSDKVersion','UniversalCRTSdkDir'
+            )) {
+              Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+            }
+            Get-ChildItem Env:VSCMD_* -ErrorAction SilentlyContinue | Remove-Item
             Write-Host "Switching compiler to $($picked.Name)"
             $vars = cmd /c "call `"$bat`" -vcvars_ver=$($picked.Name) && set"
             if ($LASTEXITCODE -ne 0) {
