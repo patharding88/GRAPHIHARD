@@ -12,7 +12,7 @@ GraphiHard
 #include "ResourceIds.hpp"
 'STR#' ID_ADDON_INFO "Add-on Name and Description" {
 /* [  1] */		"GH Mod Manager"
-/* [  2] */		"A dockable folder palette. MOD, CAD, 3D, IMG and PDF stay down to choose which files are listed. Place drops a MOD or a CAD file as a hotlink, and a picture as a figure. Save selection and Save marquee ask for the module name and folder."
+/* [  2] */		"A dockable folder palette. MOD, CAD, 3D, IMG and PDF stay down to choose which files are listed. Place drops a module or a CAD file as a hotlink, and a picture as a figure. A PDF asks for the page and the sheet scale, then places that page as a figure. CAD asks for a scale. Save selection and Save marquee ask for the module name and folder."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"

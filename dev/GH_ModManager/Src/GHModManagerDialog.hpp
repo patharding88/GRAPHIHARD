@@ -87,6 +87,7 @@ private:
     std::vector<std::wstring>  m_files;               // file names, with the extension
     unsigned          m_types = TypeMod;             // which file buttons are held down
     bool              m_rebuilding = false;          // guard for list event re-entrancy
+    bool              m_placing = false;             // a place prompt is up, ignore further clicks
 
     static GS::Ref<GHModManagerDialog> instance;
 
@@ -99,10 +100,10 @@ private:
     void ReloadLists ();
     void SetupListTabFields ();
     void OnDirsSelectionChanged ();
-    bool CreateHotlinkNode (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind, API_Guid& outGuid);
     void PlaceCurrent ();
     void PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind);
-    void PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png);
+    bool PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png, double modelWidth = 0.0, double modelHeight = 0.0, const API_Coord3D* at = nullptr);
+    void PlacePdf (const std::wstring& filePath, const std::wstring& fileName);
     void SaveModuleFile (bool marquee);
     unsigned LoadTypes () const;
     void SaveTypes (unsigned types) const;

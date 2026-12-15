@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.20 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.21 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
 
 ## ⚠ Disclaimer — Read Before Installing
 

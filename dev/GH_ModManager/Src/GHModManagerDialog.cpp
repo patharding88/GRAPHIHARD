@@ -1,18 +1,22 @@
 #include "GHModManagerDialog.hpp"
 
 #include "BM.hpp"
+#include "PdfPlace.hpp"
 
 #include <windows.h>
+#include <commctrl.h>
 #include <commdlg.h>
 #include <wincodec.h>
 #include <string>
 #include <cctype>
 #include <wchar.h>
 #include <algorithm>
+#include <vector>
 
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "comdlg32.lib")
+#pragma comment(lib, "comctl32.lib")
 
 namespace
 {
@@ -324,7 +328,8 @@ GHModManagerDialog::GHModManagerDialog () :
     m_dirs (),
     m_files (),
     m_types (TypeMod),
-    m_rebuilding (false)
+    m_rebuilding (false),
+    m_placing (false)
 {
     Attach (*this);
     AttachToAllItems (*this);
@@ -472,6 +477,9 @@ void GHModManagerDialog::ReloadLists ()
     bool ok = FindFolderEntries (m_currentFolder, m_types, dirs, files);
 
     if (ok) {
+        // Replace the folder list. Toggling a file type and opening the
+        // palette both call in here on a list that is already filled.
+        m_dirs.clear ();
         if (!IsRootFolder (m_currentFolder))
             m_dirs.push_back (kDotDot);
         m_dirs.insert (m_dirs.end (), dirs.begin (), dirs.end ());
@@ -537,7 +545,7 @@ void GHModManagerDialog::PanelResized (const DG::PanelResizeEvent&)
 
 void GHModManagerDialog::OnDirsSelectionChanged ()
 {
-    if (m_rebuilding)
+    if (m_rebuilding || m_placing)
         return;
     short sel = dirsList.GetSelectedItem ();
     if (sel <= 0 || (UIndex) sel > m_dirs.size ())
@@ -550,22 +558,365 @@ void GHModManagerDialog::OnDirsSelectionChanged ()
         NavigateTo (ToUni (target));
 }
 
-bool GHModManagerDialog::CreateHotlinkNode (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind, API_Guid& outGuid)
-{
-    API_HotlinkNode node {};
-    node.type = kind;
-    node.storyRangeType = APIHotlink_AllStories;
-    node.refFloorInd = 0;
-    node.ownerId = 0;
-    node.sourceType = APIHotlink_LocalFile;
-    node.sourceLocation = new IO::Location (ToUni (filePath));
-    CopyUnicode (displayName, node.name, sizeof (node.name));
+// ------------------------------------------------------------------ place prompts
+// Task dialogs stay up until the choice is made. Button ids avoid 1 and 2,
+// because Escape comes back as IDCANCEL (2).
 
-    GSErrCode err = ACAPI_Hotlink_CreateHotlinkNode (&node);
-    if (err != NoError)
+std::wstring Ampersand (const std::wstring& text)
+{
+    std::wstring out;
+    out.reserve (text.size ());
+    for (wchar_t ch : text) {
+        if (ch == L'&')
+            out += L"&&";
+        else
+            out += ch;
+    }
+    return out;
+}
+
+int AskButtons (const wchar_t* title, const wchar_t* instruction, const wchar_t* content,
+                const std::vector<std::wstring>& labels, const std::vector<int>& ids)
+{
+    if (labels.empty () || labels.size () != ids.size ())
+        return 0;
+    INITCOMMONCONTROLSEX icc {};
+    icc.dwSize = sizeof icc;
+    icc.dwICC = ICC_STANDARD_CLASSES;
+    ::InitCommonControlsEx (&icc);
+
+    std::vector<TASKDIALOG_BUTTON> buttons (labels.size ());
+    for (size_t i = 0; i < labels.size (); ++i) {
+        buttons[i].nButtonID = ids[i];
+        buttons[i].pszButtonText = labels[i].c_str ();
+    }
+
+    TASKDIALOGCONFIG cfg {};
+    cfg.cbSize = sizeof cfg;
+    cfg.hwndParent = ::GetActiveWindow ();
+    cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS | TDF_POSITION_RELATIVE_TO_WINDOW;
+    cfg.pszWindowTitle = title;
+    cfg.pszMainInstruction = instruction;
+    cfg.pszContent = content;
+    cfg.cButtons = (UINT) buttons.size ();
+    cfg.pButtons = buttons.data ();
+    cfg.nDefaultButton = ids[0];
+
+    int pressed = 0;
+    HRESULT hr = ::TaskDialogIndirect (&cfg, &pressed, nullptr, nullptr);
+    if (FAILED (hr) || pressed == 0 || pressed == IDCANCEL)
+        return 0;
+    for (int id : ids) {
+        if (id == pressed)
+            return pressed;
+    }
+    return 0;
+}
+
+enum class LandAt { Cancel, Click, Centre, Original };
+
+LandAt AskWhere (bool allowOriginal)
+{
+    std::vector<std::wstring> labels;
+    std::vector<int> ids;
+    labels.push_back (L"Click a point");
+    ids.push_back (101);
+    labels.push_back (L"Centre of this view");
+    ids.push_back (102);
+    const wchar_t* content = L"Centre of this view puts the file origin in the middle of the window. If the drawing sits a long way from its origin, zoom out after it lands.";
+    if (allowOriginal) {
+        labels.push_back (L"Original location");
+        ids.push_back (103);
+        content = L"Click a point, or put the file origin in the centre of this view. Original location keeps the coordinates stored in the file, which can sit off the screen until you zoom out.";
+    }
+    const int hit = AskButtons (L"GH Mod Manager", L"Where should it land?", content, labels, ids);
+    if (hit == 101) return LandAt::Click;
+    if (hit == 102) return LandAt::Centre;
+    if (hit == 103) return LandAt::Original;
+    return LandAt::Cancel;
+}
+
+bool AskCadScale (double& factor)
+{
+    const int ids[] = { 1101, 1102, 1103, 1110, 1120, 1150, 1200, 1500 };
+    const wchar_t* labels[] = {
+        L"1:1 as translated", L"10 times larger", L"100 times larger",
+        L"1:10", L"1:20", L"1:50", L"1:100", L"1:500"
+    };
+    const double factors[] = { 1.0, 10.0, 100.0, 0.1, 0.05, 0.02, 0.01, 0.002 };
+    std::vector<std::wstring> text;
+    std::vector<int> idList;
+    for (int i = 0; i < 8; ++i) {
+        text.push_back (labels[i]);
+        idList.push_back (ids[i]);
+    }
+    const int hit = AskButtons (
+        L"GH Mod Manager",
+        L"What scale should this drawing use?",
+        L"1:1 keeps the size the DXF-DWG translator reads. 1:100 draws it a hundred times smaller. 10 times larger and 100 times larger suit a file that was saved in millimetres.",
+        text, idList);
+    for (int i = 0; i < 8; ++i) {
+        if (hit == ids[i]) {
+            factor = factors[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AskPdfScale (double& times)
+{
+    const int ids[] = { 1301, 1320, 1350, 1400, 1500 };
+    const wchar_t* labels[] = { L"Printed paper size", L"1:50", L"1:100", L"1:200", L"1:500" };
+    const double values[] = { 1.0, 50.0, 100.0, 200.0, 500.0 };
+    std::vector<std::wstring> text;
+    std::vector<int> idList;
+    for (int i = 0; i < 5; ++i) {
+        text.push_back (labels[i]);
+        idList.push_back (ids[i]);
+    }
+    const int hit = AskButtons (
+        L"GH Mod Manager",
+        L"How big should this page be on the plan?",
+        L"Printed paper size keeps the sheet at its real paper size. 1:100 makes the page a hundred times larger, which suits a sheet that was printed at 1:100 when the drawing should read at full size.",
+        text, idList);
+    for (int i = 0; i < 5; ++i) {
+        if (hit == ids[i]) {
+            times = values[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+int AskPdfPage (unsigned count)
+{
+    if (count <= 1)
+        return 0;
+    unsigned start = 0;
+    while (start < count) {
+        unsigned shown = count - start;
+        bool more = false;
+        if (shown > 8) {
+            shown = 8;
+            more = true;
+        }
+        std::vector<std::wstring> labels;
+        std::vector<int> ids;
+        for (unsigned i = 0; i < shown; ++i) {
+            labels.push_back (L"Page " + std::to_wstring (start + i + 1));
+            ids.push_back (3000 + (int) (start + i + 1));
+        }
+        if (more) {
+            labels.push_back (L"More pages");
+            ids.push_back (3999);
+        }
+        const std::wstring content = L"This PDF has " + std::to_wstring (count) + L" pages. Archicad cannot link the PDF itself, so the page is placed as a figure.";
+        const int hit = AskButtons (L"GH Mod Manager", L"Which page should be placed?", content.c_str (), labels, ids);
+        if (hit == 0)
+            return -1;
+        if (hit == 3999) {
+            start += shown;
+            continue;
+        }
+        if (hit >= 3001)
+            return hit - 3001;
+        return -1;
+    }
+    return -1;
+}
+
+struct ModStorey
+{
+    short index;
+    std::wstring name;
+};
+
+std::vector<ModStorey> ReadStoreys (const API_HotlinkNode& node)
+{
+    std::vector<ModStorey> storeys;
+    if (node.storyInfo == nullptr)
+        return storeys;
+    const Int32 bytes = BMhGetSize (reinterpret_cast<GSHandle> (node.storyInfo));
+    if (bytes <= 0)
+        return storeys;
+    const Int32 count = bytes / (Int32) sizeof (API_StoryType);
+    const API_StoryType* stories = *node.storyInfo;
+    for (Int32 i = 0; i < count; ++i) {
+        std::wstring name;
+        for (int k = 0; k < API_UniLongNameLen && stories[i].uName[k] != 0; ++k)
+            name.push_back ((wchar_t) stories[i].uName[k]);
+        if (name.empty ())
+            name = L"Storey " + std::to_wstring (stories[i].index);
+        storeys.push_back ({ stories[i].index, name });
+    }
+    return storeys;
+}
+
+struct StoreyChoice
+{
+    bool cancel = false;
+    bool all = true;
+    short index = 0;
+};
+
+StoreyChoice AskStorey (const std::vector<ModStorey>& storeys)
+{
+    StoreyChoice choice;
+    if (storeys.size () <= 1) {
+        choice.all = storeys.empty ();
+        if (storeys.size () == 1)
+            choice.index = storeys[0].index;
+        return choice;
+    }
+    std::vector<std::wstring> labels;
+    std::vector<int> ids;
+    labels.push_back (L"Every storey");
+    ids.push_back (2000);
+    const size_t shown = storeys.size () > 16 ? 16 : storeys.size ();
+    for (size_t i = 0; i < shown; ++i) {
+        labels.push_back (Ampersand (storeys[i].name));
+        ids.push_back (2100 + (int) i);
+    }
+    const wchar_t* content = shown < storeys.size ()
+        ? L"Every storey keeps the module on the storeys it was saved with. A single storey is brought onto the storey you are viewing. Further storeys are covered by Every storey."
+        : L"Every storey keeps the module on the storeys it was saved with. A single storey is brought onto the storey you are viewing.";
+    const int hit = AskButtons (L"GH Mod Manager", L"Which storey of the module?", content, labels, ids);
+    if (hit == 0) {
+        choice.cancel = true;
+        return choice;
+    }
+    if (hit == 2000) {
+        choice.all = true;
+        return choice;
+    }
+    const int which = hit - 2100;
+    if (which >= 0 && (size_t) which < storeys.size ()) {
+        choice.all = false;
+        choice.index = storeys[(size_t) which].index;
+        return choice;
+    }
+    choice.cancel = true;
+    return choice;
+}
+
+short CurrentStorey ()
+{
+    API_StoryInfo info {};
+    if (ACAPI_ProjectSetting_GetStorySettings (&info) != NoError)
+        return 0;
+    const short actual = info.actStory;
+    if (info.data != nullptr)
+        BMKillHandle (reinterpret_cast<GSHandle*> (&info.data));
+    return actual;
+}
+
+bool ViewCentre (API_Coord3D& pos)
+{
+    API_Box box {};
+    if (ACAPI_View_GetZoom (&box, nullptr) != NoError)
         return false;
-    outGuid = node.guid;
+    pos.x = (box.xMin + box.xMax) * 0.5;
+    pos.y = (box.yMin + box.yMax) * 0.5;
+    pos.z = 0.0;
     return true;
+}
+
+void FillTransform (API_Tranmat& tm, const API_Coord3D& pos, double scale)
+{
+    tm = {};
+    tm.tmx[0] = scale;
+    tm.tmx[5] = scale;
+    tm.tmx[10] = scale;
+    tm.tmx[3] = pos.x;
+    tm.tmx[7] = pos.y;
+    tm.tmx[11] = pos.z;
+}
+
+std::wstring WithCode (const std::wstring& text, GSErrCode err)
+{
+    return text + L" (error " + std::to_wstring ((int) err) + L").";
+}
+
+bool QueryTranslator (bool silent, IO::Location& loc)
+{
+    API_ModulID mdid = { 1198731108, 1322668197 };
+    GSHandle params = nullptr;
+    if (ACAPI_AddOnAddOnCommunication_InitMDCLParameterList (&params) != NoError)
+        return false;
+    API_MDCLParameter par {};
+    par.name = "Mode";
+    par.type = MDCLPar_string;
+    par.string_par = "Default";
+    GSErrCode err = ACAPI_AddOnAddOnCommunication_AddMDCLParameter (params, &par);
+    if (err == NoError)
+        err = ACAPI_AddOnAddOnCommunication_Call (&mdid, (GSType) 'GDCO', 1, params, (GSPtr) &loc, silent);
+    ACAPI_AddOnAddOnCommunication_FreeMDCLParameterList (&params);
+    return err == NoError;
+}
+
+bool ReadTranslatorFile (const IO::Location& loc, GS::UniString& text)
+{
+    const std::wstring path = ToWide (loc.ToDisplayText ());
+    if (path.empty ())
+        return false;
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    LARGE_INTEGER size {};
+    if (!::GetFileSizeEx (file, &size) || size.QuadPart <= 0 || size.QuadPart > 4ll * 1024 * 1024) {
+        ::CloseHandle (file);
+        return false;
+    }
+    std::string bytes ((size_t) size.QuadPart, '\0');
+    DWORD got = 0;
+    const BOOL ok = ::ReadFile (file, bytes.data (), (DWORD) bytes.size (), &got, nullptr);
+    ::CloseHandle (file);
+    if (!ok || got < 2)
+        return false;
+    bytes.resize (got);
+
+    if ((unsigned char) bytes[0] == 0xFF && (unsigned char) bytes[1] == 0xFE) {
+        std::wstring wide;
+        wide.reserve ((got - 2) / 2);
+        for (DWORD i = 2; i + 1 < got; i += 2)
+            wide.push_back ((wchar_t) (unsigned char) bytes[i] | ((wchar_t) (unsigned char) bytes[i + 1] << 8));
+        text = ToUni (wide);
+        return !wide.empty ();
+    }
+
+    const char* data = bytes.data ();
+    int length = (int) bytes.size ();
+    if (length >= 3 && (unsigned char) data[0] == 0xEF && (unsigned char) data[1] == 0xBB && (unsigned char) data[2] == 0xBF) {
+        data += 3;
+        length -= 3;
+    }
+    int chars = ::MultiByteToWideChar (CP_UTF8, MB_ERR_INVALID_CHARS, data, length, nullptr, 0);
+    UINT codePage = CP_UTF8;
+    DWORD flags = MB_ERR_INVALID_CHARS;
+    if (chars <= 0) {
+        codePage = CP_ACP;
+        flags = 0;
+        chars = ::MultiByteToWideChar (codePage, flags, data, length, nullptr, 0);
+    }
+    if (chars <= 0)
+        return false;
+    std::wstring wide ((size_t) chars, L'\0');
+    ::MultiByteToWideChar (codePage, flags, data, length, wide.data (), chars);
+    text = ToUni (wide);
+    return true;
+}
+
+bool LoadDefaultTranslator (GS::UniString& text)
+{
+    IO::Location loc;
+    bool found = QueryTranslator (true, loc) && ReadTranslatorFile (loc, text);
+    if (!found) {
+        IO::Location again;
+        found = QueryTranslator (false, again) && ReadTranslatorFile (again, text);
+    }
+    return found;
 }
 
 bool AskPoint (const wchar_t* prompt, API_Coord3D& pos, GS::UniString& fail)
@@ -590,49 +941,136 @@ bool AskPoint (const wchar_t* prompt, API_Coord3D& pos, GS::UniString& fail)
 void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind)
 {
     const bool xref = kind == APIHotlink_XRef;
-    SetStatus (ToUni (std::wstring (L"Click the plan to place '") + displayName + L"'."));
 
-    API_Coord3D pos {};
-    GS::UniString fail;
-    if (!AskPoint (xref ? L"Click the plan to place the drawing" : L"Click the plan to place the mod", pos, fail)) {
-        SetStatus (fail);
+    API_HotlinkNode node {};
+    struct StoryGuard
+    {
+        API_HotlinkNode& node;
+        ~StoryGuard ()
+        {
+            if (node.storyInfo != nullptr)
+                BMKillHandle (reinterpret_cast<GSHandle*> (&node.storyInfo));
+        }
+    } guard { node };
+
+    node.type = kind;
+    node.storyRangeType = APIHotlink_AllStories;
+    node.refFloorInd = 0;
+    node.ownerId = 0;
+    node.sourceType = APIHotlink_LocalFile;
+    node.sourceLocation = new IO::Location (ToUni (filePath));
+    CopyUnicode (displayName, node.name, API_UniLongNameLen);
+
+    std::vector<ModStorey> storeys;
+    if (!xref)
+        ACAPI_Hotlink_GetHotlinkStoryInfo (&node);
+    storeys = ReadStoreys (node);
+
+    StoreyChoice storey;
+    if (!xref) {
+        storey = AskStorey (storeys);
+        if (storey.cancel) {
+            SetStatus (U (L"Placement cancelled."));
+            return;
+        }
+    }
+
+    double scale = 1.0;
+    if (xref && !AskCadScale (scale)) {
+        SetStatus (U (L"Placement cancelled."));
         return;
     }
 
+    const LandAt land = AskWhere (true);
+    if (land == LandAt::Cancel) {
+        SetStatus (U (L"Placement cancelled."));
+        return;
+    }
+
+    API_Coord3D pos {};
+    if (land == LandAt::Click) {
+        SetStatus (ToUni (std::wstring (L"Click the plan to place '") + displayName + L"'."));
+        GS::UniString fail;
+        if (!AskPoint (xref ? L"Click the plan to place the drawing" : L"Click the plan to place the mod", pos, fail)) {
+            SetStatus (fail);
+            return;
+        }
+    } else if (land == LandAt::Centre) {
+        if (!ViewCentre (pos)) {
+            SetStatus (U (L"Could not read the centre of this view."));
+            return;
+        }
+    }
+
+    GS::UniString translator;
+    const bool haveTranslator = xref && LoadDefaultTranslator (translator);
+
+    if (!xref) {
+        node.storyRangeType = storey.all ? APIHotlink_AllStories : APIHotlink_SingleStory;
+        node.refFloorInd = storey.all ? 0 : storey.index;
+    }
+    if (haveTranslator)
+        node.userData.translatorContent = &translator;
+    const GSErrCode nodeErr = ACAPI_Hotlink_CreateHotlinkNode (&node);
+    node.userData.translatorContent = nullptr;
+    if (nodeErr != NoError) {
+        std::wstring why = xref
+            ? (haveTranslator
+                ? L"Archicad could not place that drawing. The DXF-DWG translator may have refused it"
+                : L"Archicad could not place that drawing, and the DXF-DWG translator did not attach")
+            : L"Could not place that module";
+        SetStatus (ToUni (WithCode (why, nodeErr)));
+        return;
+    }
+
+    const short hostStorey = CurrentStorey ();
     API_Element element {};
     element.header.type = API_HotlinkID;
     element.header.layer = APIApplicationLayerAttributeIndex;
+    element.header.floorInd = hostStorey;
     element.hotlink.type = kind;
-    API_Tranmat& tm = element.hotlink.transformation;
-    tm.tmx[0]  = 1.0;  tm.tmx[1]  = 0.0;  tm.tmx[2]  = 0.0;  tm.tmx[3]  = pos.x;
-    tm.tmx[4]  = 0.0;  tm.tmx[5]  = 1.0;  tm.tmx[6]  = 0.0;  tm.tmx[7]  = pos.y;
-    tm.tmx[8]  = 0.0;  tm.tmx[9]  = 0.0;  tm.tmx[10] = 1.0;  tm.tmx[11] = pos.z;
+    element.hotlink.hotlinkNodeGuid = node.guid;
+    element.hotlink.floorDifference = (!xref && !storey.all) ? (short) ((int) hostStorey - (int) storey.index) : 0;
+    element.hotlink.ignoreTopFloorLinks = true;
+    element.hotlink.relinkWallOpenings = false;
+    element.hotlink.adjustLevelDiffs = false;
+    FillTransform (element.hotlink.transformation, pos, scale);
 
     const wchar_t* undo = xref ? L"GH Mod Manager - Place drawing" : L"GH Mod Manager - Place mod";
-    GSErrCode cerr = ACAPI_CallUndoableCommand (U (undo), [&] () -> GSErrCode {
-        API_Guid nodeGuid = APINULLGuid;
-        if (!CreateHotlinkNode (filePath, displayName, kind, nodeGuid))
-            return APIERR_GENERAL;
-        element.hotlink.hotlinkNodeGuid = nodeGuid;
+    const GSErrCode elemErr = ACAPI_CallUndoableCommand (U (undo), [&] () -> GSErrCode {
         return ACAPI_Element_Create (&element, nullptr);
     });
-
-    if (cerr == NoError) {
-        SetStatus (ToUni (std::wstring (L"Placed '") + displayName + (xref ? L"' as a drawing." : L"' as a hotlink.")));
-    } else {
-        SetStatus (ToUni (std::wstring (L"Could not place '") + displayName + L"'."));
+    if (elemErr != NoError) {
+        SetStatus (ToUni (WithCode (L"The file was read, but it could not be dropped on the plan", elemErr)));
+        return;
     }
+
+    std::wstring done = L"Placed '" + displayName + L"'";
+    if (xref)
+        done += L" as a drawing at the scale you picked.";
+    else if (storey.all)
+        done += L" on the module's own storeys. Change storey if you cannot see it.";
+    else
+        done += L" on this storey.";
+    if (land == LandAt::Original)
+        done += L" It uses the file's own coordinates, so zoom out if it is off the screen.";
+    else if (land == LandAt::Centre)
+        done += L" Its origin is in the centre of this view.";
+    SetStatus (ToUni (done));
 }
 
-void GHModManagerDialog::PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png)
+bool GHModManagerDialog::PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png, double modelWidth, double modelHeight, const API_Coord3D* at)
 {
-    SetStatus (ToUni (std::wstring (L"Click the plan to place '") + fileName + L"'."));
-
     API_Coord3D pos {};
-    GS::UniString fail;
-    if (!AskPoint (L"Click the plan to place the image", pos, fail)) {
-        SetStatus (fail);
-        return;
+    if (at != nullptr) {
+        pos = *at;
+    } else {
+        SetStatus (ToUni (std::wstring (L"Click the plan to place '") + fileName + L"'."));
+        GS::UniString fail;
+        if (!AskPoint (L"Click the plan to place the image", pos, fail)) {
+            SetStatus (fail);
+            return false;
+        }
     }
 
     unsigned width = 400, height = 300;
@@ -646,13 +1084,12 @@ void GHModManagerDialog::PlacePicture (const std::wstring& filePath, const std::
     USize nBytes = 0;
     if (!ReadWholeFile (filePath, bytes, nBytes)) {
         SetStatus (U (L"Could not read that image. It needs to be under 64 MB."));
-        return;
+        return false;
     }
 
     API_Element element {};
     element.header.type = API_PictureID;
     ACAPI_Element_GetDefaults (&element, nullptr);
-    element.picture.usePixelSize = true;
     element.picture.mirrored = false;
     element.picture.destBox.xMin = pos.x;
     element.picture.destBox.yMin = pos.y;
@@ -662,24 +1099,120 @@ void GHModManagerDialog::PlacePicture (const std::wstring& filePath, const std::
     element.picture.anchorPoint = APIAnc_LB;
     element.picture.storageFormat = png ? APIPictForm_PNG : APIPictForm_JPEG;
     element.picture.transparent = false;
+    if (modelWidth > 0.0 && modelHeight > 0.0) {
+        element.picture.usePixelSize = false;
+        element.picture.destBox.xMax = pos.x + modelWidth;
+        element.picture.destBox.yMax = pos.y + modelHeight;
+    } else {
+        element.picture.usePixelSize = true;
+    }
     CopyUnicode (FileStem (fileName), element.picture.pictName, API_UniLongNameLen);
 
     API_ElementMemo memo {};
     memo.pictHdl = bytes;
 
-    GSErrCode cerr = ACAPI_CallUndoableCommand (U (L"GH Mod Manager - Place image"), [&] () -> GSErrCode {
+    const GSErrCode cerr = ACAPI_CallUndoableCommand (U (L"GH Mod Manager - Place image"), [&] () -> GSErrCode {
         return ACAPI_Element_Create (&element, &memo);
     });
     ACAPI_DisposeElemMemoHdls (&memo);
 
-    if (cerr == NoError)
+    if (cerr == NoError) {
         SetStatus (ToUni (std::wstring (L"Placed '") + fileName + L"' as a figure."));
+        return true;
+    }
+    SetStatus (ToUni (WithCode (L"Could not place '" + fileName + L"' as a figure", cerr)));
+    return false;
+}
+
+void GHModManagerDialog::PlacePdf (const std::wstring& filePath, const std::wstring& fileName)
+{
+    SetStatus (ToUni (std::wstring (L"Reading '") + fileName + L"'."));
+
+    wchar_t tempDir[MAX_PATH] {};
+    wchar_t tempFile[MAX_PATH] {};
+    if (::GetTempPathW (MAX_PATH, tempDir) == 0 || ::GetTempFileNameW (tempDir, L"ghm", 0, tempFile) == 0) {
+        SetStatus (U (L"Could not make a temporary picture for that page."));
+        return;
+    }
+    struct TempFile
+    {
+        std::wstring path;
+        ~TempFile ()
+        {
+            if (!path.empty ())
+                ::DeleteFileW (path.c_str ());
+        }
+    } temp;
+    temp.path = tempFile;
+
+    // Count first so the page prompt can come up before the page is drawn.
+    PdfPageRaster probe = RasterisePdfPage (filePath, 0, tempFile, false);
+    if (probe.pageCount == 0) {
+        SetStatus (ToUni (probe.error.empty () ? std::wstring (L"Could not read that PDF.") : probe.error));
+        return;
+    }
+
+    int pageIndex = 0;
+    if (probe.pageCount > 1) {
+        pageIndex = AskPdfPage (probe.pageCount);
+        if (pageIndex < 0) {
+            SetStatus (U (L"Placement cancelled."));
+            return;
+        }
+    }
+
+    double times = 1.0;
+    if (!AskPdfScale (times)) {
+        SetStatus (U (L"Placement cancelled."));
+        return;
+    }
+    const LandAt land = AskWhere (false);
+    if (land == LandAt::Cancel) {
+        SetStatus (U (L"Placement cancelled."));
+        return;
+    }
+
+    SetStatus (ToUni (L"Reading page " + std::to_wstring (pageIndex + 1) + L" of '" + fileName + L"'."));
+    ::DeleteFileW (tempFile);
+    PdfPageRaster page = RasterisePdfPage (filePath, (unsigned) pageIndex, tempFile, true);
+    if (!page.ok) {
+        SetStatus (ToUni (page.error.empty () ? std::wstring (L"Could not draw that page.") : page.error));
+        return;
+    }
+
+    API_Coord3D pos {};
+    if (land == LandAt::Centre) {
+        if (!ViewCentre (pos)) {
+            SetStatus (U (L"Could not read the centre of this view."));
+            return;
+        }
+    } else {
+        SetStatus (ToUni (std::wstring (L"Click the plan to place page ") + std::to_wstring (pageIndex + 1) + L" of '" + fileName + L"'."));
+        GS::UniString fail;
+        if (!AskPoint (L"Click the plan to place the PDF page", pos, fail)) {
+            SetStatus (fail);
+            return;
+        }
+    }
+
+    const double width = page.widthMetres * times;
+    const double height = page.heightMetres * times;
+    const std::wstring figureName = FileStem (fileName) + L" p" + std::to_wstring (pageIndex + 1);
+    if (!PlacePicture (temp.path, figureName + L".png", true, width, height, &pos))
+        return;
+
+    std::wstring done = L"Placed page " + std::to_wstring (pageIndex + 1) + L" of '" + fileName + L"' as a figure. Archicad cannot link a PDF from here, so this is the page as a picture";
+    if (times == 1.0)
+        done += L" at paper size.";
     else
-        SetStatus (ToUni (std::wstring (L"Could not place '") + fileName + L"' as a figure."));
+        done += L" at 1:" + std::to_wstring ((int) times) + L".";
+    SetStatus (ToUni (done));
 }
 
 void GHModManagerDialog::PlaceCurrent ()
 {
+    if (m_placing)
+        return;
     short sel = modsList.GetSelectedItem ();
     if (sel <= 0 || (UIndex) sel > m_files.size ()) {
         SetStatus (U (L"Select a file first, or double-click it."));
@@ -692,6 +1225,13 @@ void GHModManagerDialog::PlaceCurrent ()
         return;
     }
 
+    m_placing = true;
+    struct ResetPlacing
+    {
+        bool& flag;
+        ~ResetPlacing () { flag = false; }
+    } reset { m_placing };
+
     const std::wstring ext = FileExtension (fileName);
     if (ext == L".mod")
         PlaceHotlink (filePath, FileStem (fileName), APIHotlink_Module);
@@ -702,7 +1242,7 @@ void GHModManagerDialog::PlaceCurrent ()
     else if (ext == L".png")
         PlacePicture (filePath, fileName, true);
     else if (ext == L".pdf")
-        SetStatus (U (L"Drag the PDF onto the plan."));
+        PlacePdf (filePath, fileName);
     else
         SetStatus (U (L"Bring the 3D file in through Archicad. FBX, OBJ, STL, SketchUp and Rhino sit in the list so they can be found."));
 }
@@ -837,6 +1377,8 @@ void GHModManagerDialog::SaveLastFolder (const std::wstring& folder) const
 
 void GHModManagerDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+    if (m_placing)
+        return;
     // Canonical DGLib pattern: identify the button by pointer, not by id.
     const DG::ButtonItem* src = ev.GetSource ();
 
@@ -869,6 +1411,8 @@ void GHModManagerDialog::ApplyTypeButtons ()
 
 void GHModManagerDialog::CheckItemChanged (const DG::CheckItemChangeEvent& ev)
 {
+    if (m_placing)
+        return;
     const DG::Item* src = ev.GetSource ();
     if (src != &btnMod && src != &btnCad && src != &btnModel && src != &btnImg && src != &btnPdf)
         return;

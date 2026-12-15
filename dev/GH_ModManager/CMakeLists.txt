@@ -27,6 +27,8 @@ set (PCH_HEADER "Src/GHModManagerPrecompiledHeader.hpp")
 GenerateAddOnProject (CMakeTarget ${AC_VERSION} "${AC_API_DEVKIT_DIR}" ${AddOnSourcesFolder} ${AddOnResourcesFolder} ${AC_ADDON_LANGUAGE} ${addOnDefaultLanguage} ${PCH_HEADER})
 
 # The "..." browse button uses SHBrowseForFolderW (shlobj.h) from shell32.
+# Place prompts use the Vista task dialog, and a PDF page is drawn with WinRT.
 if (MSVC)
-    target_link_libraries (CMakeTarget shell32)
+    target_compile_definitions (CMakeTarget PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    target_link_libraries (CMakeTarget shell32 comctl32 windowsapp)
 endif ()
