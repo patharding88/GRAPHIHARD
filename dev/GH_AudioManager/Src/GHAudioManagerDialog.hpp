@@ -74,7 +74,11 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    bool IsShownOnScreen () const;
     void CloseByUser ();
+    static void ToggleFromMenu ();
+    static void NoteAppQuit ();
+    static void RestoreIfLeftOpen ();
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;

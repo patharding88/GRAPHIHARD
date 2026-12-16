@@ -20,15 +20,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
         case AddOnMenuID:
             switch (menuParams->menuItemRef.itemIndex) {
                 case CmdPlayer:
-                    if (GHYouTubeDialog::HasInstance ()) {
-                        if (GHYouTubeDialog::GetInstance ().IsVisible ())
-                            GHYouTubeDialog::GetInstance ().CloseByUser ();
-                        else
-                            GHYouTubeDialog::GetInstance ().ShowPalette ();
-                    } else {
-                        GHYouTubeDialog::CreateInstance ();
-                        GHYouTubeDialog::GetInstance ().ShowPalette ();
-                    }
+                    GHYouTubeDialog::ToggleFromMenu ();
                     break;
                 case CmdReset:
                     GHYouTubeDialog::ResetPlayer ();
@@ -43,6 +35,7 @@ static GSErrCode NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/
 {
     switch (notifID) {
         case APINotify_Quit:
+            GHYouTubeDialog::NoteAppQuit ();
             GHYouTubeDialog::DestroyInstance ();
             break;
     }
@@ -53,7 +46,10 @@ API_AddonType CheckEnvironment (API_EnvirParams* envir)
 {
     RSGetIndString (&envir->addOnInfo.name, AddOnInfoID, AddOnNameID, ACAPI_GetOwnResModule ());
     RSGetIndString (&envir->addOnInfo.description, AddOnInfoID, AddOnDescriptionID, ACAPI_GetOwnResModule ());
-    return APIAddon_Normal;
+    // Preload, same as Speckle. A normal add-on is only initialised when its
+    // menu is used, which is after the work environment has already opened
+    // the palettes it remembered.
+    return APIAddon_Preload;
 }
 
 GSErrCode RegisterInterface (void)
@@ -83,8 +79,7 @@ GSErrCode Initialize (void)
 
     // Register the palette as a dockable modeless window (fixed GUID). This
     // makes it appear in ArchiCAD's palette list and snap-able to the palette
-    // bar, like Quick Options. If it was still open at quit, ArchiCAD sends
-    // APIPalMsg_OpenPalette on the next launch and the callback builds it.
+    // bar, like Quick Options.
     GSErrCode palErr = ACAPI_RegisterModelessWindow (
         GHYouTubeDialog::PaletteRefId (),
         GHYouTubeDialog::PaletteControlCallBack,
@@ -94,6 +89,8 @@ GSErrCode Initialize (void)
         GSGuid2APIGuid (GHYouTubeDialog::PaletteGuid ()));
     if (palErr != NoError)
         DBPrintf ("GHYouTube: Initialize() ACAPI_RegisterModelessWindow failed\n");
+    else
+        GHYouTubeDialog::CreateInstance ();
 
     return err;
 }

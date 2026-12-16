@@ -54,7 +54,11 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    bool IsShownOnScreen () const;
     void CloseByUser ();
+    static void ToggleFromMenu ();
+    static void NoteAppQuit ();
+    static void RestoreIfLeftOpen ();
     // Clears the remembered page and opens the player on the starter video.
     static void ResetPlayer ();
 

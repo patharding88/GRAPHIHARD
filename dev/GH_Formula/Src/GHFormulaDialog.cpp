@@ -1,4 +1,5 @@
 #include "GHFormulaDialog.hpp"
+#include "ResourceIds.hpp"
 
 #include <windows.h>
 #include <algorithm>
@@ -305,28 +306,116 @@ Int32 GHFormulaDialog::PaletteRefId ()
     return refId;
 }
 
-// Survives Hide and DestroyInstance. ArchiCAD asks IsPaletteVisible on quit
-// after the palette has already been hidden, and only sends OpenPalette next
-// launch when this is true. Cleared only when the user closes the palette.
+// ArchiCAD does not send OpenPalette on a cold start, and quitting hides the
+// palette before it asks. The file is written as soon as the palette is shown
+// and cleared only when the user closes it while it is still on screen.
 static bool paletteLeftOpen = false;
+static bool appQuitting = false;
+
+static std::wstring OpenStatePath ()
+{
+    wchar_t appData[MAX_PATH] = {};
+    if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
+        return std::wstring ();
+    const std::wstring dir = std::wstring (appData) + L"\\GraphiHard";
+    ::CreateDirectoryW (dir.c_str (), nullptr);
+    return dir + L"\\GHFormula.open";
+}
+
+static void SaveOpenState (bool open)
+{
+    const std::wstring path = OpenStatePath ();
+    if (path.empty ())
+        return;
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    const char mark = open ? '1' : '0';
+    DWORD wrote = 0;
+    ::WriteFile (file, &mark, 1, &wrote, nullptr);
+    ::CloseHandle (file);
+}
+
+static bool LoadOpenState ()
+{
+    const std::wstring path = OpenStatePath ();
+    if (path.empty ())
+        return false;
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    char mark = 0;
+    DWORD got = 0;
+    ::ReadFile (file, &mark, 1, &got, nullptr);
+    ::CloseHandle (file);
+    return got == 1 && mark == '1';
+}
+
+// ArchiCAD asks IsPaletteVisible while the palette is being registered.
+// The saved open state has to be loaded before that, or OpenPalette is
+// never sent and the dock stays empty.
+static bool intentLoaded = false;
+static bool hiddenTemporarily = false;
+
+static void TraceStartup (const char* msg)
+{
+    wchar_t appData[MAX_PATH] = {};
+    if (::GetEnvironmentVariableW (L"APPDATA", appData, MAX_PATH) == 0)
+        return;
+    const std::wstring path = std::wstring (appData) + L"\\GraphiHard\\palette-startup.log";
+    HANDLE file = ::CreateFileW (path.c_str (), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
+        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    SYSTEMTIME st;
+    ::GetLocalTime (&st);
+    char line[240];
+    const int n = ::wsprintfA (line, "%02u:%02u:%02u GHFormula %s\r\n",
+        st.wHour, st.wMinute, st.wSecond, msg);
+    DWORD wrote = 0;
+    ::WriteFile (file, line, static_cast<DWORD> (n), &wrote, nullptr);
+    ::CloseHandle (file);
+}
+
+static void LoadIntent ()
+{
+    if (intentLoaded)
+        return;
+    intentLoaded = true;
+    paletteLeftOpen = LoadOpenState ();
+    TraceStartup (paletteLeftOpen ? "intent-yes" : "intent-no");
+}
 
 GSErrCode GHFormulaDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMessageID messageID, GS::IntPtr param)
 {
     if (referenceID == PaletteRefId ()) {
         switch (messageID) {
             case APIPalMsg_OpenPalette:
+                TraceStartup ("open-palette");
                 if (!HasInstance ())
                     CreateInstance ();
                 GetInstance ().ShowPalette ();
                 break;
             case APIPalMsg_ClosePalette:
-            case APIPalMsg_HidePalette_Begin:
+                TraceStartup ("close-palette");
+                hiddenTemporarily = false;
                 if (HasInstance () && GetInstance ().IsVisible ())
                     GetInstance ().HidePalette ();
                 break;
+            case APIPalMsg_HidePalette_Begin:
+                if (HasInstance () && GetInstance ().IsVisible ()) {
+                    hiddenTemporarily = true;
+                    GetInstance ().HidePalette ();
+                } else {
+                    hiddenTemporarily = false;
+                }
+                break;
             case APIPalMsg_HidePalette_End:
-                if (paletteLeftOpen && HasInstance () && !GetInstance ().IsVisible ())
+                if (!appQuitting && hiddenTemporarily && HasInstance () && !GetInstance ().IsVisible ())
                     GetInstance ().ShowPalette ();
+                hiddenTemporarily = false;
                 break;
             case APIPalMsg_DisableItems_Begin:
                 if (HasInstance () && GetInstance ().IsVisible ())
@@ -336,9 +425,12 @@ GSErrCode GHFormulaDialog::PaletteControlCallBack (Int32 referenceID, API_Palett
                 if (HasInstance () && GetInstance ().IsVisible ())
                     GetInstance ().EnableItems ();
                 break;
-            case APIPalMsg_IsPaletteVisible:
-                *(reinterpret_cast<bool*> (param)) = paletteLeftOpen;
+            case APIPalMsg_IsPaletteVisible: {
+                const bool visible = HasInstance () && GetInstance ().IsVisible ();
+                TraceStartup (visible ? "query-yes" : "query-no");
+                *(reinterpret_cast<bool*> (param)) = visible;
                 break;
+            }
             default:
                 break;
         }
@@ -367,21 +459,84 @@ GHFormulaDialog::~GHFormulaDialog ()
     EndEventProcessing ();
 }
 
+void GHFormulaDialog::NoteAppQuit ()
+{
+    appQuitting = true;
+    TraceStartup ("quit");
+    LoadIntent ();
+    if (paletteLeftOpen)
+        SaveOpenState (true);
+}
+
+void GHFormulaDialog::RestoreIfLeftOpen ()
+{
+    LoadIntent ();
+}
+
+static void SetMenuChecked (bool checked)
+{
+#ifdef ServerMainVers_2700
+    API_MenuItemRef itemRef = {};
+    itemRef.menuResID = ID_ADDON_MENU;
+    itemRef.itemIndex = 1;
+    GSFlags flags = 0;
+    if (ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &flags) != NoError)
+        return;
+    if (checked)
+        flags |= API_MenuItemChecked;
+    else
+        flags &= ~API_MenuItemChecked;
+    ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &flags);
+#else
+    (void) checked;
+#endif
+}
+
 void GHFormulaDialog::ShowPalette ()
 {
     paletteLeftOpen = true;
+    intentLoaded = true;
+    SaveOpenState (true);
+    TraceStartup ("Show()");
     Show ();
+    SetMenuChecked (true);
 }
 
 void GHFormulaDialog::HidePalette ()
 {
     Hide ();
+    SetMenuChecked (false);
+}
+
+bool GHFormulaDialog::IsShownOnScreen () const
+{
+    HWND hwnd = reinterpret_cast<HWND> (GetWindow ());
+    return hwnd != nullptr && ::IsWindowVisible (hwnd) != FALSE;
 }
 
 void GHFormulaDialog::CloseByUser ()
 {
-    paletteLeftOpen = false;
+    // Quit hides the palette before the close box fires, and a palette can
+    // also sit "open" in DG while the dock is not drawing it. Neither of
+    // those is the user closing it, so only a window that is really on
+    // screen is allowed to clear the saved state.
+    if (!appQuitting && IsShownOnScreen ()) {
+        paletteLeftOpen = false;
+        intentLoaded = true;
+        SaveOpenState (false);
+        TraceStartup ("user-close");
+    }
     HidePalette ();
+}
+
+void GHFormulaDialog::ToggleFromMenu ()
+{
+    if (!HasInstance ())
+        CreateInstance ();
+    if (GetInstance ().IsShownOnScreen ())
+        GetInstance ().CloseByUser ();
+    else
+        GetInstance ().ShowPalette ();
 }
 
 bool GHFormulaDialog::HasInstance ()
