@@ -1,6 +1,6 @@
 {
   "app_name": "GRAPHIHARD TOOLS",
-  "version": "0.4.21",
+  "version": "0.4.22",
   "plugins": [
     {
       "id": "ghcalculator",
@@ -201,11 +201,11 @@
       "id": "ghmodmanager",
       "name": "GH Mod Manager",
       "kind": "apx",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "icon": "mods",
       "min_version": 27,
       "max_version": 30,
-      "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. CAD is DXF and DWG, 3D is FBX, OBJ, STL, SketchUp and Rhino, and IMG is JPG and PNG. Place asks where a module or drawing should land, asks CAD for a scale, and places a chosen PDF page as a figure. Save selection and Save marquee ask for the module name and folder. Installs into ArchiCAD 27, 28, 29 and 30.",
+      "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. CAD is DXF and DWG, 3D is FBX, OBJ, STL, SketchUp and Rhino, and IMG is JPG and PNG. Place puts a module on the storey you have open, asks a DXF or DWG for a translator and a scale, places a picture as a figure, and asks a PDF for the page and the sheet scale. Save selection and Save marquee ask for the module name and folder. Installs into ArchiCAD 27, 28, 29 and 30.",
       "files": {
         "ac27": "packages/GHModManager_27.apx",
         "ac28": "packages/GHModManager_28.apx",

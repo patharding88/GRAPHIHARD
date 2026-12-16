@@ -27,8 +27,9 @@ set (PCH_HEADER "Src/GHModManagerPrecompiledHeader.hpp")
 GenerateAddOnProject (CMakeTarget ${AC_VERSION} "${AC_API_DEVKIT_DIR}" ${AddOnSourcesFolder} ${AddOnResourcesFolder} ${AC_ADDON_LANGUAGE} ${addOnDefaultLanguage} ${PCH_HEADER})
 
 # The "..." browse button uses SHBrowseForFolderW (shlobj.h) from shell32.
-# Place prompts use the Vista task dialog, and a PDF page is drawn with WinRT.
+# A PDF page is drawn with WinRT. The place prompts call TaskDialogIndirect
+# at runtime, because linking comctl32 imports an ordinal this Archicad cannot load.
 if (MSVC)
     target_compile_definitions (CMakeTarget PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-    target_link_libraries (CMakeTarget shell32 comctl32 windowsapp)
+    target_link_libraries (CMakeTarget shell32 windowsapp)
 endif ()

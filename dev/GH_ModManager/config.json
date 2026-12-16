@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.1.2",
+    "version": "1.1.4",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. Save selection and Save marquee ask for the module name and folder."
+    "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. A module lands on the storey you have open. DXF and DWG ask for a translator and a scale, and a PDF asks for the page. Save selection and Save marquee ask for the module name and folder."
 }

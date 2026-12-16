@@ -1,6 +1,7 @@
 #include "GHModManagerDialog.hpp"
 
 #include "BM.hpp"
+#include "BuiltInLibrary.hpp"
 #include "PdfPlace.hpp"
 
 #include <windows.h>
@@ -16,7 +17,6 @@
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "comdlg32.lib")
-#pragma comment(lib, "comctl32.lib")
 
 namespace
 {
@@ -562,17 +562,60 @@ void GHModManagerDialog::OnDirsSelectionChanged ()
 // Task dialogs stay up until the choice is made. Button ids avoid 1 and 2,
 // because Escape comes back as IDCANCEL (2).
 
-std::wstring Ampersand (const std::wstring& text)
+// Linking comctl32 pulls TaskDialogIndirect in as ordinal 345. The COMCTL32 next
+// to Archicad does not export that ordinal, Windows refuses the add-on, and
+// Add-On Manager reports it as outdated. Load the v6 control at prompt time.
+using TaskDialogIndirectFn = HRESULT (WINAPI*) (const TASKDIALOGCONFIG*, int*, int*, BOOL*);
+
+struct TaskDialogApi {
+    HANDLE ctx = INVALID_HANDLE_VALUE;
+    HMODULE dll = nullptr;
+    TaskDialogIndirectFn fn = nullptr;
+    bool tried = false;
+};
+
+TaskDialogApi& TaskDialog ()
 {
-    std::wstring out;
-    out.reserve (text.size ());
-    for (wchar_t ch : text) {
-        if (ch == L'&')
-            out += L"&&";
-        else
-            out += ch;
-    }
-    return out;
+    static TaskDialogApi api;
+    if (api.tried)
+        return api;
+    api.tried = true;
+
+    wchar_t folder[MAX_PATH] = {};
+    if (::GetTempPathW (MAX_PATH, folder) == 0)
+        return api;
+    const std::wstring path = std::wstring (folder) + L"GHModManager.manifest";
+    const char manifest[] =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n"
+        "<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">\r\n"
+        "  <dependency><dependentAssembly>\r\n"
+        "    <assemblyIdentity type=\"win32\" name=\"Microsoft.Windows.Common-Controls\" "
+        "version=\"6.0.0.0\" processorArchitecture=\"amd64\" "
+        "publicKeyToken=\"6595b64144ccf1df\" language=\"*\"/>\r\n"
+        "  </dependentAssembly></dependency>\r\n"
+        "</assembly>\r\n";
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+                                 CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return api;
+    DWORD written = 0;
+    ::WriteFile (file, manifest, (DWORD) (sizeof manifest - 1), &written, nullptr);
+    ::CloseHandle (file);
+
+    ACTCTXW act {};
+    act.cbSize = sizeof act;
+    act.lpSource = path.c_str ();
+    api.ctx = ::CreateActCtxW (&act);
+    if (api.ctx == INVALID_HANDLE_VALUE)
+        return api;
+    ULONG_PTR cookie = 0;
+    if (!::ActivateActCtx (api.ctx, &cookie))
+        return api;
+    api.dll = ::LoadLibraryW (L"comctl32.dll");
+    ::DeactivateActCtx (0, cookie);
+    if (api.dll != nullptr)
+        api.fn = reinterpret_cast<TaskDialogIndirectFn> (::GetProcAddress (api.dll, "TaskDialogIndirect"));
+    return api;
 }
 
 int AskButtons (const wchar_t* title, const wchar_t* instruction, const wchar_t* content,
@@ -580,10 +623,11 @@ int AskButtons (const wchar_t* title, const wchar_t* instruction, const wchar_t*
 {
     if (labels.empty () || labels.size () != ids.size ())
         return 0;
-    INITCOMMONCONTROLSEX icc {};
-    icc.dwSize = sizeof icc;
-    icc.dwICC = ICC_STANDARD_CLASSES;
-    ::InitCommonControlsEx (&icc);
+    TaskDialogApi& api = TaskDialog ();
+    if (api.fn == nullptr) {
+        ::MessageBoxW (nullptr, L"GH Mod Manager could not open the choice window.", L"GH Mod Manager", MB_OK | MB_ICONWARNING);
+        return 0;
+    }
 
     std::vector<TASKDIALOG_BUTTON> buttons (labels.size ());
     for (size_t i = 0; i < labels.size (); ++i) {
@@ -602,8 +646,12 @@ int AskButtons (const wchar_t* title, const wchar_t* instruction, const wchar_t*
     cfg.pButtons = buttons.data ();
     cfg.nDefaultButton = ids[0];
 
+    ULONG_PTR cookie = 0;
+    const bool active = api.ctx != INVALID_HANDLE_VALUE && ::ActivateActCtx (api.ctx, &cookie);
     int pressed = 0;
-    HRESULT hr = ::TaskDialogIndirect (&cfg, &pressed, nullptr, nullptr);
+    const HRESULT hr = api.fn (&cfg, &pressed, nullptr, nullptr);
+    if (active)
+        ::DeactivateActCtx (0, cookie);
     if (FAILED (hr) || pressed == 0 || pressed == IDCANCEL)
         return 0;
     for (int id : ids) {
@@ -726,12 +774,6 @@ int AskPdfPage (unsigned count)
     return -1;
 }
 
-struct ModStorey
-{
-    short index;
-    std::wstring name;
-};
-
 // Archicad 27 can place a hotlink, but the story list and
 // ACAPI_Hotlink_GetHotlinkStoryInfo arrived in 28.
 void ReleaseHotlinkStories (API_HotlinkNode& node)
@@ -751,78 +793,6 @@ void ReadHotlinkStories (API_HotlinkNode& node)
 #else
     (void) node;
 #endif
-}
-
-std::vector<ModStorey> ReadStoreys (const API_HotlinkNode& node)
-{
-    std::vector<ModStorey> storeys;
-#if defined (ServerMainVers_2800)
-    if (node.storyInfo == nullptr)
-        return storeys;
-    const Int32 bytes = BMhGetSize (reinterpret_cast<GSHandle> (node.storyInfo));
-    if (bytes <= 0)
-        return storeys;
-    const Int32 count = bytes / (Int32) sizeof (API_StoryType);
-    const API_StoryType* stories = *node.storyInfo;
-    for (Int32 i = 0; i < count; ++i) {
-        std::wstring name;
-        for (int k = 0; k < API_UniLongNameLen && stories[i].uName[k] != 0; ++k)
-            name.push_back ((wchar_t) stories[i].uName[k]);
-        if (name.empty ())
-            name = L"Storey " + std::to_wstring (stories[i].index);
-        storeys.push_back ({ stories[i].index, name });
-    }
-#else
-    (void) node;
-#endif
-    return storeys;
-}
-
-struct StoreyChoice
-{
-    bool cancel = false;
-    bool all = true;
-    short index = 0;
-};
-
-StoreyChoice AskStorey (const std::vector<ModStorey>& storeys)
-{
-    StoreyChoice choice;
-    if (storeys.size () <= 1) {
-        choice.all = storeys.empty ();
-        if (storeys.size () == 1)
-            choice.index = storeys[0].index;
-        return choice;
-    }
-    std::vector<std::wstring> labels;
-    std::vector<int> ids;
-    labels.push_back (L"Every storey");
-    ids.push_back (2000);
-    const size_t shown = storeys.size () > 16 ? 16 : storeys.size ();
-    for (size_t i = 0; i < shown; ++i) {
-        labels.push_back (Ampersand (storeys[i].name));
-        ids.push_back (2100 + (int) i);
-    }
-    const wchar_t* content = shown < storeys.size ()
-        ? L"Every storey keeps the module on the storeys it was saved with. A single storey is brought onto the storey you are viewing. Further storeys are covered by Every storey."
-        : L"Every storey keeps the module on the storeys it was saved with. A single storey is brought onto the storey you are viewing.";
-    const int hit = AskButtons (L"GH Mod Manager", L"Which storey of the module?", content, labels, ids);
-    if (hit == 0) {
-        choice.cancel = true;
-        return choice;
-    }
-    if (hit == 2000) {
-        choice.all = true;
-        return choice;
-    }
-    const int which = hit - 2100;
-    if (which >= 0 && (size_t) which < storeys.size ()) {
-        choice.all = false;
-        choice.index = storeys[(size_t) which].index;
-        return choice;
-    }
-    choice.cancel = true;
-    return choice;
 }
 
 short CurrentStorey ()
@@ -863,7 +833,7 @@ std::wstring WithCode (const std::wstring& text, GSErrCode err)
     return text + L" (error " + std::to_wstring ((int) err) + L").";
 }
 
-bool QueryTranslator (bool silent, IO::Location& loc)
+bool QueryTranslator (const char* mode, bool silent, IO::Location& loc)
 {
     API_ModulID mdid = { 1198731108, 1322668197 };
     GSHandle params = nullptr;
@@ -872,7 +842,7 @@ bool QueryTranslator (bool silent, IO::Location& loc)
     API_MDCLParameter par {};
     par.name = "Mode";
     par.type = MDCLPar_string;
-    par.string_par = "Default";
+    par.string_par = mode;
     GSErrCode err = ACAPI_AddOnAddOnCommunication_AddMDCLParameter (params, &par);
     if (err == NoError)
         err = ACAPI_AddOnAddOnCommunication_Call (&mdid, (GSType) 'GDCO', 1, params, (GSPtr) &loc, silent);
@@ -933,15 +903,591 @@ bool ReadTranslatorFile (const IO::Location& loc, GS::UniString& text)
     return true;
 }
 
-bool LoadDefaultTranslator (GS::UniString& text)
+// A save translator cannot place a DXF or DWG. Archicad keeps a separate
+// translator for opening drawings, recorded in the DXF-DWG translator list.
+struct CadTranslator
 {
-    IO::Location loc;
-    bool found = QueryTranslator (true, loc) && ReadTranslatorFile (loc, text);
-    if (!found) {
-        IO::Location again;
-        found = QueryTranslator (false, again) && ReadTranslatorFile (again, text);
+    std::wstring name;
+    std::wstring path;
+    bool openDefault = false;
+    bool surveyOnly = false;
+};
+
+std::wstring EnvFolder (const wchar_t* name)
+{
+    wchar_t buf[MAX_PATH] = {};
+    const DWORD n = ::GetEnvironmentVariableW (name, buf, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH)
+        return {};
+    return buf;
+}
+
+std::wstring XmlAttr (const std::wstring& xml, const std::wstring& key, size_t from = 0)
+{
+    const std::wstring token = key + L"=\"";
+    const size_t i = xml.find (token, from);
+    if (i == std::wstring::npos)
+        return {};
+    const size_t start = i + token.size ();
+    const size_t end = xml.find (L'"', start);
+    if (end == std::wstring::npos)
+        return {};
+    return xml.substr (start, end - start);
+}
+
+std::wstring PercentDecode (const std::wstring& text)
+{
+    std::wstring out;
+    out.reserve (text.size ());
+    for (size_t i = 0; i < text.size (); ++i) {
+        if (text[i] == L'%' && i + 2 < text.size ()) {
+            wchar_t hex[3] = { text[i + 1], text[i + 2], 0 };
+            wchar_t* stopped = nullptr;
+            const long value = std::wcstol (hex, &stopped, 16);
+            if (stopped == hex + 2) {
+                out.push_back ((wchar_t) value);
+                i += 2;
+                continue;
+            }
+        }
+        out.push_back (text[i] == L'/' ? L'\\' : text[i]);
     }
-    return found;
+    return out;
+}
+
+std::wstring LanPath (const std::wstring& url)
+{
+    const std::wstring prefix = L"lan.flat:///";
+    if (url.compare (0, prefix.size (), prefix) != 0)
+        return {};
+    return PercentDecode (url.substr (prefix.size ()));
+}
+
+std::wstring FileStemOf (const std::wstring& path)
+{
+    const size_t slash = path.find_last_of (L"\\/");
+    std::wstring name = slash == std::wstring::npos ? path : path.substr (slash + 1);
+    const size_t dot = name.find_last_of (L'.');
+    if (dot != std::wstring::npos)
+        name.resize (dot);
+    return name;
+}
+
+bool ReadWideFile (const std::wstring& path, std::wstring& text)
+{
+    GS::UniString raw;
+    if (!ReadTranslatorFile (IO::Location (ToUni (path)), raw))
+        return false;
+    text = ToWide (raw);
+    return !text.empty ();
+}
+
+bool ImportUsage (const std::wstring& xml)
+{
+    const size_t i = xml.find (L"<IOUsage>");
+    if (i == std::wstring::npos)
+        return false;
+    const size_t start = i + 9;
+    const size_t end = xml.find (L"</IOUsage>", start);
+    if (end == std::wstring::npos)
+        return false;
+    const std::wstring usage = xml.substr (start, end - start);
+    return usage == L"Import" || usage == L"ImportExport";
+}
+
+void AddTranslator (std::vector<CadTranslator>& list, const std::wstring& path, bool openDefault)
+{
+    if (path.empty ())
+        return;
+    for (const CadTranslator& have : list) {
+        if (_wcsicmp (have.path.c_str (), path.c_str ()) == 0) {
+            return;
+        }
+    }
+    std::wstring xml;
+    if (!ReadWideFile (path, xml) || !ImportUsage (xml))
+        return;
+    CadTranslator item;
+    item.name = FileStemOf (path);
+    item.path = path;
+    item.openDefault = openDefault;
+    item.surveyOnly = xml.find (L"<ThreeDim>BINARY_LP</ThreeDim>") != std::wstring::npos;
+    if (openDefault)
+        list.insert (list.begin (), item);
+    else
+        list.push_back (item);
+}
+
+std::wstring TranslatorListPath ()
+{
+    const std::wstring root = EnvFolder (L"APPDATA") + L"\\Graphisoft";
+    WIN32_FIND_DATAW found {};
+    HANDLE handle = ::FindFirstFileW ((root + L"\\*").c_str (), &found);
+    if (handle == INVALID_HANDLE_VALUE)
+        return {};
+    std::wstring best;
+    FILETIME bestTime {};
+    bool bestIs28 = false;
+    do {
+        if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || found.cFileName[0] == L'.')
+            continue;
+        const std::wstring list = root + L"\\" + found.cFileName + L"\\Dxf-Dwg Preferences\\Dxf-Dwg Translator List.Xml";
+        WIN32_FILE_ATTRIBUTE_DATA info {};
+        if (!::GetFileAttributesExW (list.c_str (), GetFileExInfoStandard, &info))
+            continue;
+        const bool is28 = std::wstring (found.cFileName).find (L"28") != std::wstring::npos;
+        const bool newer = ::CompareFileTime (&info.ftLastWriteTime, &bestTime) > 0;
+        if (best.empty () || (is28 && !bestIs28) || (is28 == bestIs28 && newer)) {
+            best = list;
+            bestTime = info.ftLastWriteTime;
+            bestIs28 = is28;
+        }
+    } while (::FindNextFileW (handle, &found));
+    ::FindClose (handle);
+    return best;
+}
+
+std::vector<CadTranslator> ImportTranslators ()
+{
+    std::vector<CadTranslator> list;
+    const std::wstring listPath = TranslatorListPath ();
+    std::wstring listXml;
+    if (!listPath.empty () && ReadWideFile (listPath, listXml)) {
+        int openIndex = 0;
+        const std::wstring openAttr = XmlAttr (listXml, L"selected_for_open");
+        if (!openAttr.empty ())
+            openIndex = _wtoi (openAttr.c_str ());
+        size_t from = 0;
+        int index = 0;
+        while (true) {
+            const size_t tag = listXml.find (L"<Item val=\"", from);
+            if (tag == std::wstring::npos)
+                break;
+            const std::wstring url = XmlAttr (listXml, L"val", tag);
+            from = tag + 10;
+            ++index;
+            AddTranslator (list, LanPath (url), index == openIndex);
+        }
+        const size_t def = listXml.find (L"<DefConfig_for_Open");
+        if (def != std::wstring::npos)
+            AddTranslator (list, LanPath (XmlAttr (listXml, L"val", def)), false);
+    }
+
+    if (list.empty ()) {
+        const char* modes[] = { "Open", "Xref", "Import", "Default" };
+        for (const char* mode : modes) {
+            IO::Location loc;
+            if (!QueryTranslator (mode, true, loc))
+                continue;
+            const std::wstring path = ToWide (loc.ToDisplayText ());
+            AddTranslator (list, path, mode[0] == 'O');
+            if (!list.empty ())
+                break;
+        }
+    }
+    if (list.size () > 8)
+        list.resize (8);
+    return list;
+}
+
+bool AskImportTranslator (std::vector<CadTranslator> list, CadTranslator& picked, bool dwg)
+{
+    if (list.empty ())
+        return false;
+    if (dwg) {
+        std::stable_partition (list.begin (), list.end (), [] (const CadTranslator& item) {
+            return !item.surveyOnly;
+        });
+    }
+    if (list.size () == 1) {
+        picked = list[0];
+        return true;
+    }
+    std::vector<std::wstring> labels;
+    std::vector<int> ids;
+    for (size_t i = 0; i < list.size (); ++i) {
+        std::wstring label = list[i].name;
+        if (dwg && list[i].surveyOnly)
+            label += L" (survey DXF)";
+        else if (list[i].openDefault)
+            label += L" (current open translator)";
+        labels.push_back (label);
+        ids.push_back (3100 + (int) i);
+    }
+    const wchar_t* content = dwg
+        ? L"A DWG is read from its model space. Pick a general import translator. Survey import is for DXF drawings drawn in metres."
+        : (list[0].openDefault
+            ? L"DXF and DWG need an import translator. The first one is the translator Archicad uses when you open a drawing."
+            : L"DXF and DWG need an import translator. Pick the one that matches this drawing.");
+    const int hit = AskButtons (L"GH Mod Manager", L"Which translator should read this drawing?", content, labels, ids);
+    const int which = hit - 3100;
+    if (which < 0 || (size_t) which >= list.size ())
+        return false;
+    picked = list[(size_t) which];
+    return true;
+}
+
+void InstallImportTranslator (const std::wstring& sourcePath)
+{
+    const std::wstring listPath = TranslatorListPath ();
+    const size_t slash = listPath.find_last_of (L"\\/");
+    if (slash == std::wstring::npos || sourcePath.empty ())
+        return;
+    const std::wstring dir = listPath.substr (0, slash);
+    ::CopyFileW (sourcePath.c_str (), (dir + L"\\Import_Translator.Xml").c_str (), FALSE);
+    ::CopyFileW (sourcePath.c_str (), (dir + L"\\Temp_Translator.Xml").c_str (), FALSE);
+}
+
+void ReplaceAll (std::wstring& text, const std::wstring& from, const std::wstring& to)
+{
+    if (from.empty ())
+        return;
+    size_t pos = 0;
+    while ((pos = text.find (from, pos)) != std::wstring::npos) {
+        text.replace (pos, from.size (), to);
+        pos += to.size ();
+    }
+}
+
+bool WriteUtf8File (const std::wstring& path, const std::wstring& text)
+{
+    const int bytes = ::WideCharToMultiByte (CP_UTF8, 0, text.c_str (), (int) text.size (), nullptr, 0, nullptr, nullptr);
+    if (bytes <= 0)
+        return false;
+    std::string utf8 ((size_t) bytes, '\0');
+    ::WideCharToMultiByte (CP_UTF8, 0, text.c_str (), (int) text.size (), utf8.data (), bytes, nullptr, nullptr);
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    DWORD written = 0;
+    const BOOL ok = ::WriteFile (file, utf8.data (), (DWORD) utf8.size (), &written, nullptr);
+    ::CloseHandle (file);
+    return ok == TRUE && written == (DWORD) utf8.size ();
+}
+
+bool ReadBytes (const std::wstring& path, std::vector<unsigned char>& out)
+{
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    const DWORD size = ::GetFileSize (file, nullptr);
+    if (size == INVALID_FILE_SIZE) {
+        ::CloseHandle (file);
+        return false;
+    }
+    out.resize (size);
+    DWORD got = 0;
+    const BOOL ok = size == 0 || ::ReadFile (file, out.data (), size, &got, nullptr);
+    ::CloseHandle (file);
+    return ok == TRUE && got == size;
+}
+
+bool WriteBytes (const std::wstring& path, const std::vector<unsigned char>& bytes)
+{
+    HANDLE file = ::CreateFileW (path.c_str (), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return false;
+    DWORD written = 0;
+    const BOOL ok = bytes.empty () || ::WriteFile (file, bytes.data (), (DWORD) bytes.size (), &written, nullptr);
+    ::CloseHandle (file);
+    return ok == TRUE && written == (DWORD) bytes.size ();
+}
+
+struct ListBackup
+{
+    std::wstring path;
+    std::vector<unsigned char> bytes;
+    ~ListBackup ()
+    {
+        if (!path.empty ())
+            WriteBytes (path, bytes);
+    }
+};
+
+std::wstring LanFlatUrl (const std::wstring& path)
+{
+    std::wstring url = L"lan.flat:///";
+    for (wchar_t ch : path) {
+        if (ch == L'\\')
+            url += L'/';
+        else if (ch == L' ')
+            url += L"%20";
+        else
+            url += ch;
+    }
+    return url;
+}
+
+void SetQuotedAttr (std::wstring& xml, const std::wstring& key, const std::wstring& value)
+{
+    const std::wstring token = key + L"=\"";
+    const size_t keyAt = xml.find (token);
+    if (keyAt == std::wstring::npos)
+        return;
+    const size_t start = keyAt + token.size ();
+    const size_t end = xml.find (L'"', start);
+    if (end == std::wstring::npos)
+        return;
+    xml.replace (start, end - start, value);
+}
+
+// A DWG has model space and paper space, and the survey translator stores
+// geometry as a binary part that the object import does not draw. The copy
+// used for this place forces model space and a GDL part, and the translator
+// list is pointed at that copy until the call returns.
+std::wstring PrepareDwgTranslator (const std::wstring& sourcePath)
+{
+    std::wstring xml;
+    if (!ReadWideFile (sourcePath, xml))
+        return sourcePath;
+    ReplaceAll (xml, L"<ThreeDim>BINARY_LP</ThreeDim>", L"<ThreeDim>GDL_LP</ThreeDim>");
+    ReplaceAll (xml, L"<Partial_Open>true</Partial_Open>", L"<Partial_Open>false</Partial_Open>");
+    ReplaceAll (xml, L"<Load_From_Space>LOAD_FROM_PAPER</Load_From_Space>", L"<Load_From_Space>LOAD_FROM_MODEL</Load_From_Space>");
+    ReplaceAll (xml, L"<Load_From_Space>LOAD_FROM_BYFILE</Load_From_Space>", L"<Load_From_Space>LOAD_FROM_MODEL</Load_From_Space>");
+    ReplaceAll (xml, L"<Load_From_Space>LOAD_FROM_BOTH</Load_From_Space>", L"<Load_From_Space>LOAD_FROM_MODEL</Load_From_Space>");
+    ReplaceAll (xml, L"<Load_From_Space_PM>LOAD_FROM_PAPER</Load_From_Space_PM>", L"<Load_From_Space_PM>LOAD_FROM_MODEL</Load_From_Space_PM>");
+    ReplaceAll (xml, L"<Load_From_Space_PM>LOAD_FROM_BYFILE</Load_From_Space_PM>", L"<Load_From_Space_PM>LOAD_FROM_MODEL</Load_From_Space_PM>");
+    ReplaceAll (xml, L"<Load_From_Space_PM>LOAD_FROM_BOTH</Load_From_Space_PM>", L"<Load_From_Space_PM>LOAD_FROM_MODEL</Load_From_Space_PM>");
+
+    const std::wstring listPath = TranslatorListPath ();
+    const size_t slash = listPath.find_last_of (L"\\/");
+    if (slash == std::wstring::npos)
+        return sourcePath;
+    const std::wstring dest = listPath.substr (0, slash) + L"\\GH-Dwg-Import.Xml";
+    if (!WriteUtf8File (dest, xml))
+        return sourcePath;
+    return dest;
+}
+
+void PointOpenLibAt (const std::wstring& listPath, const std::wstring& translatorPath)
+{
+    std::wstring xml;
+    if (!ReadWideFile (listPath, xml))
+        return;
+    const std::wstring url = LanFlatUrl (translatorPath);
+    const std::wstring item = L"<Item val=\"" + url + L"\"/>";
+    if (xml.find (item) == std::wstring::npos) {
+        const size_t close = xml.find (L"</Configs>");
+        if (close == std::wstring::npos)
+            return;
+        xml.insert (close, item + L"\n");
+    }
+    int index = 0;
+    int match = 0;
+    size_t at = 0;
+    while ((at = xml.find (L"<Item ", at)) != std::wstring::npos) {
+        ++index;
+        if (xml.compare (at, item.size (), item) == 0)
+            match = index;
+        at += 6;
+    }
+    if (match == 0)
+        return;
+    const std::wstring number = std::to_wstring (match);
+    SetQuotedAttr (xml, L"items", std::to_wstring (index));
+    SetQuotedAttr (xml, L"selected_for_openlib", number);
+    SetQuotedAttr (xml, L"selected_for_open", number);
+    const std::wstring openTag = L"<DefConfig_for_Open val=\"";
+    const size_t openAt = xml.find (openTag);
+    if (openAt != std::wstring::npos) {
+        const size_t start = openAt + openTag.size ();
+        const size_t end = xml.find (L'"', start);
+        if (end != std::wstring::npos)
+            xml.replace (start, end - start, url);
+    }
+    WriteUtf8File (listPath, xml);
+}
+
+void CopyCString (char* dest, size_t destLen, const std::string& src)
+{
+    if (dest == nullptr || destLen == 0)
+        return;
+    size_t n = src.size ();
+    if (n >= destLen)
+        n = destLen - 1;
+    for (size_t i = 0; i < n; ++i)
+        dest[i] = src[i];
+    dest[n] = 0;
+}
+
+bool GuidHasValue (const std::string& text)
+{
+    for (char ch : text) {
+        if ((ch >= '1' && ch <= '9') || (ch >= 'A' && ch <= 'F') || (ch >= 'a' && ch <= 'f'))
+            return true;
+    }
+    return false;
+}
+
+void SetModelElementSubtype (API_LibPart& libPart)
+{
+    const BL::BuiltInLibraryMainGuidContainer& guids = BL::BuiltInLibraryMainGuidContainer::GetInstance ();
+    if (!guids.IsXMLLoaded ())
+        return;
+    const GS::UnID unID = guids.GetUnIDWithNullRevGuid (BL::BuiltInLibPartID::ModelElementLibPartID);
+    const std::string text = unID.ToUniString ().ToCStr ().Get ();
+    if (!GuidHasValue (text))
+        return;
+    CopyCString (libPart.parentUnID, sizeof (libPart.parentUnID), text);
+}
+
+std::wstring SafeObjectName (std::wstring name)
+{
+    if (name.empty ())
+        name = L"Drawing";
+    for (wchar_t& ch : name) {
+        if (ch < 32 || wcschr (L"\\/:*?\"<>|", ch) != nullptr)
+            ch = L' ';
+    }
+    return name;
+}
+
+bool EmbeddedCadFolder (IO::Location& folder)
+{
+    GS::Array<API_LibraryInfo> libs;
+    if (ACAPI_LibraryManagement_GetLibraries (&libs) != NoError)
+        return false;
+    for (UIndex i = 0; i < libs.GetSize (); ++i) {
+        if (libs[i].libraryType != API_EmbeddedLibrary || !libs[i].available)
+            continue;
+        folder = libs[i].location;
+        folder.AppendToLocal (IO::Name ("GH CAD"));
+        ACAPI_LibraryManagement_CreateFolderInLibrary (&folder);
+        return true;
+    }
+    return false;
+}
+
+// An Xref node cannot carry a DXF-DWG translator. The published way to read
+// the file is to let the DXF-DWG add-on build a library object, then place that.
+bool OpenCadObject (const std::wstring& filePath, const std::wstring& displayName, const std::wstring& translatorPath, bool dwg, Int32& libIndex, std::wstring& fail)
+{
+    ListBackup listBackup;
+    std::wstring installed = translatorPath;
+    if (dwg) {
+        installed = PrepareDwgTranslator (translatorPath);
+        const std::wstring listPath = TranslatorListPath ();
+        if (ReadBytes (listPath, listBackup.bytes)) {
+            listBackup.path = listPath;
+            PointOpenLibAt (listPath, installed);
+        }
+    }
+    InstallImportTranslator (installed);
+
+    IO::Location folder;
+    if (!EmbeddedCadFolder (folder)) {
+        fail = L"Could not find the embedded library, so the drawing could not be stored.";
+        return false;
+    }
+
+    API_LibPart libPart {};
+    libPart.typeID = APILib_ObjectID;
+    libPart.isTemplate = false;
+    libPart.isPlaceable = true;
+    CopyUnicode (SafeObjectName (displayName), libPart.docu_UName, API_UniLongNameLen);
+    libPart.location = &folder;
+    if (dwg)
+        SetModelElementSubtype (libPart);
+
+    ACAPI_LibraryManagement_OverwriteLibPart (true);
+    GSErrCode err = ACAPI_LibraryPart_Create (&libPart);
+    ACAPI_LibraryManagement_OverwriteLibPart (false);
+    if (err != NoError) {
+        libPart.location = nullptr;
+        fail = WithCode (L"Could not start a library object for that drawing", err);
+        return false;
+    }
+
+    IO::Location drawing (ToUni (filePath));
+    GS::UniString url;
+    if (drawing.ToURL (&url) != NoError) {
+        ACAPI_LibraryPart_Save (&libPart);
+        libPart.location = nullptr;
+        fail = L"Could not read the path of that drawing.";
+        return false;
+    }
+    const std::string urlBytes = url.ToCStr ().Get ();
+
+    IO::Location configFile (ToUni (installed));
+    GS::UniString configUrl;
+    std::string configBytes;
+    const bool haveConfig = dwg && configFile.ToURL (&configUrl) == NoError;
+    if (haveConfig)
+        configBytes = configUrl.ToCStr ().Get ();
+
+    API_ModulID mdid = { 1198731108, 1322668197 };
+    GSHandle params = nullptr;
+    err = ACAPI_AddOnAddOnCommunication_InitMDCLParameterList (&params);
+    if (err == NoError) {
+        API_MDCLParameter par {};
+        par.name = "FileName";
+        par.type = MDCLPar_string;
+        par.string_par = urlBytes.c_str ();
+        err = ACAPI_AddOnAddOnCommunication_AddMDCLParameter (params, &par);
+        if (err == NoError && haveConfig) {
+            API_MDCLParameter config {};
+            config.name = "ConfigFile";
+            config.type = MDCLPar_string;
+            config.string_par = configBytes.c_str ();
+            err = ACAPI_AddOnAddOnCommunication_AddMDCLParameter (params, &config);
+        }
+        if (err == NoError)
+            err = ACAPI_AddOnAddOnCommunication_Call (&mdid, (GSType) 'OOBJ', 1, params, nullptr, dwg);
+        ACAPI_AddOnAddOnCommunication_FreeMDCLParameterList (&params);
+    }
+    const GSErrCode saveErr = ACAPI_LibraryPart_Save (&libPart);
+    libPart.location = nullptr;
+    if (err != NoError) {
+        fail = WithCode (L"The DXF-DWG translator could not read that drawing", err);
+        return false;
+    }
+    if (saveErr != NoError) {
+        fail = WithCode (L"The drawing was read, but it could not be stored in the library", saveErr);
+        return false;
+    }
+    libIndex = libPart.index;
+    return libIndex != 0;
+}
+
+bool PlaceCadInstance (Int32 libIndex, const API_Coord3D& pos, double scale, std::wstring& fail)
+{
+    API_Element element {};
+    element.header.type = API_ObjectID;
+    API_ElementMemo memo {};
+    const GSErrCode defaultsErr = ACAPI_Element_GetDefaults (&element, &memo);
+    if (defaultsErr == NoError) {
+        API_ParamOwnerType owner {};
+        owner.libInd = libIndex;
+        if (ACAPI_LibraryPart_OpenParameters (&owner) == NoError) {
+            API_GetParamsType params {};
+            if (ACAPI_LibraryPart_GetActParameters (&params) == NoError) {
+                ACAPI_DisposeAddParHdl (&memo.params);
+                memo.params = params.params;
+            }
+            ACAPI_LibraryPart_CloseParameters ();
+        }
+    }
+    element.header.type = API_ObjectID;
+    element.header.floorInd = CurrentStorey ();
+    element.object.libInd = libIndex;
+    element.object.pos.x = pos.x;
+    element.object.pos.y = pos.y;
+    element.object.level = pos.z;
+    element.object.xRatio = scale;
+    element.object.yRatio = scale;
+    element.object.useObjPens = true;
+    element.object.useObjLtypes = true;
+    element.object.useObjMaterials = true;
+
+    const GSErrCode elemErr = ACAPI_CallUndoableCommand (U (L"GH Mod Manager - Place drawing"), [&] () -> GSErrCode {
+        return ACAPI_Element_Create (&element, &memo);
+    });
+    ACAPI_DisposeElemMemoHdls (&memo);
+    if (elemErr != NoError) {
+        fail = WithCode (L"The drawing was read, but it could not be dropped on the plan", elemErr);
+        return false;
+    }
+    return true;
 }
 
 bool AskPoint (const wchar_t* prompt, API_Coord3D& pos, GS::UniString& fail)
@@ -985,30 +1531,54 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
     node.sourceLocation = new IO::Location (ToUni (filePath));
     CopyUnicode (displayName, node.name, API_UniLongNameLen);
 
-    std::vector<ModStorey> storeys;
     if (!xref)
         ReadHotlinkStories (node);
-    storeys = ReadStoreys (node);
 
-    StoreyChoice storey;
-    if (!xref) {
-        storey = AskStorey (storeys);
-        if (storey.cancel) {
+    double scale = 1.0;
+    std::wstring translatorName;
+    std::wstring translatorPath;
+    GS::UniString translator;
+    bool haveTranslator = false;
+    const bool dwg = filePath.size () >= 4 && _wcsicmp (filePath.c_str () + filePath.size () - 4, L".dwg") == 0;
+    if (xref) {
+        const std::vector<CadTranslator> translators = ImportTranslators ();
+        if (translators.empty ()) {
+            SetStatus (U (L"Archicad has no DXF-DWG import translator, so the drawing could not be placed."));
+            return;
+        }
+        CadTranslator picked;
+        if (!AskImportTranslator (translators, picked, dwg)) {
             SetStatus (U (L"Placement cancelled."));
             return;
         }
-    }
-
-    double scale = 1.0;
-    if (xref && !AskCadScale (scale)) {
-        SetStatus (U (L"Placement cancelled."));
-        return;
+        translatorName = picked.name;
+        translatorPath = picked.path;
+        haveTranslator = ReadTranslatorFile (IO::Location (ToUni (picked.path)), translator);
+        if (!haveTranslator) {
+            SetStatus (ToUni (L"Could not read the " + translatorName + L" translator."));
+            return;
+        }
+        if (!AskCadScale (scale)) {
+            SetStatus (U (L"Placement cancelled."));
+            return;
+        }
     }
 
     const LandAt land = AskWhere (true);
     if (land == LandAt::Cancel) {
         SetStatus (U (L"Placement cancelled."));
         return;
+    }
+
+    Int32 cadLib = 0;
+    if (xref) {
+        SetStatus (ToUni (std::wstring (dwg ? L"Reading the model space of '" : L"Reading '") + displayName + L"' with the " + translatorName + L" translator."));
+        std::wstring fail;
+        if (!OpenCadObject (filePath, displayName, translatorPath, dwg, cadLib, fail)) {
+            SetStatus (ToUni (fail));
+            ::MessageBoxW (nullptr, fail.c_str (), L"GH Mod Manager", MB_OK | MB_ICONWARNING);
+            return;
+        }
     }
 
     API_Coord3D pos {};
@@ -1026,12 +1596,28 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
         }
     }
 
-    GS::UniString translator;
-    const bool haveTranslator = xref && LoadDefaultTranslator (translator);
+    if (xref) {
+        std::wstring fail;
+        if (!PlaceCadInstance (cadLib, pos, scale, fail)) {
+            SetStatus (ToUni (fail));
+            ::MessageBoxW (nullptr, fail.c_str (), L"GH Mod Manager", MB_OK | MB_ICONWARNING);
+            return;
+        }
+        std::wstring done = L"Placed '" + displayName + L"' with the " + translatorName + L" translator, at the scale you picked.";
+        if (land == LandAt::Original)
+            done += L" It uses the file's own coordinates, so zoom out if it is off the screen.";
+        else if (land == LandAt::Centre)
+            done += L" Its origin is in the centre of this view.";
+        else
+            done += L" Its origin is where you clicked. Zoom out if the lines sit away from that point.";
+        SetStatus (ToUni (done));
+        return;
+    }
 
+    const short hostStorey = CurrentStorey ();
     if (!xref) {
-        node.storyRangeType = storey.all ? APIHotlink_AllStories : APIHotlink_SingleStory;
-        node.refFloorInd = storey.all ? 0 : storey.index;
+        node.storyRangeType = APIHotlink_SingleStory;
+        node.refFloorInd = hostStorey;
     }
     if (haveTranslator)
         node.userData.translatorContent = &translator;
@@ -1039,22 +1625,19 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
     node.userData.translatorContent = nullptr;
     if (nodeErr != NoError) {
         std::wstring why = xref
-            ? (haveTranslator
-                ? L"Archicad could not place that drawing. The DXF-DWG translator may have refused it"
-                : L"Archicad could not place that drawing, and the DXF-DWG translator did not attach")
+            ? L"Archicad could not place that drawing with the " + translatorName + L" translator"
             : L"Could not place that module";
         SetStatus (ToUni (WithCode (why, nodeErr)));
         return;
     }
 
-    const short hostStorey = CurrentStorey ();
     API_Element element {};
     element.header.type = API_HotlinkID;
     element.header.layer = APIApplicationLayerAttributeIndex;
     element.header.floorInd = hostStorey;
     element.hotlink.type = kind;
     element.hotlink.hotlinkNodeGuid = node.guid;
-    element.hotlink.floorDifference = (!xref && !storey.all) ? (short) ((int) hostStorey - (int) storey.index) : 0;
+    element.hotlink.floorDifference = 0;
     element.hotlink.ignoreTopFloorLinks = true;
     element.hotlink.relinkWallOpenings = false;
     element.hotlink.adjustLevelDiffs = false;
@@ -1071,9 +1654,7 @@ void GHModManagerDialog::PlaceHotlink (const std::wstring& filePath, const std::
 
     std::wstring done = L"Placed '" + displayName + L"'";
     if (xref)
-        done += L" as a drawing at the scale you picked.";
-    else if (storey.all)
-        done += L" on the module's own storeys. Change storey if you cannot see it.";
+        done += L" with the " + translatorName + L" translator, at the scale you picked.";
     else
         done += L" on this storey.";
     if (land == LandAt::Original)

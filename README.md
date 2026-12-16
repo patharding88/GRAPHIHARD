@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.21 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
+This repository is the one GRAPHIHARD project. It holds the installer build files, the tool source and the packaged add-ons, and the GDL objects, together. Version 0.4.22 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
 
 ## ⚠ Disclaimer — Read Before Installing
 
@@ -35,7 +35,7 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Checklist** | Open an example, save it beside the PLN, then tick rows. Edit checklist changes the stages and items in a template | |
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD | |
 | **GH YouTube** | Watch a YouTube page inside ArchiCAD. Closing the palette stops the sound, and Reset YouTube sits under the GRAPHIHARD menu | |
-| **GH Mod Manager** | Browse a folder with MOD, CAD, 3D, IMG and PDF switches, place a file, and save the selection or the marquee through a save prompt | |
+| **GH Mod Manager** | Browse a folder with MOD, CAD, 3D, IMG and PDF switches. A module lands on the storey you have open, DXF and DWG ask for a translator and a scale, and a PDF asks for the page | |
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields | |
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API | <img width="1647" height="981" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />
 
