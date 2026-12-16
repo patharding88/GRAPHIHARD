@@ -4,10 +4,10 @@
     "languages": [
         "INT"
     ],
-    "version": "1.0.0",
+    "version": "1.1.4",
     "copyright": {
         "name": "GraphiHard",
         "year": "2026-%Y"
     },
-    "description": "Dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to place the matching ArchiCAD object at the 2D cursor in the active plan view. If the object is not in an active library, the add-on registers the sibling <name>.gsm object file next to the .mod. v1 build targets ArchiCAD 28 only."
+    "description": "Folder palette with MOD, CAD, 3D, IMG and PDF switches. A module lands on the storey you have open. DXF and DWG ask for a translator and a scale, and a PDF asks for the page. Save selection and Save marquee ask for the module name and folder."
 }

@@ -1,0 +1,13 @@
+{
+    "addOnName": "GHBenchy",
+    "defaultLanguage": "INT",
+    "languages": [
+        "INT"
+    ],
+    "version": "1.1.1",
+    "copyright": {
+        "name": "GraphiHard",
+        "year": "2026-%Y"
+    },
+    "description": "Slab levels from a JSON list. Bench RL plus the chosen slab height gives the finished RL, then the alfresco, backblade and pool levels."
+}

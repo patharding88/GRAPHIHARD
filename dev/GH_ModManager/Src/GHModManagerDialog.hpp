@@ -6,6 +6,7 @@
 #include "DG.h"
 #include "DGItem.hpp"
 #include "DGButton.hpp"
+#include "DGCheckItem.hpp"
 #include "DGEditControl.hpp"
 #include "DGListBox.hpp"
 #include "DGStaticItem.hpp"
@@ -22,14 +23,13 @@
 
 // --- Class declaration: GHModManagerDialog -------------------------------------
 
-/// GH Mod Manager palette (attributes/favourites style):
-/// lists the subfolders and .mod files of an absolute folder path, and
-/// inserts the selected .mod as an ArchiCAD hotlink module at the 2D
-/// cursor in the active plan view (the same operation ArchiCAD performs
-/// when a .mod file is dragged into the plan).
+/// Folder browser for pick and place. MOD, CAD, 3D, IMG and PDF
+/// stay down to choose which files are listed. A selection or a
+/// marquee is saved as a .mod through a save prompt.
 class GHModManagerDialog final : public DG::Palette,
                                  public DG::PanelObserver,
                                  public DG::ButtonItemObserver,
+                                 public DG::CheckItemObserver,
                                  public DG::CompoundItemObserver
 {
     enum ItemIds
@@ -43,9 +43,27 @@ class GHModManagerDialog final : public DG::Palette,
         ModsListId    = 7,
         BtnAddId      = 8,
         BtnRefreshId  = 9,
-        StatusId      = 10
+        StatusId      = 10,
+        BtnModId      = 11,
+        BtnSaveSelId  = 12,
+        BtnSaveMarqueeId = 13,
+        BtnCadId      = 14,
+        BtnModelId    = 15,
+        BtnImgId      = 16,
+        BtnPdfId      = 17
     };
 
+public:
+    enum TypeBits : unsigned
+    {
+        TypeMod   = 1u,
+        TypeCad   = 2u,
+        TypeModel = 4u,
+        TypeImg   = 8u,
+        TypePdf   = 16u
+    };
+
+private:
     DG::LeftText      folderLabel;
     DG::LeftText      dirsLabel;
     DG::LeftText      modsLabel;
@@ -54,13 +72,22 @@ class GHModManagerDialog final : public DG::Palette,
     DG::Button        btnBrowse;
     DG::Button        btnAdd;
     DG::Button        btnRefresh;
+    DG::Button        btnSaveSel;
+    DG::Button        btnSaveMarquee;
+    DG::PushCheck     btnMod;
+    DG::PushCheck     btnCad;
+    DG::PushCheck     btnModel;
+    DG::PushCheck     btnImg;
+    DG::PushCheck     btnPdf;
     DG::SingleSelListBox  dirsList;
     DG::SingleSelListBox  modsList;
 
     std::wstring      m_currentFolder;               // absolute, no trailing backslash
     std::vector<std::wstring>  m_dirs;                // subfolder names (".." first when possible)
-    std::vector<std::wstring>  m_mods;                // .mod file names without extension
+    std::vector<std::wstring>  m_files;               // file names, with the extension
+    unsigned          m_types = TypeMod;             // which file buttons are held down
     bool              m_rebuilding = false;          // guard for list event re-entrancy
+    bool              m_placing = false;             // a place prompt is up, ignore further clicks
 
     static GS::Ref<GHModManagerDialog> instance;
 
@@ -73,8 +100,14 @@ class GHModManagerDialog final : public DG::Palette,
     void ReloadLists ();
     void SetupListTabFields ();
     void OnDirsSelectionChanged ();
-    bool CreateHotlinkNodeForMod (const std::wstring& modPath, const std::wstring& displayName, API_Guid& outGuid);
-    void AddToPlan ();
+    void PlaceCurrent ();
+    void PlaceHotlink (const std::wstring& filePath, const std::wstring& displayName, API_HotlinkTypeID kind);
+    bool PlacePicture (const std::wstring& filePath, const std::wstring& fileName, bool png, double modelWidth = 0.0, double modelHeight = 0.0, const API_Coord3D* at = nullptr);
+    void PlacePdf (const std::wstring& filePath, const std::wstring& fileName);
+    void SaveModuleFile (bool marquee);
+    unsigned LoadTypes () const;
+    void SaveTypes (unsigned types) const;
+    void ApplyTypeButtons ();
     GS::UniString LastFolderPath (void) const;
     void SaveLastFolder (const std::wstring& folder) const;
 
@@ -95,6 +128,7 @@ public:
     void HidePalette ();
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
+    virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent&) override;
     virtual void PanelResized (const DG::PanelResizeEvent&) override;

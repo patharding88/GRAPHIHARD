@@ -1,0 +1,114 @@
+name: Build GH suite
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - dev/GH_PlanningScheme/**
+      - dev/GH_CodeBook/**
+      - dev/GH_Mapping/**
+      - dev/GH_QuickLinks/**
+      - dev/GH_Checklist/**
+      - .github/workflows/build-gh-suite.yml
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ArchiCAD 28 headers refuse anything but the VS 2019 v142 toolset.
+      # The downloaded VS 2019 Build Tools bootstrapper accepts --wait.
+      - name: Install the MSVC v142 toolset
+        shell: powershell
+        run: |
+          $bt = Join-Path $env:RUNNER_TEMP "vs_buildtools.exe"
+          Write-Host "Downloading VS 2019 Build Tools"
+          Invoke-WebRequest -Uri "https://aka.ms/vs/16/release/vs_buildtools.exe" -OutFile $bt
+          $pct = [char]37
+          $cmdPath = Join-Path $env:RUNNER_TEMP "install-v142.cmd"
+          $command = '"' + $bt + '" --quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows10SDK.19041'
+          $exitLine = 'exit /b ' + $pct + 'ERRORLEVEL' + $pct
+          Set-Content -Path $cmdPath -Value @('@echo off', $command, $exitLine) -Encoding ASCII
+          Write-Host "---- install-v142.cmd ----"
+          Get-Content $cmdPath
+          & cmd.exe /c $cmdPath
+          $code = $LASTEXITCODE
+          Write-Host "installer exit=$code"
+          if ($code -ne 0 -and $code -ne 3010) {
+            Get-ChildItem $env:TEMP -Filter "dd_*.log" -ErrorAction SilentlyContinue |
+              Sort-Object LastWriteTime -Descending |
+              Select-Object -First 2 |
+              ForEach-Object {
+                Write-Host "===== $($_.Name) ====="
+                Get-Content $_.FullName -Tail 80
+              }
+            throw "VS installer exited $code"
+          }
+          $cl = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2019\BuildTools\VC\Tools\MSVC" -Recurse -Filter cl.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\Hostx64\x64\cl.exe" } |
+            Select-Object -First 1
+          if (-not $cl) { throw "v142 cl.exe was not installed" }
+          Write-Host "cl=$($cl.FullName)"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          vsversion: "2019"
+          toolset: "14.29"
+
+      - name: Download the ArchiCAD 28 DevKit
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/28.4001/API.Development.Kit.WIN.28.4001.zip"
+          Invoke-WebRequest -Uri $url -OutFile devkit.zip
+          Expand-Archive -Path devkit.zip -DestinationPath devkit
+          if (-not (Test-Path "devkit\Support\Lib\ACAP_STAT.lib")) {
+            throw "DevKit did not unpack to devkit\Support"
+          }
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          cl
+          $support = (Resolve-Path "devkit\Support").Path
+          $python = (Get-Command python).Source
+          $addons = @(
+            @{ Src = "dev/GH_PlanningScheme"; Build = "build/ghscheme"; Apx = "GHPlanningScheme.apx"; Out = "GHPlanningScheme_28.apx" },
+            @{ Src = "dev/GH_CodeBook"; Build = "build/ghcode"; Apx = "GHCodeBook.apx"; Out = "GHCodeBook_28.apx" },
+            @{ Src = "dev/GH_Mapping"; Build = "build/ghmap"; Apx = "GHMapping.apx"; Out = "GHMapping_28.apx" },
+            @{ Src = "dev/GH_QuickLinks"; Build = "build/ghlinks"; Apx = "GHQuickLinks.apx"; Out = "GHQuickLinks_28.apx" },
+            @{ Src = "dev/GH_Checklist"; Build = "build/ghcheck"; Apx = "GHChecklist.apx"; Out = "GHChecklist_28.apx" }
+          )
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($addon in $addons) {
+            Write-Host "---- $($addon.Src) ----"
+            cmake -S $addon.Src -B $addon.Build -G Ninja `
+              -DCMAKE_BUILD_TYPE=Release `
+              -DCMAKE_C_COMPILER=cl `
+              -DCMAKE_CXX_COMPILER=cl `
+              -DAC_VERSION=28 `
+              "-DAC_API_DEVKIT_DIR=$support" `
+              -DAC_WIN_LANGCHARSET=040904b0 `
+              -DAC_WIN_LANGUAGEID=1033 `
+              -DAC_WIN_CHARSETID=1200 `
+              "-DPython3_EXECUTABLE=$python"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build $addon.Build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $apx = Get-ChildItem -Recurse $addon.Build -Filter $addon.Apx | Select-Object -First 1
+            if (-not $apx) { throw "$($addon.Apx) was not produced" }
+            Copy-Item $apx.FullName "dist/$($addon.Out)"
+            Get-Item "dist/$($addon.Out)" | Format-List FullName, Length
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GHSuite_28
+          path: dist/*.apx
+          if-no-files-found: error

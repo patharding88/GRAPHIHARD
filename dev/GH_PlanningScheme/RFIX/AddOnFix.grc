@@ -1,0 +1,9 @@
+/*
+GH Planning Scheme
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	1675313951 /* Local ID: GH Planning Scheme (archicadapi.graphisoft.com) */
+}

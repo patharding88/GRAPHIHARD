@@ -1,0 +1,234 @@
+name: Build installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/gh-suite-81d6
+      - cursor/gh-addon-fixes-81d6
+      - main
+    paths:
+      - app.py
+      - catalog.json
+      - requirements.txt
+      - examples/**
+      - packages/**
+      - src/**
+      - dev/**
+      - "GRAPHIHARD TOOLS.spec"
+      - .github/workflows/build-installer.yml
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Rebuild every add-on for ArchiCAD 27, 28, 29 and 30. An add-on built
+      # for one of those versions will not load in the others.
+      - name: Install the MSVC v142 toolset
+        shell: powershell
+        run: |
+          $bt = Join-Path $env:RUNNER_TEMP "vs_buildtools.exe"
+          Write-Host "Downloading VS 2019 Build Tools"
+          Invoke-WebRequest -Uri "https://aka.ms/vs/16/release/vs_buildtools.exe" -OutFile $bt
+          $pct = [char]37
+          $cmdPath = Join-Path $env:RUNNER_TEMP "install-v142.cmd"
+          $command = '"' + $bt + '" --quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows10SDK.19041'
+          $exitLine = 'exit /b ' + $pct + 'ERRORLEVEL' + $pct
+          Set-Content -Path $cmdPath -Value @('@echo off', $command, $exitLine) -Encoding ASCII
+          & cmd.exe /c $cmdPath
+          $code = $LASTEXITCODE
+          Write-Host "installer exit=$code"
+          if ($code -ne 0 -and $code -ne 3010) { throw "VS installer exited $code" }
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          vsversion: "2019"
+          toolset: "14.29"
+
+      - name: Rebuild every add-on for ArchiCAD 27, 28, 29 and 30
+        shell: pwsh
+        run: |
+          function Use-Vc143 {
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+            $install = & $vswhere -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1
+            if (-not $install) { throw "Visual Studio 2022 C++ tools were not found" }
+            $tools = Join-Path $install "VC\Tools\MSVC"
+            $picked = Get-ChildItem $tools -Directory | Where-Object {
+              $_.Name -match '^14\.(\d+)\.' -and [int]$Matches[1] -ge 30 -and [int]$Matches[1] -lt 50
+            } | Sort-Object Name -Descending | Select-Object -First 1
+            if (-not $picked) { throw "No VC++ 14.30 to 14.49 toolset under $tools" }
+            $bat = Join-Path $install "VC\Auxiliary\Build\vcvars64.bat"
+            foreach ($name in @(
+              'VSINSTALLDIR','VCINSTALLDIR','VCToolsInstallDir','VCToolsVersion','VCToolsRedistDir',
+              'VSCMD_VER','VisualStudioVersion','WindowsSdkDir','WindowsSDKVersion','UniversalCRTSdkDir'
+            )) {
+              Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+            }
+            Get-ChildItem Env:VSCMD_* -ErrorAction SilentlyContinue | Remove-Item
+            Write-Host "Switching compiler to $($picked.Name)"
+            $vars = cmd /c "call `"$bat`" -vcvars_ver=$($picked.Name) && set"
+            if ($LASTEXITCODE -ne 0) {
+              $vars | Select-Object -Last 40 | Write-Host
+              throw "vcvars64.bat failed for $($picked.Name)"
+            }
+            foreach ($line in $vars) {
+              if ($line -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+                Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
+              }
+            }
+          }
+          $kits = @(
+            @{ Ver = 27; Tag = "27.6003"; Zip = "API.Development.Kit.WIN.27.6003.zip" },
+            @{ Ver = 28; Tag = "28.4001"; Zip = "API.Development.Kit.WIN.28.4001.zip" },
+            @{ Ver = 29; Tag = "29.3100"; Zip = "API.Development.Kit.WIN.29.3100.zip" },
+            @{ Ver = 30; Tag = "30.3000"; Zip = "API.Development.Kit.WIN.30.3000.zip" }
+          )
+          $addons = @(
+            @{ Src = "dev/GH_Calculator"; Apx = "GHCalculator.apx"; Stem = "GHCalculator" },
+            @{ Src = "dev/GH_Formula"; Apx = "GHFormula.apx"; Stem = "GHFormula" },
+            @{ Src = "dev/GH_Trigonometry"; Apx = "GHTrigonometry.apx"; Stem = "GHTrigonometry" },
+            @{ Src = "dev/GH_Benchy"; Apx = "GHBenchy.apx"; Stem = "GHBenchy" },
+            @{ Src = "dev/GH_PlanningScheme"; Apx = "GHPlanningScheme.apx"; Stem = "GHPlanningScheme" },
+            @{ Src = "dev/GH_CodeBook"; Apx = "GHCodeBook.apx"; Stem = "GHCodeBook" },
+            @{ Src = "dev/GH_Mapping"; Apx = "GHMapping.apx"; Stem = "GHMapping" },
+            @{ Src = "dev/GH_QuickLinks"; Apx = "GHQuickLinks.apx"; Stem = "GHQuickLinks" },
+            @{ Src = "dev/GH_Checklist"; Apx = "GHChecklist.apx"; Stem = "GHChecklist" },
+            @{ Src = "dev/GH_AudioManager"; Apx = "GHAudioManager.apx"; Stem = "GHAudioManager" },
+            @{ Src = "dev/GH_YouTube"; Apx = "GHYouTube.apx"; Stem = "GHYouTube" },
+            @{ Src = "dev/GH_ModManager"; Apx = "GHModManager.apx"; Stem = "GHModManager" },
+            @{ Src = "dev/GH_XmlEditor"; Apx = "GHXmlEditor.apx"; Stem = "GHXmlEditor" },
+            @{ Src = "dev/GH_AI_Render"; Apx = "GHAIRender.apx"; Stem = "GHAIRender" }
+          )
+          $python = (Get-Command python).Source
+          $usingV143 = $false
+          foreach ($kit in $kits) {
+            if ($kit.Ver -ge 29 -and -not $usingV143) {
+              Use-Vc143
+              $usingV143 = $true
+            }
+            $root = "devkit$($kit.Ver)"
+            $zip = "$root.zip"
+            $url = "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/$($kit.Tag)/$($kit.Zip)"
+            Write-Host "---- DevKit $($kit.Tag) ----"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath $root
+            $libs = @(Get-ChildItem -Path $root -Recurse -Filter ACAP_STAT.lib)
+            $lib = $libs | Where-Object { $_.FullName -match '\\Lib\\ACAP_STAT.lib$' } | Select-Object -First 1
+            if (-not $lib) {
+              $lib = $libs | Where-Object { $_.FullName -match '\\Lib\\Win\\ACAP_STAT.lib$' } | Select-Object -First 1
+            }
+            if (-not $lib) { throw "DevKit $($kit.Tag) did not contain ACAP_STAT.lib" }
+            $support = $lib.Directory.FullName
+            if ($support -match '\\Lib\\Win$') { $support = $lib.Directory.Parent.Parent.FullName }
+            elseif ($support -match '\\Lib$') { $support = $lib.Directory.Parent.FullName }
+            foreach ($addon in $addons) {
+              $build = "build/$($addon.Stem)-$($kit.Ver)"
+              $out = "packages/$($addon.Stem)_$($kit.Ver).apx"
+              Write-Host "---- $($addon.Src) ArchiCAD $($kit.Ver) ----"
+              cmake -S $addon.Src -B $build -G Ninja `
+                -DCMAKE_BUILD_TYPE=Release `
+                -DCMAKE_C_COMPILER=cl `
+                -DCMAKE_CXX_COMPILER=cl `
+                "-DAC_VERSION=$($kit.Ver)" `
+                "-DAC_API_DEVKIT_DIR=$support" `
+                -DAC_WIN_LANGCHARSET=040904b0 `
+                -DAC_WIN_LANGUAGEID=1033 `
+                -DAC_WIN_CHARSETID=1200 `
+                "-DPython3_EXECUTABLE=$python"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cmake --build $build
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $apx = Get-ChildItem -Recurse $build -Filter $addon.Apx | Select-Object -First 1
+              if (-not $apx) { throw "$($addon.Apx) was not produced for ArchiCAD $($kit.Ver)" }
+              New-Item -ItemType Directory -Force -Path packages | Out-Null
+              Copy-Item $apx.FullName $out
+              Get-Item $out | Format-List FullName, Length
+            }
+          }
+
+      - name: Check the catalog files are present
+        shell: pwsh
+        run: |
+          python -c @"
+          import json, pathlib, sys
+          cat = json.load(open('catalog.json', encoding='utf-8'))
+          missing = []
+          for plugin in cat['plugins']:
+              files = plugin.get('files') or {}
+              for key, rel in files.items():
+                  if not pathlib.Path(rel).exists():
+                      missing.append(plugin['id'] + ' ' + key + ' ' + rel)
+          print('catalog', cat.get('version'))
+          if missing:
+              print('MISSING')
+              print('\n'.join(missing))
+              sys.exit(1)
+          print('every catalog file is present')
+          "@
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m PyInstaller "GRAPHIHARD TOOLS.spec" --clean --noconfirm
+          if (-not (Test-Path "dist\GRAPHIHARD TOOLS.exe")) { throw "installer exe was not produced" }
+          Get-Item "dist\GRAPHIHARD TOOLS.exe" | Format-List FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GRAPHIHARD-TOOLS
+          path: |
+            dist/GRAPHIHARD TOOLS.exe
+            packages/*.apx
+            packages/*.gsm
+          if-no-files-found: error
+
+      # The packaged add-ons belong in this same repository as the installer
+      # and the objects. [skip ci] stops the push from starting another build.
+      - name: Commit packaged tools back into the project
+        shell: pwsh
+        run: |
+          git config user.email "cursoragent@cursor.com"
+          git config user.name "Cursor Agent"
+          git add -f -- packages/*.apx
+          $staged = git diff --cached --name-only
+          if (-not $staged) {
+            Write-Host "packages already match the repository"
+            exit 0
+          }
+          Write-Host $staged
+          git commit -m "Add the packaged add-ons so this project holds the tools with the installer. [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.4.22
+          name: GRAPHIHARD TOOLS 0.4.22
+          make_latest: true
+          files: dist/GRAPHIHARD TOOLS.exe
+          body: |
+            Offline Windows installer for the GRAPHIHARD ArchiCAD 27, 28, 29 and 30 tools.
+
+            The tools install into ArchiCAD 27, 28, 29 and 30. Each version gets an add-on built for that ArchiCAD. Close ArchiCAD and press Update.
+
+            GH Mod Manager 1.1.4 loads in ArchiCAD 28, where 1.1.3 was refused as an outdated add-on. DXF, DWG, PDF and pictures place, and a module lands on the storey you have open.
+
+      - name: Update the repository description
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/patharding88/GRAPHIHARD -f description="One ArchiCAD project: the GRAPHIHARD installer, the tool add-ons and the GDL objects for ArchiCAD 27, 28, 29 and 30."

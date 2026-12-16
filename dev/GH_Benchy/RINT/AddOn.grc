@@ -1,0 +1,50 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
+/*
+GH Benchy
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Benchy"
+/* [  2] */		"Slab levels from a JSON list. Bench RL plus the slab height gives the finished RL, then the alfresco, backblade and pool levels. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [  1] */		"GH Benchy^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  420  260  "GH Benchy" {
+/* [  1] */	LeftText                   12    8  270   16   SmallPlain vCenter | noTrunc Default "Slab type"
+/* [  2] */	PopupControl               12   34  396   22   160  4
+/* [  3] */	Button                    300    6  108   22   LargePlain frame GH_EDGE "Slabs"
+/* [  4] */	LeftText                   12   66  190   16   SmallPlain vCenter | noTrunc Default "Bench RL"
+/* [  5] */	TextEdit                   12   82  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  6] */	LeftText                  214   66  190   16   SmallPlain vCenter | noTrunc Default "Alfresco length (m)"
+/* [  7] */	TextEdit                  214   82  190   24   SmallPlain frame | update | absolute | editable 32
+/* [  8] */	LeftText                   12  114  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [  9] */	LeftText                   12  132  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 10] */	LeftText                   12  150  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 11] */	LeftText                   12  168  396   16   SmallPlain vCenter | noTrunc Default ""
+/* [ 12] */	Button                     12  198  396   36   LargePlain frame GH_EDGE "Copy"
+}
+
+'DLGH' ID_PALETTE DLG_GHBench {
+1  ""  StaticText_0
+2  ""  PopupControl_0
+3  ""  Button_0
+4  ""  StaticText_1
+5  ""  TextEdit_0
+6  ""  StaticText_2
+7  ""  TextEdit_1
+8  ""  StaticText_3
+9  ""  StaticText_4
+10  ""  StaticText_5
+11  ""  StaticText_6
+12  ""  Button_1
+}

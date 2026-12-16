@@ -1,0 +1,10 @@
+{
+  "buttons": [
+    { "mark": "P", "name": "Queensland planning", "url": "https://planning.statedevelopment.qld.gov.au/" },
+    { "mark": "Q", "name": "Queensland Development Code", "url": "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/queensland-development-code" },
+    { "mark": "N", "name": "National Construction Code", "url": "https://ncc.abcb.gov.au/" },
+    { "mark": "G", "name": "Google Maps", "url": "https://www.google.com/maps" },
+    { "mark": "M", "name": "Queensland Globe", "url": "https://qldglobe.information.qld.gov.au/" },
+    { "mark": "A", "name": "ABCB", "url": "https://www.abcb.gov.au/" }
+  ]
+}

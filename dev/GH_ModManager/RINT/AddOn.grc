@@ -1,3 +1,9 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
 /*
 GH Mod Manager
 GraphiHard
@@ -6,24 +12,31 @@ GraphiHard
 #include "ResourceIds.hpp"
 'STR#' ID_ADDON_INFO "Add-on Name and Description" {
 /* [  1] */		"GH Mod Manager"
-/* [  2] */		"A dockable palette that lists the subfolders and .mod files of any folder on disk. Double-click a .mod or press Add to Plan to insert the file as an ArchiCAD hotlink module at the 2D cursor in the active plan view (the same operation ArchiCAD performs when you drag a .mod into the plan)."
+/* [  2] */		"A dockable folder palette. MOD, CAD, 3D, IMG and PDF stay down to choose which files are listed. Place drops a module on the storey you have open. A DXF or DWG asks for a translator and a scale, then places as a figure. A picture places as a figure. A PDF asks for the page and the sheet scale, then places that page as a figure. Save selection and Save marquee ask for the module name and folder."
 }
 'STR#' ID_ADDON_MENU "Strings for the Menu" {
 /* [   ] */		"GRAPHIHARD"
 /* [  1] */		"GH Mod Manager^ES^EE^EI^ED^EW^E3^EL"
 }
 
-'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  456  "GH Mod Manager" {
-/* [  1] */	LeftText                    12   12  316   20   LargePlain vCenter Default "Mod folder:"
-/* [  2] */	TextEdit                    12   36  286   26   LargePlain frame | update | absolute | editable 512
-/* [  3] */	Button                     302   36   26   26   LargePlain frame BevelEdge "..."
-/* [  4] */	LeftText                    12   70  316   20   LargePlain vCenter Default "Subfolders:"
-/* [  5] */	SingleSelList               12   94  316   88   LargePlain PartialItems VScroll 16
-/* [  6] */	LeftText                    12  190  316   20   LargePlain vCenter Default ".mod files in folder:"
-/* [  7] */	SingleSelList               12  214  316  132   LargePlain PartialItems VScroll 16
-/* [  8] */	Button                     12  356  150   30   LargePlain frame BevelEdge "Add to Plan"
-/* [  9] */	Button                    168  356  100   30   LargePlain frame BevelEdge "Refresh"
-/* [ 10] */	LeftText                    12  396  316   48   ExtraSmall vTop | noTrunc Default ""
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  340  510  "GH Mod Manager" {
+/* [  1] */	LeftText                    12    8  316   18   LargePlain vCenter Default "Folder:"
+/* [  2] */	TextEdit                    12   28  286   24   LargePlain frame | update | absolute | editable 512
+/* [  3] */	Button                     302   28   26   24   LargePlain frame GH_EDGE "..."
+/* [  4] */	LeftText                    12   90  316   18   LargePlain vCenter Default "Subfolders:"
+/* [  5] */	SingleSelList               12  108  316   78   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                    12  192  316   18   LargePlain vCenter Default "Files:"
+/* [  7] */	SingleSelList               12  210  316  148   LargePlain PartialItems VScroll 16
+/* [  8] */	Button                      12  364  150   26   LargePlain frame GH_EDGE "Place"
+/* [  9] */	Button                     168  364  160   26   LargePlain frame GH_EDGE "Refresh"
+/* [ 10] */	LeftText                    12  428  316   70   ExtraSmall vTop | noTrunc Default ""
+/* [ 11] */	PushCheck                   12   58   60   26   LargePlain frame GH_EDGE "MOD"
+/* [ 12] */	Button                      12  396  150   26   LargePlain frame GH_EDGE "Save selection"
+/* [ 13] */	Button                     168  396  160   26   LargePlain frame GH_EDGE "Save marquee"
+/* [ 14] */	PushCheck                   76   58   60   26   LargePlain frame GH_EDGE "CAD"
+/* [ 15] */	PushCheck                  140   58   60   26   LargePlain frame GH_EDGE "3D"
+/* [ 16] */	PushCheck                  204   58   60   26   LargePlain frame GH_EDGE "IMG"
+/* [ 17] */	PushCheck                  268   58   60   26   LargePlain frame GH_EDGE "PDF"
 }
 
 'DLGH' ID_PALETTE DLG_GHModManager {
@@ -32,9 +45,16 @@ GraphiHard
 3  ""  Button_Browse
 4  ""  Text_DirsLabel
 5  ""  List_Dirs
-6  ""  Text_ModsLabel
-7  ""  List_Mods
-8  ""  Button_AddToPlan
+6  ""  Text_FilesLabel
+7  ""  List_Files
+8  ""  Button_Place
 9  ""  Button_Refresh
 10  ""  Text_Status
+11  ""  PushCheck_MOD
+12  ""  Button_SaveSelection
+13  ""  Button_SaveMarquee
+14  ""  PushCheck_CAD
+15  ""  PushCheck_3D
+16  ""  PushCheck_IMG
+17  ""  PushCheck_PDF
 }

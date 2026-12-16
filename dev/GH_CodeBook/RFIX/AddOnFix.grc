@@ -1,0 +1,9 @@
+/*
+GH Code Book
+GraphiHard
+*/
+
+'MDID' 32500 "Add-On Identifier" {
+	624117295 /* Developer ID: GraphiHard (Archicad API site) */
+	2360559481 /* Local ID: GH Code Book (archicadapi.graphisoft.com) */
+}

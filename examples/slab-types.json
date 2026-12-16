@@ -1,0 +1,8 @@
+{
+  "slabs": [
+    { "name": "100 mm conventional slab", "height_mm": 100 },
+    { "name": "110 mm waffle pod", "height_mm": 110 },
+    { "name": "150 mm slab", "height_mm": 150 },
+    { "name": "300 mm raft slab", "height_mm": 300 }
+  ]
+}

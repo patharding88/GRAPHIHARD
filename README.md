@@ -2,7 +2,7 @@
 
 An offline ArchiCAD plugin installer and toolkit for Windows. No login, no subscription, no cloud — everything runs locally.
 
-This repository is the GRAPHIHARD installer project. It holds the installer build files, the tool source, packaged add-ons and packaged GDL objects, together. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It targets **ArchiCAD 28** for perpetual licenses but on request I can probably do AC 29/30.
+This repository is the GRAPHIHARD installer project. It holds the installer build files, the tool source, packaged add-ons and packaged GDL objects, together. Version 0.4.22 is the current installer. It carries the trigonometry and bench palettes, the planning scheme, the NCC code book, mapping, quick links and the job checklist, along with the earlier palettes and the objects. It installs into **ArchiCAD 27, 28, 29 and 30**.
 
 ## IMPORTANT All Users
 1. Close all ArchiCAD instances before running the installer
@@ -46,7 +46,7 @@ The project holds two kinds of thing. The tools are ArchiCAD add-ons, and they g
 | **GH Checklist** | Open an example, save it beside the PLN, then tick rows. The signed-by column keeps your full username and time stamp, keep notes in AC for the team |<img width="657" height="972" alt="image" src="https://github.com/user-attachments/assets/466902e7-2288-4ff1-8030-e80d26f21b89" />|
 | **GH Audio Manager** | Floating Windows audio stream manager for inside ArchiCAD |<img Height="167" alt="image" src="https://github.com/user-attachments/assets/0c006576-4462-4367-891b-4dfaed51925d" />|
 | **GH YouTube** | Watch YouTube inside ArchiCAD using its built-in browser |<img height="300" alt="image" src="https://github.com/user-attachments/assets/68b62bc8-1559-4ca4-968d-5105d10831c5" />|
-| **GH Mod Manager** | A floating favourites-style palette to store and place your .mod objects |<img height="300" alt="image" src="https://github.com/user-attachments/assets/b3026a32-dd91-417f-8913-7abdaf323b10" />|
+| **GH Mod Manager** | Browse a folder with MOD, CAD, 3D, IMG and PDF switches. A module lands on the storey you have open, and DXF, DWG, pictures and PDF pages place from the same list |<img height="300" alt="image" src="https://github.com/user-attachments/assets/b3026a32-dd91-417f-8913-7abdaf323b10" />|
 | **GH XML Editor** | A floating palette for viewing and editing Project Info fields that can stay on screen|<img height="300" alt="image" src="https://github.com/user-attachments/assets/9f9c88ad-f2ac-47c1-a45b-1db3bb298bb1" />|
 | **GH AI Render** | 3D window AI rendering, using OpenAI's image API |<img height="300" alt="image" src="https://github.com/user-attachments/assets/f59dce1e-1016-49ff-80f6-b9a9fc8c8278" />|
 
@@ -234,7 +234,7 @@ Use the installer's **Uninstall** button per tool, or **Uninstall All**. This re
 
 | Issue | Fix |
 |-------|-----|
-| "No ArchiCAD installation detected" | Ensure ArchiCAD 28 is installed under `C:\Program Files\GRAPHISOFT\` |
+| "No ArchiCAD installation detected" | Ensure ArchiCAD 27, 28, 29 or 30 is installed under `C:\Program Files\GRAPHISOFT\` |
 | "File locked" during install | Close ArchiCAD and retry |
 | Add-on not appearing after install | Restart ArchiCAD |
 | Object not in Object tool | Import it via File > Libraries and Objects > Open Object (see instructions above) |

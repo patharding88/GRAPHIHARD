@@ -1,0 +1,94 @@
+#if GH_AC_VERSION >= 29
+#define GH_EDGE RoundedEdge
+#else
+#define GH_EDGE BevelEdge
+#endif
+
+/*
+GH Quick Links
+GraphiHard
+*/
+
+#include "ResourceIds.hpp"
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"GH Quick Links"
+/* [  2] */		"Quick links palette: small buttons in five columns, loaded from a JSON file. Choose the file from QL File Location. ArchiCAD 28."
+}
+'STR#' ID_ADDON_MENU "Strings for the Menu" {
+/* [   ] */		"GRAPHIHARD"
+/* [   ] */		"GH Quick Links"
+/* [  1] */		"Show quick links^ES^EE^EI^ED^EW^E3^EL"
+/* [  2] */		"QL File Location^ES^EE^EI^ED^EW^E3^EL"
+/* [  3] */		"Edit quick links^ES^EE^EI^ED^EW^E3^EL"
+}
+
+'GDLG' ID_PALETTE Palette |grow | topCaption | close  12  12  320   32  "GH Quick Links" {
+/* [  1] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [  2] */	Button                     64    0   64   28   LargePlain frame GH_EDGE ""
+/* [  3] */	Button                    128    0   64   28   LargePlain frame GH_EDGE ""
+/* [  4] */	Button                    192    0   64   28   LargePlain frame GH_EDGE ""
+/* [  5] */	Button                    256    0   64   28   LargePlain frame GH_EDGE ""
+/* [  6] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [  7] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [  8] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [  9] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 10] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 11] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 12] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 13] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 14] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 15] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 16] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 17] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 18] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 19] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 20] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 21] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 22] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 23] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 24] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 25] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 26] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 27] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 28] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 29] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 30] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 31] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 32] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 33] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 34] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 35] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 36] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 37] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 38] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 39] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 40] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 41] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 42] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 43] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 44] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 45] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 46] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 47] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 48] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 49] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+/* [ 50] */	Button                      0    0   64   28   LargePlain frame GH_EDGE ""
+}
+
+'GDLG' ID_EDIT_PALETTE Palette |grow | topCaption | close  12  12  480  440  "Edit quick links" {
+/* [  1] */	LeftText                   12    8  290   22   ExtraSmall vCenter | truncEnd Default ""
+/* [  2] */	Button                    308    6   50   24   LargePlain frame GH_EDGE "New"
+/* [  3] */	Button                    362    6   52   24   LargePlain frame GH_EDGE "Open"
+/* [  4] */	Button                    418    6   50   24   LargePlain frame GH_EDGE "Save"
+/* [  5] */	SingleSelList              12   36  456  190   LargePlain PartialItems VScroll 16
+/* [  6] */	LeftText                   12  234   70   20   SmallPlain vCenter | noTrunc Default "Mark"
+/* [  7] */	TextEdit                   86  232  382   22   SmallPlain frame | update | absolute | editable 32
+/* [  8] */	LeftText                   12  260   70   20   SmallPlain vCenter | noTrunc Default "Name"
+/* [  9] */	TextEdit                   86  258  382   22   SmallPlain frame | update | absolute | editable 120
+/* [ 10] */	LeftText                   12  286   70   20   SmallPlain vCenter | noTrunc Default "Address"
+/* [ 11] */	TextEdit                   86  284  382   22   SmallPlain frame | update | absolute | editable 512
+/* [ 12] */	Button                     12  316   90   24   LargePlain frame GH_EDGE "Add"
+/* [ 13] */	Button                    108  316  110   24   LargePlain frame GH_EDGE "Add under"
+/* [ 14] */	Button                    224  316   80   24   LargePlain frame GH_EDGE "Delete"
+/* [ 15] */	LeftText                   12  348  456   80   ExtraSmall vCenter | truncEnd Default ""
+}
