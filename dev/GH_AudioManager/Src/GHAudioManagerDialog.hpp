@@ -74,6 +74,7 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    void CloseByUser ();
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;

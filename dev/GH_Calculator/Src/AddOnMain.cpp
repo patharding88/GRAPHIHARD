@@ -21,7 +21,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                 case AddOnCommandID:
                     if (GHCalculatorDialog::HasInstance ()) {
                         if (GHCalculatorDialog::GetInstance ().IsVisible ())
-                            GHCalculatorDialog::GetInstance ().HidePalette ();
+                            GHCalculatorDialog::GetInstance ().CloseByUser ();
                         else
                             GHCalculatorDialog::GetInstance ().ShowPalette ();
                     } else {
@@ -75,8 +75,8 @@ GSErrCode Initialize (void)
 
     // Register the palette as a dockable modeless window (fixed GUID). This
     // makes it appear in ArchiCAD's palette list and snap-able to the palette
-    // bar, like Quick Options. The palette itself is only constructed on
-    // demand (first menu click or palette-bar activation), never at startup.
+    // bar, like Quick Options. If it was still open at quit, ArchiCAD sends
+    // APIPalMsg_OpenPalette on the next launch and the callback builds it.
     GSErrCode palErr = ACAPI_RegisterModelessWindow (
         GHCalculatorDialog::PaletteRefId (),
         GHCalculatorDialog::PaletteControlCallBack,

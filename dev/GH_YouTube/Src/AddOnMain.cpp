@@ -22,7 +22,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
                 case CmdPlayer:
                     if (GHYouTubeDialog::HasInstance ()) {
                         if (GHYouTubeDialog::GetInstance ().IsVisible ())
-                            GHYouTubeDialog::GetInstance ().HidePalette ();
+                            GHYouTubeDialog::GetInstance ().CloseByUser ();
                         else
                             GHYouTubeDialog::GetInstance ().ShowPalette ();
                     } else {
@@ -83,8 +83,8 @@ GSErrCode Initialize (void)
 
     // Register the palette as a dockable modeless window (fixed GUID). This
     // makes it appear in ArchiCAD's palette list and snap-able to the palette
-    // bar, like Quick Options. The palette itself is only constructed on
-    // demand (first menu click or palette-bar activation), never at startup.
+    // bar, like Quick Options. If it was still open at quit, ArchiCAD sends
+    // APIPalMsg_OpenPalette on the next launch and the callback builds it.
     GSErrCode palErr = ACAPI_RegisterModelessWindow (
         GHYouTubeDialog::PaletteRefId (),
         GHYouTubeDialog::PaletteControlCallBack,
@@ -94,14 +94,6 @@ GSErrCode Initialize (void)
         GSGuid2APIGuid (GHYouTubeDialog::PaletteGuid ()));
     if (palErr != NoError)
         DBPrintf ("GHYouTube: Initialize() ACAPI_RegisterModelessWindow failed\n");
-    else
-    {
-        // The player loads with ArchiCAD: build the palette and open it
-        // right away, so the YouTube space is up as soon as the add-on
-        // initialises (resuming the last watched video).
-        GHYouTubeDialog::CreateInstance ();
-        GHYouTubeDialog::GetInstance ().ShowPalette ();
-    }
 
     return err;
 }

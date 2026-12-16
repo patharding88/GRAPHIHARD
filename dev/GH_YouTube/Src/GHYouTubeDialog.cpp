@@ -176,6 +176,11 @@ Int32 GHYouTubeDialog::PaletteRefId ()
     return refId;
 }
 
+// Survives Hide and DestroyInstance. ArchiCAD asks IsPaletteVisible on quit
+// after the palette has already been hidden, and only sends OpenPalette next
+// launch when this is true. Cleared only when the user closes the palette.
+static bool paletteLeftOpen = false;
+
 GSErrCode GHYouTubeDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMessageID messageID, GS::IntPtr param)
 {
     if (referenceID == PaletteRefId ()) {
@@ -191,7 +196,7 @@ GSErrCode GHYouTubeDialog::PaletteControlCallBack (Int32 referenceID, API_Palett
                     GetInstance ().HidePalette ();
                 break;
             case APIPalMsg_HidePalette_End:
-                if (HasInstance () && !GetInstance ().IsVisible ())
+                if (paletteLeftOpen && HasInstance () && !GetInstance ().IsVisible ())
                     GetInstance ().ShowPalette ();
                 break;
             case APIPalMsg_DisableItems_Begin:
@@ -203,7 +208,7 @@ GSErrCode GHYouTubeDialog::PaletteControlCallBack (Int32 referenceID, API_Palett
                     GetInstance ().EnableItems ();
                 break;
             case APIPalMsg_IsPaletteVisible:
-                *(reinterpret_cast<bool*> (param)) = HasInstance () && GetInstance ().IsVisible ();
+                *(reinterpret_cast<bool*> (param)) = paletteLeftOpen;
                 break;
             default:
                 break;
@@ -291,6 +296,7 @@ GHYouTubeDialog::~GHYouTubeDialog ()
 
 void GHYouTubeDialog::ShowPalette ()
 {
+    paletteLeftOpen = true;
     const bool bringVideoBack = quieting || !playerShowing;
     quieting = false;
     Show ();
@@ -326,6 +332,12 @@ void GHYouTubeDialog::HidePalette ()
     if (!quieting)
         StopPlayback ();
     Hide ();
+}
+
+void GHYouTubeDialog::CloseByUser ()
+{
+    paletteLeftOpen = false;
+    HidePalette ();
 }
 
 // --- Auto-load -----------------------------------------------------------------
@@ -370,7 +382,7 @@ void GHYouTubeDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bo
 {
     // Closing hides the palette. The page is cleared first so the video
     // does not keep playing after the palette has gone.
-    HidePalette ();
+    CloseByUser ();
     *accepted = true;
 }
 

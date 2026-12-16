@@ -77,6 +77,11 @@ Int32 GHCalculatorDialog::PaletteRefId ()
     return refId;
 }
 
+// Survives Hide and DestroyInstance. ArchiCAD asks IsPaletteVisible on quit
+// after the palette has already been hidden, and only sends OpenPalette next
+// launch when this is true. Cleared only when the user closes the palette.
+static bool paletteLeftOpen = false;
+
 GSErrCode GHCalculatorDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMessageID messageID, GS::IntPtr param)
 {
     if (referenceID == PaletteRefId ()) {
@@ -92,7 +97,7 @@ GSErrCode GHCalculatorDialog::PaletteControlCallBack (Int32 referenceID, API_Pal
                     GetInstance ().HidePalette ();
                 break;
             case APIPalMsg_HidePalette_End:
-                if (HasInstance () && !GetInstance ().IsVisible ())
+                if (paletteLeftOpen && HasInstance () && !GetInstance ().IsVisible ())
                     GetInstance ().ShowPalette ();
                 break;
             case APIPalMsg_DisableItems_Begin:
@@ -104,7 +109,7 @@ GSErrCode GHCalculatorDialog::PaletteControlCallBack (Int32 referenceID, API_Pal
                     GetInstance ().EnableItems ();
                 break;
             case APIPalMsg_IsPaletteVisible:
-                *(reinterpret_cast<bool*> (param)) = HasInstance () && GetInstance ().IsVisible ();
+                *(reinterpret_cast<bool*> (param)) = paletteLeftOpen;
                 break;
             default:
                 break;
@@ -177,12 +182,19 @@ void GHCalculatorDialog::ResetEntry ()
 
 void GHCalculatorDialog::ShowPalette ()
 {
+    paletteLeftOpen = true;
     Show ();
 }
 
 void GHCalculatorDialog::HidePalette ()
 {
     Hide ();
+}
+
+void GHCalculatorDialog::CloseByUser ()
+{
+    paletteLeftOpen = false;
+    HidePalette ();
 }
 
 bool GHCalculatorDialog::HasInstance ()
@@ -510,7 +522,7 @@ void GHCalculatorDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 
 void GHCalculatorDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
 {
-    Hide ();
+    CloseByUser ();
     *accepted = true;
 }
 

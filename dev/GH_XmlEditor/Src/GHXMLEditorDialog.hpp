@@ -59,6 +59,7 @@ public:
 
     void ShowPalette (void);
     void HidePalette (void);
+    void CloseByUser (void);
 
     // DG::PanelObserver
     void PanelOpened (const DG::PanelOpenEvent&) override;

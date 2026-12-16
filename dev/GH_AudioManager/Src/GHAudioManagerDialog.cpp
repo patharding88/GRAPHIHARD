@@ -35,6 +35,11 @@ Int32 GHAudioManagerDialog::PaletteRefId ()
     return refId;
 }
 
+// Survives Hide and DestroyInstance. ArchiCAD asks IsPaletteVisible on quit
+// after the palette has already been hidden, and only sends OpenPalette next
+// launch when this is true. Cleared only when the user closes the palette.
+static bool paletteLeftOpen = false;
+
 GSErrCode GHAudioManagerDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMessageID messageID, GS::IntPtr param)
 {
     if (referenceID == PaletteRefId ()) {
@@ -50,7 +55,7 @@ GSErrCode GHAudioManagerDialog::PaletteControlCallBack (Int32 referenceID, API_P
                     GetInstance ().HidePalette ();
                 break;
             case APIPalMsg_HidePalette_End:
-                if (HasInstance () && !GetInstance ().IsVisible ())
+                if (paletteLeftOpen && HasInstance () && !GetInstance ().IsVisible ())
                     GetInstance ().ShowPalette ();
                 break;
             case APIPalMsg_DisableItems_Begin:
@@ -62,7 +67,7 @@ GSErrCode GHAudioManagerDialog::PaletteControlCallBack (Int32 referenceID, API_P
                     GetInstance ().EnableItems ();
                 break;
             case APIPalMsg_IsPaletteVisible:
-                *(reinterpret_cast<bool*> (param)) = HasInstance () && GetInstance ().IsVisible ();
+                *(reinterpret_cast<bool*> (param)) = paletteLeftOpen;
                 break;
             default:
                 break;
@@ -114,12 +119,19 @@ GHAudioManagerDialog::~GHAudioManagerDialog ()
 
 void GHAudioManagerDialog::ShowPalette ()
 {
+    paletteLeftOpen = true;
     Show ();
 }
 
 void GHAudioManagerDialog::HidePalette ()
 {
     Hide ();
+}
+
+void GHAudioManagerDialog::CloseByUser ()
+{
+    paletteLeftOpen = false;
+    HidePalette ();
 }
 
 bool GHAudioManagerDialog::HasInstance ()
@@ -238,7 +250,7 @@ void GHAudioManagerDialog::ButtonClicked (const DG::ButtonClickEvent& ev)
 
 void GHAudioManagerDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
 {
-    Hide ();
+    CloseByUser ();
     *accepted = true;
 }
 

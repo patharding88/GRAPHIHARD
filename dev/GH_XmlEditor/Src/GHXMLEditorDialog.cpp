@@ -119,6 +119,11 @@ Int32 GHXMLEditorDialog::PaletteRefId (void)
     return refId;
 }
 
+// Survives Hide and DestroyInstance. ArchiCAD asks IsPaletteVisible on quit
+// after the palette has already been hidden, and only sends OpenPalette next
+// launch when this is true. Cleared only when the user closes the palette.
+static bool paletteLeftOpen = false;
+
 GSErrCode GHXMLEditorDialog::PaletteControlCallBack (Int32 referenceID, API_PaletteMessageID messageID, GS::IntPtr param)
 {
     if (referenceID == PaletteRefId ())
@@ -136,11 +141,11 @@ GSErrCode GHXMLEditorDialog::PaletteControlCallBack (Int32 referenceID, API_Pale
                     GetInstance ().HidePalette ();
                 break;
             case APIPalMsg_HidePalette_End:
-                if (HasInstance () && !GetInstance ().IsVisible ())
+                if (paletteLeftOpen && HasInstance () && !GetInstance ().IsVisible ())
                     GetInstance ().ShowPalette ();
                 break;
             case APIPalMsg_IsPaletteVisible:
-                *(reinterpret_cast<bool*> (param)) = HasInstance () && GetInstance ().IsVisible ();
+                *(reinterpret_cast<bool*> (param)) = paletteLeftOpen;
                 break;
             default:
                 break;
@@ -229,6 +234,7 @@ GHXMLEditorDialog::~GHXMLEditorDialog ()
 
 void GHXMLEditorDialog::ShowPalette (void)
 {
+    paletteLeftOpen = true;
     if (!IsVisible ())
         Show ();
 }
@@ -237,6 +243,12 @@ void GHXMLEditorDialog::HidePalette (void)
 {
     if (IsVisible ())
         Hide ();
+}
+
+void GHXMLEditorDialog::CloseByUser (void)
+{
+    paletteLeftOpen = false;
+    HidePalette ();
 }
 
 void GHXMLEditorDialog::PanelOpened (const DG::PanelOpenEvent&)
@@ -253,7 +265,7 @@ void GHXMLEditorDialog::PanelResized (const DG::PanelResizeEvent&)
 
 void GHXMLEditorDialog::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
 {
-    Hide ();
+    CloseByUser ();
     *accepted = true;
 }
 

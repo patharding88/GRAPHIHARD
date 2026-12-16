@@ -54,6 +54,7 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    void CloseByUser ();
     // Clears the remembered page and opens the player on the starter video.
     static void ResetPlayer ();
 

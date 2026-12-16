@@ -126,6 +126,7 @@ public:
 
     void ShowPalette ();
     void HidePalette ();
+    void CloseByUser ();
 
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
